@@ -812,6 +812,15 @@
           </div>
           <div style="display:flex;gap:8px;" id="attendance-action-buttons"></div>
         </div>
+        <div class="cs-card" id="my-att-log" style="margin-top:10px;">
+          <div class="dlr-date-nav" style="margin-bottom:10px;">
+            <div class="dn-btn" id="myatt-prev"><i class="ti ti-chevron-left"></i></div>
+            <div style="font-family:var(--font-display);font-size:15px;font-weight:600;" id="myatt-month">—</div>
+            <div class="dn-btn" id="myatt-next"><i class="ti ti-chevron-right"></i></div>
+          </div>
+          <div id="myatt-summary" style="display:flex;gap:8px;margin-bottom:10px;"></div>
+          <div id="myatt-list"></div>
+        </div>
       </div>
       <div class="cs-section">
         <div class="cs-heading">Your progress</div>
@@ -962,6 +971,14 @@
     <div class="sheet-body">
       <div class="field"><label>Project name</label><input type="text" id="edit-project-name" placeholder="Project name"></div>
       <div class="field"><label>Site (optional)</label><input type="text" id="edit-project-site" placeholder="Site name"></div>
+      <div class="field"><label>Site location for attendance</label>
+        <input type="text" id="edit-project-latlng" placeholder="13.0451, 80.2402  or paste a Google Maps link">
+        <div style="display:flex;gap:8px;margin-top:6px;align-items:center;">
+          <button class="btn secondary" id="btn-use-my-location" style="margin-top:0;flex:1;"><i class="ti ti-current-location"></i> Use my current location</button>
+          <input type="number" id="edit-project-radius" min="50" max="2000" style="width:110px;" placeholder="Radius (m)">
+        </div>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">Staff who mark in or out farther than this radius from the site are flagged for your review.</div>
+      </div>
       <button class="btn gold" id="btn-save-project-settings">Save changes</button>
       <button class="btn secondary" id="btn-delete-project" style="display:none;color:var(--danger);border-color:var(--danger-dark);margin-top:20px;">Delete project</button>
       <p id="delete-project-hint" style="display:none;font-size:11px;color:var(--text-muted);margin-top:8px;">This permanently deletes every task, message, WBS item, and DLR entry in this project. This cannot be undone.</p>
@@ -2462,8 +2479,9 @@ $('btn-create-task').onclick = async () => {
 /* ================= QUICK ADD ================= */
 let qaAssigneeId = null;
 let qaDueDate = null;
-function todayISO(){ return new Date().toISOString().slice(0,10); }
-function tomorrowISO(){ const d = new Date(); d.setDate(d.getDate()+1); return d.toISOString().slice(0,10); }
+function localISO(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function todayISO(){ return localISO(new Date()); }
+function tomorrowISO(){ const d = new Date(); d.setDate(d.getDate()+1); return localISO(d); }
 function resetQuickAdd(){
   $('qa-input').value = '';
   qaAssigneeId = null; qaDueDate = null;
@@ -2792,21 +2810,43 @@ $('btn-project-settings').onclick = () => {
   if (!activeConversation) return;
   $('edit-project-name').value = activeConversation.name || '';
   $('edit-project-site').value = activeConversation.site || '';
+  $('edit-project-latlng').value = (activeConversation.site_lat != null && activeConversation.site_lng != null) ? `${activeConversation.site_lat}, ${activeConversation.site_lng}` : '';
+  $('edit-project-radius').value = activeConversation.site_radius_m || 200;
   const isOwner = me.role === 'owner';
   $('btn-delete-project').style.display = isOwner ? 'block' : 'none';
   $('delete-project-hint').style.display = isOwner ? 'block' : 'none';
   toggleSheet('project-settings-sheet', true);
 };
 
+function parseLatLng(str){
+  str = (str||'').trim(); if (!str) return null;
+  const m = str.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || str.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) ||
+            str.match(/[?&](?:q|ll|query)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/) || str.match(/^\s*(-?\d+\.\d+)\s*[, ]\s*(-?\d+\.\d+)\s*$/);
+  if (!m) return null;
+  const lat = +m[1], lng = +m[2];
+  return (Math.abs(lat) <= 90 && Math.abs(lng) <= 180) ? { lat, lng } : null;
+}
+$('btn-use-my-location').onclick = async () => {
+  const b = $('btn-use-my-location'); const old = b.innerHTML; b.innerHTML = 'Locating…';
+  const loc = await captureGeolocation();
+  b.innerHTML = old;
+  if (!loc) { alert('Could not get your location. Allow location access for EAGLES in your phone settings, or paste coordinates instead.'); return; }
+  $('edit-project-latlng').value = `${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}`;
+};
 $('btn-save-project-settings').onclick = async () => {
   const name = $('edit-project-name').value.trim();
   const site = $('edit-project-site').value.trim();
   if (!name) { alert('Project name cannot be empty'); return; }
-  const { error } = await sb.from('ea_conversations').update({ name, site: site || null }).eq('id', activeConversation.id);
+  const latlngText = $('edit-project-latlng').value.trim();
+  const ll = parseLatLng(latlngText);
+  if (latlngText && !ll) { alert('Could not read the site location. Enter it like 13.0451, 80.2402 or paste a full Google Maps link that contains @lat,lng.'); return; }
+  const radius = Math.min(2000, Math.max(50, parseInt($('edit-project-radius').value, 10) || 200));
+  const upd = { name, site: site || null, site_lat: ll ? ll.lat : null, site_lng: ll ? ll.lng : null, site_radius_m: radius };
+  const { error } = await sb.from('ea_conversations').update(upd).eq('id', activeConversation.id);
   if (error) { alert('Could not save: ' + error.message); return; }
-  activeConversation.name = name; activeConversation.site = site || null;
+  Object.assign(activeConversation, upd);
   const cached = conversations.find(c=>c.id===activeConversation.id);
-  if (cached) { cached.name = name; cached.site = site || null; }
+  if (cached) Object.assign(cached, upd);
   $('thread-name').textContent = name;
   $('thread-meta').textContent = site || '';
   toggleSheet('project-settings-sheet', false);
@@ -3384,7 +3424,7 @@ let dlrSubs = [];
 async function loadDlrSubs(){
   if (!activeConversation) return;
   const [{ data }, { data: master }] = await Promise.all([
-    sb.from('ea_project_subcontractors').select('id,name').eq('conversation_id', activeConversation.id).order('name'),
+    sb.from('ea_project_subcontractors').select('id,name').eq('conversation_id', activeConversation.id).eq('active', true).order('name'),
     sb.rpc('ea_list_subcontractors')
   ]);
   dlrSubs = data || [];
@@ -4154,6 +4194,49 @@ async function renderAttendanceCard(){
 }
 $('attendance-project-select').onchange = (e) => { attendanceSelectedConvId = e.target.value; refreshAttendanceStatus(); };
 
+let myAttMonth = new Date(); myAttMonth.setDate(1);
+$('myatt-prev').onclick = () => { myAttMonth.setMonth(myAttMonth.getMonth()-1); renderMyAttendanceLog(); };
+$('myatt-next').onclick = () => { const n = new Date(myAttMonth); n.setMonth(n.getMonth()+1); if (n <= new Date()) { myAttMonth = n; renderMyAttendanceLog(); } };
+async function renderMyAttendanceLog(){
+  if (!me) return;
+  const y = myAttMonth.getFullYear(), m = myAttMonth.getMonth();
+  const from = localISO(new Date(y, m, 1)), to = localISO(new Date(y, m+1, 0));
+  $('myatt-month').textContent = myAttMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+  try {
+    const [{ data: ents }, { data: sch }] = await Promise.all([
+      sb.from('ea_attendance_entries').select('*, ea_conversations(name)').eq('user_id', me.id).gte('entry_date', from).lte('entry_date', to).order('entry_date', {ascending:false}),
+      sb.from('ea_staff_schedules').select('in_time,out_time').eq('user_id', me.id).maybeSingle()
+    ]);
+    const entries = ents || [];
+    const ids = entries.map(e=>e.id);
+    let brks = [];
+    if (ids.length) { const { data: b } = await sb.from('ea_attendance_breaks').select('*').in('attendance_entry_id', ids); brks = b || []; }
+    const inT = (sch && sch.in_time) || '09:00:00', outT = (sch && sch.out_time) || '18:00:00';
+    let hrsTotal = 0, lateN = 0, flagN = 0; const days = new Set();
+    const rowsHtml = entries.map(e => {
+      const bms = brks.filter(b=>b.attendance_entry_id===e.id).reduce((t,b)=> t + ((b.break_end?new Date(b.break_end):(e.mark_out_at?new Date(e.mark_out_at):new Date())) - new Date(b.break_start)), 0);
+      const end = e.mark_out_at ? new Date(e.mark_out_at) : null;
+      const hrs = end ? Math.max(0, (end - new Date(e.mark_in_at) - bms)/3600000) : null;
+      if (hrs !== null) hrsTotal += hrs; days.add(e.entry_date);
+      const late = isLate(e.mark_in_at, inT); if (late) lateN++;
+      const flags = [];
+      if (e.mark_in_flag==='outside' || e.mark_out_flag==='outside') flags.push('away from site');
+      if (e.mark_in_flag==='no_gps' || e.mark_out_flag==='no_gps') flags.push('no location');
+      if (e.auto_closed) flags.push('no Mark Out');
+      if (flags.length) flagN++;
+      const t = d => d ? new Date(d).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '—';
+      const dl = new Date(e.entry_date+'T00:00:00').toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'});
+      return `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12.5px;">
+        <div style="display:flex;justify-content:space-between;"><strong>${dl}</strong><span style="color:var(--text-muted);font-size:11px;">${esc(e.ea_conversations?.name||'')}</span></div>
+        <div style="margin-top:3px;">In <strong style="color:${late?'var(--danger)':'inherit'};">${t(e.mark_in_at)}</strong>${late?' (late)':''} · Out <strong>${t(e.mark_out_at)}</strong> · Break ${Math.round(bms/60000)} min · ${hrs!==null?hrs.toFixed(1)+'h':'on site'}</div>
+        ${flags.length?`<div style="color:var(--danger);font-size:11.5px;margin-top:2px;">⚠ ${flags.join(' · ')}</div>`:''}
+      </div>`;
+    }).join('');
+    const tile = (v,l) => `<div style="flex:1;text-align:center;padding:8px 4px;border:1px solid var(--border);border-radius:10px;"><div style="font-size:18px;font-weight:700;">${v}</div><div style="font-size:10.5px;color:var(--text-muted);">${l}</div></div>`;
+    $('myatt-summary').innerHTML = tile(days.size,'Days present') + tile(hrsTotal.toFixed(1),'Hours') + tile(lateN,'Late') + tile(flagN,'Flagged');
+    $('myatt-list').innerHTML = rowsHtml || '<div style="color:var(--text-muted);font-size:13px;">No attendance this month.</div>';
+  } catch(err) { $('myatt-list').innerHTML = '<div style="color:var(--danger);font-size:13px;">Could not load attendance.</div>'; }
+}
 async function refreshAttendanceStatus(){
   const dateStr = todayISO();
   const { data: entry } = await sb.from('ea_attendance_entries').select('*').eq('user_id', me.id).eq('conversation_id', attendanceSelectedConvId).eq('entry_date', dateStr).maybeSingle();
@@ -4174,7 +4257,7 @@ async function refreshAttendanceStatus(){
   } else if (entry.status === 'out') {
     const workedMs = new Date(entry.mark_out_at) - new Date(entry.mark_in_at) - totalBreakMs;
     const hrs = (workedMs/3600000).toFixed(1);
-    label = 'Checked out';
+    label = entry.auto_closed ? 'Auto-closed (no Mark Out)' : 'Checked out';
     sub = `In ${new Date(entry.mark_in_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · Out ${new Date(entry.mark_out_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})} · ${hrs}h worked`;
     buttons = [];
   } else if (activeBreak) {
@@ -4189,6 +4272,8 @@ async function refreshAttendanceStatus(){
     buttons = [{ id:'btn-start-break', text:'Take a Break', cls:'btn secondary' }, { id:'btn-mark-out', text:'Mark Out', cls:'btn gold' }];
   }
 
+  if (entry && (entry.mark_in_flag === 'outside' || entry.mark_in_flag === 'no_gps')) sub += entry.mark_in_flag === 'outside' ? ' · ⚠ marked away from site' : ' · ⚠ no location';
+  renderMyAttendanceLog();
   $('attendance-status-label').textContent = label;
   $('attendance-status-sub').textContent = sub;
   $('attendance-action-buttons').innerHTML = buttons.map(b=>`<button class="${b.cls}" id="${b.id}" style="margin-top:0;flex:1;">${b.text}</button>`).join('') || `<p style="font-size:11.5px;color:var(--text-muted);text-align:center;width:100%;">Done for today.</p>`;
@@ -4199,15 +4284,21 @@ async function refreshAttendanceStatus(){
   if ($('btn-mark-out')) $('btn-mark-out').onclick = () => doMarkOut(entry, activeBreak);
 }
 
+function attendanceFlagNotice(flag, dist, kind){
+  const verb = kind === 'in' ? 'Marked in' : 'Marked out';
+  if (flag === 'outside') alert(`${verb}, but you are about ${dist >= 1000 ? (dist/1000).toFixed(1)+' km' : dist+' m'} away from the site. This has been flagged for review.`);
+  else if (flag === 'no_gps') alert(`${verb}, but your location could not be read. Turn on Location for EAGLES in your phone settings. This has been flagged for review.`);
+}
 async function doMarkIn(){
   const btn = $('btn-mark-in'); if (btn) { btn.disabled = true; btn.textContent = 'Locating…'; }
   try {
     const loc = await captureGeolocation();
-    const { error } = await sb.from('ea_attendance_entries').insert({
+    const { data: saved, error } = await sb.from('ea_attendance_entries').insert({
       user_id: me.id, conversation_id: attendanceSelectedConvId, entry_date: todayISO(),
       mark_in_at: new Date().toISOString(), mark_in_lat: loc?.lat||null, mark_in_lng: loc?.lng||null, status: 'in'
-    });
+    }).select().single();
     if (error) throw error;
+    attendanceFlagNotice(saved && saved.mark_in_flag, saved && saved.mark_in_distance_m, 'in');
     await refreshAttendanceStatus();
   } catch (e) { alert('Could not mark in: ' + (e.message||e)); if (btn) { btn.disabled=false; btn.textContent='Mark In'; } }
 }
@@ -4232,10 +4323,11 @@ async function doMarkOut(entry, activeBreak){
   try {
     if (activeBreak) await sb.from('ea_attendance_breaks').update({ break_end: new Date().toISOString() }).eq('id', activeBreak.id);
     const loc = await captureGeolocation();
-    const { error } = await sb.from('ea_attendance_entries').update({
+    const { data: saved, error } = await sb.from('ea_attendance_entries').update({
       mark_out_at: new Date().toISOString(), mark_out_lat: loc?.lat||null, mark_out_lng: loc?.lng||null, status: 'out'
-    }).eq('id', entry.id);
+    }).eq('id', entry.id).select().single();
     if (error) throw error;
+    attendanceFlagNotice(saved && saved.mark_out_flag, saved && saved.mark_out_distance_m, 'out');
     await refreshAttendanceStatus();
   } catch (e) { alert('Could not mark out: ' + (e.message||e)); }
 }
@@ -4455,15 +4547,27 @@ async function renderConsoleAttendance(){
     const scheduleByUser = {};
     (schedules||[]).forEach(s => { scheduleByUser[s.user_id] = s; });
 
+    const { data: mems } = await sb.from('ea_conversation_members').select('conversation_id, user_id, ea_users!user_id(name, role, active), ea_conversations(name)');
+    const marked = new Set((entries||[]).map(e => e.conversation_id + '|' + e.user_id));
+    const todayStr = localISO(new Date());
+    const absent = dateStr > todayStr ? [] : (mems||[]).filter(m => m.ea_users && m.ea_users.active !== false && m.ea_users.role !== 'owner' && !marked.has(m.conversation_id + '|' + m.user_id));
     const rows = await Promise.all((entries||[]).map(async e => {
       const { data: breaks } = await sb.from('ea_attendance_breaks').select('*').eq('attendance_entry_id', e.id);
       const totalBreakMs = (breaks||[]).reduce((s,b)=> s + ((b.break_end?new Date(b.break_end):new Date()) - new Date(b.break_start)), 0);
+      const hasSched = !!scheduleByUser[e.user_id];
       const sched = scheduleByUser[e.user_id] || { in_time:'09:00:00', out_time:'18:00:00' };
       const late = isLate(e.mark_in_at, sched.in_time);
       const early = e.mark_out_at ? isEarly(e.mark_out_at, sched.out_time) : false;
       let hoursWorked = null;
       if (e.mark_in_at && e.mark_out_at) hoursWorked = (new Date(e.mark_out_at) - new Date(e.mark_in_at) - totalBreakMs)/3600000;
-      return { ...e, breakMs: totalBreakMs, late, early, hoursWorked };
+      const flags = [];
+      if (e.mark_in_flag === 'outside') flags.push(`In ${e.mark_in_distance_m} m from site`);
+      if (e.mark_in_flag === 'no_gps') flags.push('In: no GPS');
+      if (e.mark_out_flag === 'outside') flags.push(`Out ${e.mark_out_distance_m} m from site`);
+      if (e.mark_out_flag === 'no_gps') flags.push('Out: no GPS');
+      if (e.auto_closed) flags.push('Auto-closed (missed Mark Out)');
+      if (e.edited_at) flags.push('Edited by manager');
+      return { ...e, breakMs: totalBreakMs, late, early, hoursWorked, flags, hasSched };
     }));
     currentAttendanceRows = rows;
 
@@ -4484,9 +4588,11 @@ async function renderConsoleAttendance(){
               <span>In: <strong style="color:${r.late?'var(--danger)':'var(--text-primary)'};">${r.mark_in_at ? new Date(r.mark_in_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '—'}</strong>${r.late?' (late)':''}</span>
               <span>Out: <strong style="color:${r.early?'var(--danger)':'var(--text-primary)'};">${r.mark_out_at ? new Date(r.mark_out_at).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : '—'}</strong>${r.early?' (early)':''}</span>
             </div>
-            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Break: ${Math.round(r.breakMs/60000)} min · ${r.hoursWorked!==null ? r.hoursWorked.toFixed(1)+'h worked' : (r.mark_in_at?'Still on site':'')}</div>
+            <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">Break: ${Math.round(r.breakMs/60000)} min · ${r.hoursWorked!==null ? r.hoursWorked.toFixed(1)+'h worked' : (r.mark_in_at?'Still on site':'')}${r.hasSched ? '' : ' · no schedule set (using 9:00–18:00)'}</div>
+            ${r.flags.length ? `<div style="font-size:12px;color:var(--danger);margin-top:4px;font-weight:600;">⚠ ${r.flags.map(esc).join(' · ')}</div>` : ''}
           </div>
         `).join('') : `<p style="color:var(--text-muted);font-size:13px;">No attendance marked for this date.</p>`}
+        ${absent.length ? `<div class="cs-heading" style="margin-top:16px;">Not marked in (${absent.length})</div>` + absent.map(m => `<div class="cs-card"><div class="cs-row"><strong>${esc(m.ea_users.name)}</strong><span style="font-size:11px;color:var(--text-muted);">${esc(m.ea_conversations?.name||'')}</span></div></div>`).join('') : ''}
         <div style="display:flex;gap:8px;margin-top:14px;">
           <button class="btn secondary" id="btn-print-attendance" style="margin-top:0;flex:1;"><i class="ti ti-printer"></i> Print / PDF</button>
           <button class="btn secondary" id="btn-export-attendance-csv" style="margin-top:0;flex:1;"><i class="ti ti-file-spreadsheet"></i> Export CSV</button>
@@ -4496,12 +4602,12 @@ async function renderConsoleAttendance(){
     $('att-prev-day').onclick = () => { attendanceConsoleDate.setDate(attendanceConsoleDate.getDate()-1); renderConsoleAttendance(); };
     $('att-next-day').onclick = () => { attendanceConsoleDate.setDate(attendanceConsoleDate.getDate()+1); renderConsoleAttendance(); };
     $('btn-print-attendance').onclick = () => {
-      const rows2 = currentAttendanceRows.map(r => [esc(r.ea_users?.name||''), esc(r.ea_conversations?.name||''), r.mark_in_at?new Date(r.mark_in_at).toLocaleTimeString():'—', r.mark_out_at?new Date(r.mark_out_at).toLocaleTimeString():'—', Math.round(r.breakMs/60000)+' min', r.hoursWorked!==null?r.hoursWorked.toFixed(1):'—', r.late?'Late':(r.early?'Early out':'On time')]);
+      const rows2 = currentAttendanceRows.map(r => [esc(r.ea_users?.name||''), esc(r.ea_conversations?.name||''), r.mark_in_at?new Date(r.mark_in_at).toLocaleTimeString():'—', r.mark_out_at?new Date(r.mark_out_at).toLocaleTimeString():'—', Math.round(r.breakMs/60000)+' min', r.hoursWorked!==null?r.hoursWorked.toFixed(1):'—', (r.late?'Late':(r.early?'Early out':'On time')) + (r.flags && r.flags.length ? ' | ' + r.flags.join('; ') : '')]);
       printBrandedReport(`Attendance — ${dateStr}`, `${currentAttendanceRows.length} entries`, ['Name','Project','In','Out','Break','Hours','Flag'], rows2);
     };
     $('btn-export-attendance-csv').onclick = () => {
-      const headers = ['Name','Project','In','Out','Break (min)','Hours Worked','Late','Early Out'];
-      const rows2 = currentAttendanceRows.map(r => [r.ea_users?.name||'', r.ea_conversations?.name||'', r.mark_in_at?new Date(r.mark_in_at).toISOString():'', r.mark_out_at?new Date(r.mark_out_at).toISOString():'', Math.round(r.breakMs/60000), r.hoursWorked!==null?r.hoursWorked.toFixed(2):'', r.late?'Yes':'No', r.early?'Yes':'No'].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
+      const headers = ['Name','Project','In','Out','Break (min)','Hours Worked','Late','Early Out','Flags'];
+      const rows2 = currentAttendanceRows.map(r => [r.ea_users?.name||'', r.ea_conversations?.name||'', r.mark_in_at?new Date(r.mark_in_at).toISOString():'', r.mark_out_at?new Date(r.mark_out_at).toISOString():'', Math.round(r.breakMs/60000), r.hoursWorked!==null?r.hoursWorked.toFixed(2):'', r.late?'Yes':'No', r.early?'Yes':'No', (r.flags||[]).join('; ')].map(v=>`"${String(v).replace(/"/g,'""')}"`).join(','));
       const csv = [headers.join(','), ...rows2].join('\n');
       const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
       const url = URL.createObjectURL(blob);
