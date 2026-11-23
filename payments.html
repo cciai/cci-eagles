@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCI Payments — Approvals</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#1B2A4A; --navy-2:#16233D; --paper:#FAF8F5; --paper-2:#F2EFE8; --line:#D8D2C6;
+  --ink:#1B2A4A; --steel:#6B7A92; --amber:#C97C4A; --green:#3F8F63; --red:#C1453A; --blue:#2F6DB5;
+  --grid:rgba(255,255,255,0.045);
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font-family:'Barlow',sans-serif;color:var(--ink);background:var(--paper);font-size:14px;-webkit-text-size-adjust:100%}
+.mono{font-family:'IBM Plex Mono',monospace}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif;margin:0;letter-spacing:.01em}
+h2{font-size:22px;font-weight:700} h3{font-size:17px;font-weight:600}
+.hdr{background:var(--navy);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px;color:#EDEBE3;padding:12px 18px 0;position:sticky;top:0;z-index:20}
+.hdr .top{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.brand{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:22px;letter-spacing:.02em}
+.brand small{display:block;font-family:'IBM Plex Mono',monospace;font-size:10px;font-weight:400;opacity:.65;letter-spacing:.1em;text-transform:uppercase}
+.who{font-size:12.5px;opacity:.9;display:flex;gap:10px;align-items:center}
+.who .role{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;background:rgba(255,255,255,.12);padding:3px 8px;border-radius:4px}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:10px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:transparent;border:0;color:#cfd5e2;padding:10px 14px;font:600 13px 'Barlow',sans-serif;cursor:pointer;border-bottom:3px solid transparent;white-space:nowrap}
+.tab:hover{color:#fff}
+.tab.on{color:#fff;border-bottom-color:var(--amber)}
+.tab .n{background:var(--amber);color:#fff;border-radius:9px;padding:1px 7px;font-size:11px;margin-left:5px}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 80px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.sp{flex:1}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+.card.flag{border-left:4px solid var(--amber)}
+.card.dev{border-left:4px solid var(--red)}
+.card.ok{border-left:4px solid var(--green)}
+.testbar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#FFF1DB;border-bottom:2px solid #E0A340;padding:6px 22px;font-size:12.5px}
+.ctbl th,.ctbl td{padding:5px 8px;white-space:nowrap;font-size:13px}.ctbl td.wr{white-space:normal;min-width:150px;max-width:230px}
+.ctbl tr.dv td{background:#FFF4F2}.ctbl tr.pg td{background:var(--paper-2);font-weight:600}
+.ctbl input.ci{width:104px;text-align:right;padding:3px 6px}.ctbl .btn.s{padding:3px 9px}
+.kpi.flat{cursor:default}.kpis.flow .kpi .v{font-size:24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.kpi .l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--steel);font-weight:600}
+.kpi .v{font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:700;line-height:1.15}
+.kpi .s{font-size:12px;color:var(--steel)}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--steel);text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #EEE9DE;vertical-align:top}
+tr:hover td{background:#FCFBF8}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.btn{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:7px;font:600 13px 'Barlow',sans-serif;cursor:pointer;color:var(--ink)}
+.btn:hover{background:#FBFAF6}
+.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.p:hover{background:#243759}
+.btn.g{background:var(--green);color:#fff;border-color:var(--green)}
+.btn.d{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.a{background:var(--amber);color:#fff;border-color:var(--amber)}
+.btn.s{padding:4px 9px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600;white-space:nowrap}
+.b-draft{background:#E8E5DC;color:#555}.b-submitted{background:#FCEBD5;color:#9A5A1E}.b-approved{background:#DCEFE3;color:#2B6B47}
+.b-batched,.b-open{background:#DDE8F6;color:#2B5C94}.b-verified{background:#CFE7F2;color:#1F6384}.b-released{background:#E6DDF3;color:#5B3F8A}
+.b-paid,.b-completed{background:#C9E8D5;color:#1D6140}.b-rejected,.b-cancelled{background:#F4D8D5;color:#9A2F27}
+.b-dev{background:var(--red);color:#fff}.b-green{background:#DCEFE3;color:#2B6B47}.b-warn{background:#FCEBD5;color:#9A5A1E}
+.good{color:var(--green);font-weight:600}.bad{color:var(--red);font-weight:600}.mut{color:var(--steel)}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#8B8676;margin-bottom:4px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:7px;font:14px 'Barlow',sans-serif;background:#fff;color:var(--ink)}
+input[type=checkbox],input[type=radio]{width:auto}
+textarea{min-height:60px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.grid2,.grid3{grid-template-columns:1fr}.hide-m{display:none}}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 12px;font:600 12px 'Barlow',sans-serif;cursor:pointer}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.note{background:#FFF7E8;border:1px solid #F0D9A8;border-radius:8px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+.note.red{background:#FCEDEB;border-color:#EBC0BB}.note.blue{background:#EAF1FA;border-color:#BCD1EA}
+.gate{border-radius:8px;padding:10px 12px;font-size:13px;margin:8px 0 12px}
+.gate.ok{background:#E6F3EB;border:1px solid #BFDDCB}.gate.dev{background:#FCEDEB;border:1px solid #EBC0BB}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:22px;z-index:100;display:flex;flex-direction:column;gap:8px;align-items:center;max-width:92vw}
+.toast{background:var(--navy);color:#fff;padding:10px 16px;border-radius:8px;font-size:13px;box-shadow:0 6px 22px rgba(0,0,0,.25)}
+.toast.err{background:var(--red)}
+.ovl{position:fixed;inset:0;background:rgba(15,25,45,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:24px 12px}
+.modal{background:var(--paper);border-radius:12px;padding:20px;width:760px;max-width:100%;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.modal h2{margin-bottom:12px}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--navy);background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:28px 28px}
+.login .box{background:var(--paper);border-radius:14px;padding:34px 32px;width:380px;max-width:94vw}
+.err{background:rgba(193,69,58,.1);border:1px solid rgba(193,69,58,.35);color:var(--red);padding:9px 11px;border-radius:8px;margin-bottom:12px;font-size:13px}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}
+.tl .it{margin-bottom:10px;position:relative}.tl .it:before{content:'';position:absolute;left:-20px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--amber)}
+.pgrp{margin:18px 0 8px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.pgrp .nm{font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:700}
+.amt{font-family:'IBM Plex Mono',monospace;font-weight:500}
+.big{font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:700}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13px}.kv span:nth-child(odd){color:var(--steel)}
+.empty{padding:28px;text-align:center;color:var(--steel)}
+details>summary{cursor:pointer;font-weight:600}
+.gtbl td{padding:3px 4px;vertical-align:middle}.gtbl input,.gtbl select{width:100%;padding:6px 7px;font-size:13px}.gtbl select:disabled{opacity:.35}.gtbl select[data-c=p]{min-width:150px}.gtbl select[data-c=c]{min-width:125px}.gtbl select[data-c=pr]{min-width:95px}.gtbl select[data-c=dr]{min-width:190px}.gtbl select[data-c=db]{min-width:150px}.gtbl th{white-space:nowrap}.gtbl select[data-c=bill]{min-width:125px}
+.lg{background:#EEEDEA;border:1px solid #D4D1CA;border-radius:8px;padding:10px 12px;margin:0 0 12px;color:#6F6C65;font-size:12.5px}
+.lg h4{margin:0 0 6px;font:700 11px 'Barlow',sans-serif;text-transform:uppercase;letter-spacing:.06em;color:#8A877F}
+.lg table{font-size:12px;color:#6F6C65;margin:4px 0}.lg th{color:#8A877F;border-bottom:1px solid #D4D1CA}.lg td{border-bottom:1px solid #E2DFD8;padding:4px 6px}
+.lg tr:hover td{background:transparent}.lg .tot td{font-weight:700;color:#4D4A44;border-bottom:none}
+.lg .sum{display:grid;grid-template-columns:1fr auto;gap:2px 14px;margin-top:6px}.lg .sum b{color:#4D4A44}
+.lg .warn{color:#9A5A1E;background:#FCEBD5;border-radius:6px;padding:5px 8px;margin-top:6px}.lg .okh{color:#6B7A92;margin-top:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<div id="modal-root"></div>
+
+<script>
+'use strict';
+/* =====================================================================
+   CCI Payments — Approvals module (runs on the CAMELS Supabase project)
+===================================================================== */
+const SUPABASE_URL = 'https://jtbmrohjrsnoxcgcmmls.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp0Ym1yb2hqcnNub3hjZ2NtbWxzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODcxNDM4OTEsImV4cCI6MjEwMjcxOTg5MX0.Fy1gRJkj3MLnJBmbonNpMKnfNyJx9Fzq49xbaC8pDK4';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => Number(v || 0);
+const inr = v => '₹' + num(v).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const inr0 = v => '₹' + Math.round(num(v)).toLocaleString('en-IN');
+const fdate = d => { if (!d) return '—'; const x = new Date(String(d).length === 10 ? d + 'T00:00:00' : d); return x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); };
+const fdt = d => d ? new Date(d).toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) : '—';
+const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+const daysSince = d => (Date.now() - new Date(d).getTime()) / 86400000;
+const cleanErr = e => String((e && e.message) || e || 'Something went wrong').replace(/^.*ERROR:\s*/, '').replace(/\s*CONTEXT:.*$/s, '');
+async function rpc(name, args) { const { data, error } = await sb.rpc(name, args || {}); if (error) throw new Error(cleanErr(error)); return data; }
+async function qry(p) { const { data, error } = await p; if (error) throw new Error(cleanErr(error)); return data; }
+function toast(msg, isErr) {
+  const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' err' : ''); t.textContent = msg;
+  $('#toast').appendChild(t); setTimeout(() => t.remove(), isErr ? 7000 : 3200);
+}
+async function guard(fn) { try { return await fn(); } catch (e) { toast(cleanErr(e), true); console.error(e); } }
+function download(name, text, mime) {
+  const blob = new Blob([text], { type: mime || 'text/plain' }); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+const STATUS_LABEL = { draft: 'Draft', submitted: 'With CEO', approved: 'Approved', rejected: 'Rejected', batched: 'In batch', verified: 'Verified', released: 'At bank', paid: 'Paid', cancelled: 'Cancelled' };
+const BLABEL = { open: 'Open', submitted: 'With JH', verified: 'Verified', released: 'At bank', completed: 'Completed', cancelled: 'Cancelled' };
+const BCLS = { open: 'draft', completed: 'paid' };
+const badgeB = s => `<span class="badge b-${esc(BCLS[s] || s)}">${esc(BLABEL[s] || s)}</span>`;
+const badge = s => `<span class="badge b-${esc(s)}">${esc(STATUS_LABEL[s] || s)}</span>`;
+const DEV_REASONS = { client_inflow_delayed: 'Client inflow delayed', statutory_due: 'Statutory dues (GST/PF/ESI/TDS)', wages_critical: 'Labour wages critical', material_critical: 'Material critical for progress', advance_to_secure: 'Advance to secure rate/supply', other: 'Other (explain)' };
+const CATS = { labour: 'Labour', material: 'Material', subcontract: 'Subcontract', equipment: 'Equipment / rental', statutory: 'Statutory', overhead: 'Overhead', other: 'Other' };
+
+/* ---------- state ---------- */
+const S = {
+  me: null, tab: '', banks: [], settings: {}, pos: [], reqs: [], batches: [], payees: [], projects: [], audit: [], users: [],
+  receipts: [], adjustments: [], openings: [],
+  ui: { status: 'all', project: '', q: '', sel: new Set(), bsel: new Set(), csel: new Set(), camt: {}, bpay: {}, panel: {}, openBatch: null, pdec: {}, utr: {}, auditQ: '', bankPick: '', payDate: '', payeeQ: '' }
+};
+const realRole = () => S.me && S.me.role;
+const TEST_MODE_EMAIL = 'jonathan@cameoconstructions.com';   // test mode is for Jonathan's login only
+const canTest = () => realRole() === 'owner' && S.me && (S.me.email || '').toLowerCase() === TEST_MODE_EMAIL;
+const testOn = () => canTest() && S.settings && S.settings.owner_test_mode === 'on';
+const role = () => (testOn() && S.view) ? S.view : (S.me && S.me.role);
+const isOwner = () => role() === 'owner';
+const canRaise = () => role() === 'owner' || role() === 'accounts';
+const bankOf = id => S.banks.find(b => b.id === id);
+const payeeOf = id => S.payees.find(p => p.id === id);
+/* payee pickers: active payees; subcontractors only when starred in CAMELS */
+const pickPayees = () => S.payees.filter(p => p.is_active && (!p.subcontractor_id || p.is_starred));
+const batchOf = id => S.batches.find(b => b.id === id);
+const posOf = id => S.pos.find(p => p.project_id === id);
+const linesOf = bid => S.reqs.filter(r => r.batch_id === bid).sort((a, b) => a.req_no.localeCompare(b.req_no));
+const sum = (arr, f) => arr.reduce((t, x) => t + num(f(x)), 0);
+const qOrder = (a, b) => ((b.priority === 'urgent') - (a.priority === 'urgent')) || String(a.due_date || '9999').localeCompare(String(b.due_date || '9999')) || String(a.created_at).localeCompare(String(b.created_at));
+
+/* ---------- boot / auth ---------- */
+function showBootError(msg) {
+  $('#app').innerHTML = `<div class="login"><div class="box"><div class="brand" style="color:var(--navy)">CCI Payments</div><div style="height:14px"></div>
+    <div class="note red"><b>The Payments page could not start.</b><br>${esc(msg || 'Unknown problem')}</div>
+    <p class="mut" style="font-size:12.5px;margin:0 0 12px">Check your internet connection, then try again. If it keeps failing, sign out and sign in again.</p>
+    <div class="row"><button class="btn p" onclick="location.reload()">Try again</button><button class="btn" id="be-out">Sign out &amp; sign in again</button><a class="btn" href="index.html" style="text-decoration:none">&larr; CAMELS</a></div></div></div>`;
+  const o = document.getElementById('be-out'); if (o) o.onclick = async () => { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} Object.keys(localStorage).filter(k => /^sb-.*-auth-token/.test(k)).forEach(k => localStorage.removeItem(k)); location.reload(); };
+}
+const withTimeout = (p, ms, label) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error((label || 'Request') + ' timed out after ' + ms / 1000 + 's')), ms))]);
+async function boot() {
+  $('#app').innerHTML = '<div class="login"><div class="box" style="text-align:center"><div class="brand" style="color:var(--navy)">CCI Payments<small style="color:#8B8676">Loading…</small></div></div></div>';
+  let session;
+  try { ({ data: { session } } = await withTimeout(sb.auth.getSession(), 12000, 'Sign-in check')); }
+  catch (e) { return showBootError(cleanErr(e)); }
+  if (!session) return showLogin();
+  try { await (async () => {
+    const me = await withTimeout(rpc('pay_my_role'), 15000, 'Access check');
+    if (!me) return showNoAccess(session.user.email);
+    S.me = me; S.me.email = session.user.email;
+    await withTimeout(loadAll(), 25000, 'Loading payments data');
+    S.tab = defaultTab();
+    renderShell();
+  })(); } catch (e) { showBootError(cleanErr(e)); console.error(e); }
+}
+function showLogin(msg) {
+  $('#app').innerHTML = `<div class="login"><div class="box">
+    <div class="brand" style="color:var(--navy)">CCI Payments<small style="color:#8B8676">Approvals &amp; release control</small></div>
+    <div style="height:18px"></div>
+    ${msg ? `<div class="err">${esc(msg)}</div>` : ''}
+    <div class="field"><label>Email</label><input id="lg-email" type="email" autocomplete="username"></div>
+    <div class="field"><label>Password</label><input id="lg-pass" type="password" autocomplete="current-password"></div>
+    <button class="btn p" style="width:100%;padding:11px" data-act="login">Sign in</button>
+    <p class="mut" style="font-size:12px;margin:14px 0 0">Use the same login as CAMELS. CEO and JH users are created by Jonathan.</p>
+  </div></div>`;
+  const go = e => { if (e.key === 'Enter') ACT.login(); };
+  $('#lg-email').addEventListener('keydown', go); $('#lg-pass').addEventListener('keydown', go);
+}
+function showNoAccess(email) {
+  $('#app').innerHTML = `<div class="login"><div class="box"><div class="brand" style="color:var(--navy)">CCI Payments</div><div style="height:14px"></div>
+    <div class="note red">You are signed in as <b>${esc(email)}</b> but this login has no access to the Payments module. Ask Jonathan to grant access.</div>
+    <button class="btn" data-act="logout">Sign out</button></div></div>`;
+}
+async function loadAll() {
+  Object.keys(LG).forEach(k => delete LG[k]);
+  const r = realRole();
+  const [banks, settings, pos, reqs, batches] = await Promise.all([
+    qry(sb.from('pay_bank_accounts').select('*').order('code')),
+    qry(sb.from('pay_settings').select('*')),
+    rpc('pay_project_position'),
+    qry(sb.from('pay_requests').select('*').order('created_at', { ascending: false }).limit(3000)),
+    qry(sb.from('pay_batches').select('*').order('created_at', { ascending: false }).limit(500))
+  ]);
+  S.banks = banks; S.settings = Object.fromEntries(settings.map(s => [s.key, s.value]));
+  S.pos = pos; S.reqs = reqs; S.batches = batches;
+  if (r === 'owner' || r === 'accounts') {
+    const [payees, projects, receipts, adjustments, openings] = await Promise.all([
+      qry(sb.from('pay_payees').select('*').order('name').limit(5000)),
+      qry(sb.from('ra_projects').select('id,name,client_name').is('deleted_at', null).order('name')),
+      qry(sb.from('ra_client_receipts').select('*').order('receipt_date', { ascending: false }).limit(60)),
+      qry(sb.from('pay_adjustments').select('*').order('created_at', { ascending: false }).limit(60)),
+      qry(sb.from('pay_project_opening').select('*'))
+    ]);
+    S.payees = payees; S.projects = projects; S.receipts = receipts; S.adjustments = adjustments; S.openings = openings;
+  }
+  if (r === 'owner') S.users = await qry(sb.from('pay_user_roles').select('*').order('role'));
+}
+async function refresh(keepTab) { await guard(async () => { await loadAll(); renderShell(); }); }
+
+/* ---------- shell ---------- */
+function tabsFor() {
+  const n = {
+    ceo: S.reqs.filter(r => r.status === 'submitted').length,
+    partner: S.batches.filter(b => b.status === 'submitted').length,
+    batch: S.reqs.filter(r => r.status === 'approved').length
+  };
+  const T = {
+    owner: [['dash', 'Dashboard'], ['reqs', 'Requests'], ['appr', 'CEO queue', n.ceo], ['batches', 'Batches', n.batch], ['inflow', 'Inflows & limits'], ['payees', 'Payees'], ['audit', 'Audit'], ['admin', 'Admin']],
+    accounts: [['dash', 'Dashboard'], ['reqs', 'Requests'], ['batches', 'Batches', n.batch], ['inflow', 'Inflows'], ['payees', 'Payees'], ['audit', 'Audit']],
+    ceo: [['appr', 'Approvals', n.ceo], ['dash', 'Dashboard']],
+    partner: [['verify', 'Verify batches', n.partner], ['dash', 'Dashboard']]
+  };
+  return T[role()] || [];
+}
+function defaultTab() { return { ceo: 'appr', partner: 'verify' }[role()] || 'dash'; }
+function renderShell() {
+  const tabs = tabsFor();
+  $('#app').innerHTML = `<div class="hdr"><div class="top">
+      <div class="brand">CCI Payments<small>Approvals &amp; release control</small></div>
+      <div class="who"><span>${esc(S.me.name)}</span><span class="role">${esc(role() === 'partner' ? 'JH' : role())}</span>
+        ${(role() === 'owner' || role() === 'accounts') ? '<a class="btn s" href="index.html" style="text-decoration:none">&larr; CAMELS</a>' : ''}<button class="btn s" data-act="reload">Refresh</button><button class="btn s" data-act="logout">Sign out</button></div></div>
+    ${testOn() ? `<div class="testbar"><b>TEST MODE</b> — you are acting as: ${[['owner', 'Owner'], ['accounts', 'Accounts'], ['ceo', 'CEO'], ['partner', 'JH']].map(([k, l]) => `<button class="btn s ${role() === k ? 'p' : ''}" data-act="viewas" data-v="${k}">${l}</button>`).join(' ')}<span class="sp"></span><span>Approvals made here are real. Cancel test entries and switch test mode off before live use.</span> <button class="btn s d" data-act="testmode" data-on="0">Switch off</button></div>` : ''}
+    <div class="tabs">${tabs.map(([k, l, n]) => `<button class="tab ${S.tab === k ? 'on' : ''}" data-act="tab" data-t="${k}">${esc(l)}${n ? `<span class="n">${n}</span>` : ''}</button>`).join('')}</div></div>
+    <main id="main"></main>`;
+  renderMain();
+}
+async function renderMain() {
+  const m = $('#main'); if (!m) return;
+  const V = { dash: vDash, reqs: vReqs, appr: vAppr, batches: vBatches, inflow: vInflow, payees: vPayees, audit: vAudit, admin: vAdmin, verify: vVerify };
+  if (S.tab === 'audit' && !S.audit.length) { await guard(async () => { S.audit = await qry(sb.from('pay_audit').select('*').order('at', { ascending: false }).limit(500)); }); }
+  m.innerHTML = (V[S.tab] || vDash)();
+  if (S.tab === 'reqs' && S.ui.gridOpen) gUpdate();
+}
+
+/* ---------- derived numbers ---------- */
+function headClass(h) { return num(h) < 0 ? 'bad' : (num(h) === 0 ? 'mut' : 'good'); }
+function pendingNet(projectId, excludeId) { return sum(S.reqs.filter(r => r.project_id === projectId && r.status === 'submitted' && r.id !== excludeId), r => r.net_amount); }
+function queueWithGate(lines) {
+  const run = {}; const out = [];
+  lines.slice().sort(qOrder).forEach(r => {
+    if (!(r.project_id in run)) run[r.project_id] = num((posOf(r.project_id) || {}).headroom);
+    const head = run[r.project_id]; const net = num(r.net_amount);
+    const shortfall = Math.max(net - Math.max(head, 0), 0);
+    out.push({ r, head, shortfall }); run[r.project_id] = head - net;
+  });
+  return out;
+}
+
+/* =====================================================================
+   VIEWS
+===================================================================== */
+function vDash() {
+  const R = S.reqs, c = st => R.filter(r => st.includes(r.status));
+  const kp = (l, arr, tab, f) => `<div class="kpi" ${tabsFor().some(t => t[0] === tab) ? `data-act="tab" data-t="${tab}"` : 'style="cursor:default"'}><div class="l">${l}</div><div class="v">${arr.length}</div><div class="s">${inr0(sum(arr, f || (r => r.net_amount)))}</div></div>`;
+  const cards = [
+    kp('Drafts', c(['draft']), 'reqs'), kp('With CEO', c(['submitted']), role() === 'partner' ? 'dash' : 'appr'),
+    kp('Approved, not batched', c(['approved']), 'batches', r => r.approved_amount),
+    kp('In batch / with JH', c(['batched']), role() === 'partner' ? 'verify' : 'batches', r => r.approved_amount),
+    kp('Verified, to release', c(['verified']), 'batches', r => r.approved_amount),
+    kp('At bank, awaiting UTR', c(['released']), 'batches', r => r.approved_amount)
+  ].join('');
+  const devLive = R.filter(r => r.is_deviation && r.deviation_approved && ['approved', 'batched', 'verified', 'released'].includes(r.status));
+  const devPaid = R.filter(r => r.is_deviation && r.deviation_approved && r.status === 'paid');
+  const devByBank = S.banks.map(b => {
+    const l = devLive.filter(r => r.dev_funding_account_id === b.id), p = devPaid.filter(r => r.dev_funding_account_id === b.id);
+    return { b, live: sum(l, r => r.shortfall_at_approval), paid: sum(p, r => r.shortfall_at_approval), n: l.length + p.length };
+  }).filter(x => x.n);
+  const unasg = devLive.filter(r => !r.dev_funding_account_id); if (unasg.length) devByBank.push({ b: { label: 'Not yet assigned (chosen on the payment sheet)' }, live: sum(unasg, r => r.shortfall_at_approval), paid: 0, n: unasg.length });
+  const posRows = S.pos.map(p => `<tr><td><b>${esc(p.project_name)}</b><div class="mut" style="font-size:12px">${esc(p.client_name || '')}</div></td>
+    <td class="r amt">${inr0(p.opening_net)}</td><td class="r amt">${inr0(p.adjustments)}</td><td class="r amt good">${inr0(p.receipts)}</td>
+    <td class="r amt">${inr0(p.paid)}</td><td class="r amt">${inr0(p.committed)}</td>
+    <td class="r amt ${headClass(p.headroom)}" style="font-size:15px"><b>${inr0(p.headroom)}</b></td>
+    <td>${num(p.headroom) < 0 ? '<span class="badge b-dev">Deviation zone</span>' : (num(p.headroom) === 0 ? '<span class="badge b-warn">Nil headroom</span>' : '<span class="badge b-green">Within inflow</span>')}</td></tr>`).join('');
+  const ym = todayISO().slice(0, 7);
+  const recT = sum(S.pos, p => p.receipts), paidT = sum(S.pos, p => p.paid);
+  const inSheets = sum(R.filter(r => ['batched', 'verified', 'released'].includes(r.status)), r => r.approved_amount);
+  const paidM = sum(R.filter(r => r.status === 'paid' && (r.paid_date || '').slice(0, 7) === ym), r => r.paid_amount != null ? r.paid_amount : r.approved_amount);
+  const recM = S.receipts ? sum(S.receipts.filter(x => (x.receipt_date || '').slice(0, 7) === ym), x => x.amount) : null;
+  const expT = paidT + inSheets;
+  const flow = `<div class="kpis flow">
+    <div class="kpi flat"><div class="l">Received from clients</div><div class="v good">${inr0(recT)}</div><div class="s">${recM != null ? 'this month ' + inr0(recM) + ' · ' : ''}since opening dates</div></div>
+    <div class="kpi flat"><div class="l">Expenses (payment sheets)</div><div class="v">${inr0(expT)}</div><div class="s">paid ${inr0(paidT)}${inSheets ? ' · in sheets, not yet paid ' + inr0(inSheets) : ''}</div></div>
+    <div class="kpi flat"><div class="l">Paid this month</div><div class="v">${inr0(paidM)}</div><div class="s">UTR recorded</div></div>
+    <div class="kpi flat"><div class="l">Received − expenses</div><div class="v ${recT - expT < 0 ? 'bad' : 'good'}">${inr0(recT - expT)}</div><div class="s">excl. opening positions</div></div></div>`;
+  return `<div class="row" style="margin-bottom:12px"><h2>Where payments stand</h2><span class="sp"></span><span class="mut" style="font-size:12px">All figures ex-GST bank amounts; net of TDS</span></div>
+  ${flow}
+  ${approvalTracker('CEO approvals — paid vs pending')}
+  <div class="kpis">${cards}</div>
+  <div class="card"><h3 style="margin-bottom:6px">Project-wise client inflow position</h3>
+    <p class="mut" style="margin:0 0 8px;font-size:12.5px">Headroom = opening position + client receipts + adjustments − paid − approved (committed). A payment above headroom is a <b>deviation</b> and needs the CEO's explicit approval.</p>
+    <div class="tw"><table><thead><tr><th>Project</th><th class="r">Opening</th><th class="r">Adjust.</th><th class="r">Inflow</th><th class="r">Paid</th><th class="r">Committed</th><th class="r">Headroom</th><th></th></tr></thead>
+    <tbody>${posRows || '<tr><td colspan="8" class="empty">No projects</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h3 style="margin-bottom:6px">OD / deviation funding</h3>
+    ${devByBank.length ? `<div class="tw"><table><thead><tr><th>Funding account</th><th class="r">Deviations</th><th class="r">Approved, not yet paid</th><th class="r">Paid</th></tr></thead><tbody>${devByBank.map(x => `<tr><td>${esc(x.b.label)}</td><td class="r">${x.n}</td><td class="r amt">${inr0(x.live)}</td><td class="r amt">${inr0(x.paid)}</td></tr>`).join('')}</tbody></table></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Amounts are the portion above client inflow at the time of approval. Repay these as client receipts arrive.</p>` : '<div class="mut">No deviation payments yet.</div>'}</div>`;
+}
+
+/* ---------- requests ---------- */
+function vReqs() {
+  const f = S.ui; const sts = ['all', 'draft', 'submitted', 'approved', 'batched', 'verified', 'released', 'paid', 'rejected', 'cancelled'];
+  let L = S.reqs.filter(r => (f.status === 'all' || r.status === f.status) && (!f.project || r.project_id === f.project) &&
+    (!f.q || (r.payee_name + ' ' + r.req_no + ' ' + (r.bill_ref || '') + ' ' + (r.description || '')).toLowerCase().includes(f.q.toLowerCase())));
+  const drafts = L.filter(r => r.status === 'draft');
+  const rows = L.slice(0, 400).map(r => {
+    const gate = r.status === 'draft' ? (num(r.net_amount) > num((posOf(r.project_id) || {}).headroom) - pendingNet(r.project_id, r.id) ? '<span class="badge b-dev">Deviation</span>' : '<span class="badge b-green">In inflow</span>') : (r.is_deviation ? '<span class="badge b-dev">Deviation</span>' : '');
+    return `<tr>
+      <td>${r.status === 'draft' && isOwner() ? `<input type="checkbox" data-act="selreq" data-id="${r.id}" ${f.sel.has(r.id) ? 'checked' : ''}>` : ''}</td>
+      <td class="mono"><a href="#" data-act="detail" data-id="${r.id}">${esc(r.req_no)}</a></td>
+      <td>${esc(r.project_name)}</td><td><b>${esc(r.payee_name)}</b><div class="mut" style="font-size:12px">${esc(CATS[r.category] || r.category)}${r.bill_ref ? ' · ' + esc(r.bill_ref) : ''}</div></td>
+      <td class="r amt">${inr(r.gross_amount)}</td><td class="r amt">${num(r.tds_amount) ? inr(r.tds_amount) : '—'}</td><td class="r amt"><b>${inr(r.net_amount)}</b>${r.approved_amount && num(r.approved_amount) !== num(r.net_amount) ? `<div class="bad" style="font-size:11px">approved ${inr(r.approved_amount)}</div>` : ''}</td>
+      <td>${gate}${r.priority === 'urgent' ? ' <span class="badge b-warn">Urgent</span>' : ''}</td>
+      <td>${badge(r.status)}${r.is_backfill ? ' <span class="badge b-open">Past entry</span>' : ''}${r.ceo_remark && ['draft', 'rejected'].includes(r.status) ? `<div class="bad" style="font-size:11px;max-width:200px">CEO: ${esc(r.ceo_remark)}</div>` : ''}${r.fail_note && r.status === 'approved' ? `<div class="bad" style="font-size:11px">Bank: ${esc(r.fail_note)}</div>` : ''}${r.partner_status === 'returned' && r.status === 'approved' ? `<div class="bad" style="font-size:11px">Partner office: ${esc(r.partner_remark)}</div>` : ''}</td>
+      <td style="white-space:nowrap">${r.status === 'draft' ? `<button class="btn s" data-act="editreq" data-id="${r.id}">Edit</button> <button class="btn s" data-act="delreq" data-id="${r.id}">Delete</button>` : ''}${isOwner() && ['submitted', 'approved'].includes(r.status) ? `<button class="btn s" data-act="cancelreq" data-id="${r.id}">Cancel</button>` : ''}</td></tr>`;
+  }).join('');
+  return `<div class="row" style="margin-bottom:12px"><h2>Payment requests</h2><span class="sp"></span>
+      ${isOwner() ? `<button class="btn a" data-act="submitsel" ${f.sel.size ? '' : 'disabled'}>Submit ${f.sel.size || ''} to CEO</button>` : ''}
+      ${canRaise() ? `<button class="btn" data-act="xreqs" ${drafts.length ? '' : 'disabled'} title="Excel file of the draft requests, ready to mail to the CEO">⬇ Export ${f.sel.size ? f.sel.size + ' ticked' : 'drafts'} to Excel</button>` : ''}
+      <button class="btn ${S.ui.gridOpen ? 'a' : ''}" data-act="gridtoggle">${S.ui.gridOpen ? 'Close grid' : '▦ Excel-style entry'}</button>
+      <button class="btn p" data-act="newreq">+ New request</button></div>
+    ${isOwner() ? '<div class="note blue">Accounts raises drafts; you review and submit them to the CEO. Tick drafts and press <b>Submit to CEO</b>.</div>' : '<div class="note blue">Raise requests here. Jonathan reviews and submits them to the CEO — you do not need to e-mail payment sheets any more.</div>'}
+    ${S.ui.gridOpen ? vGrid() : ''}
+    <div class="card"><div class="row" style="margin-bottom:10px"><div class="chips">${sts.map(s => `<button class="chip ${f.status === s ? 'on' : ''}" data-act="fstatus" data-s="${s}">${s === 'all' ? 'All' : STATUS_LABEL[s]}</button>`).join('')}</div><span class="sp"></span>
+      <select id="f-project" style="width:auto" data-act="fproject"><option value="">All projects</option>${S.projects.map(p => `<option value="${p.id}" ${f.project === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      <input id="f-q" style="width:200px" placeholder="Search payee / ref / bill" value="${esc(f.q)}" data-live="fq"></div>
+    <div class="tw"><table><thead><tr><th>${isOwner() && drafts.length ? `<input type="checkbox" data-act="selalldraft">` : ''}</th><th>Ref</th><th>Project</th><th>Payee</th><th class="r">Gross</th><th class="r">TDS</th><th class="r">Net</th><th>Gate</th><th>Status</th><th></th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="10" class="empty">No requests match.</td></tr>'}</tbody></table></div>
+    ${L.length > 400 ? `<p class="mut">Showing first 400 of ${L.length}. Narrow the filter.</p>` : ''}</div>`;
+}
+
+/* ---------- Excel-style quick entry ---------- */
+const GCOLS = ['p', 'y', 'c', 'bill', 'g', 't', 'd', 'pr'];
+const gBlank = () => ({ p: '', y: '', c: 'labour', bill: '', g: '', t: '', d: '', pr: 'normal', dr: 'client_inflow_delayed' });
+function gRows() { if (!S.ui.grid) S.ui.grid = Array.from({ length: 8 }, gBlank); return S.ui.grid; }
+function gPayeeMap() {
+  const names = {}, labels = {};
+  pickPayees().forEach(p => { names[p.name] = (names[p.name] || 0) + 1; });
+  pickPayees().forEach(p => { labels[names[p.name] > 1 ? `${p.name} [${(p.account_no || '').slice(-4) || 'no a/c'}]` : p.name] = p.id; });
+  return labels;
+}
+function gPayeeId(label, labels) {
+  const v = (label || '').trim(); if (!v) return null; if (labels[v]) return labels[v];
+  const k = Object.keys(labels).find(x => x.toLowerCase() === v.toLowerCase()); return k ? labels[k] : null;
+}
+function gCalc() {
+  const labels = gPayeeMap(); const run = {};
+  return gRows().map(r => {
+    const empty = !r.p && !r.y && !r.g && !r.bill;
+    const net = num(r.g) - num(r.t);
+    const o = { empty, net, dev: false, ok: false, msg: '', payee: gPayeeId(r.y, labels) };
+    if (empty) return o;
+    if (!r.p) { o.msg = 'Select project'; return o; }
+    if (!o.payee) { o.msg = r.y ? 'Payee not in list' : 'Pick payee'; return o; }
+    if (num(r.g) <= 0 || net <= 0) { o.msg = 'Check amount'; return o; }
+    { const py = payeeOf(o.payee); if (py && py.subcontractor_id && !r.bill) { o.msg = 'Select Bill ref'; return o; } }
+    if (!(r.p in run)) run[r.p] = num((posOf(r.p) || {}).headroom) - pendingNet(r.p, null);
+    o.dev = net > Math.max(run[r.p], 0); run[r.p] -= net; o.ok = true; return o;
+  });
+}
+function gBodyHtml() {
+  const rows = gRows();
+  const labels = gPayeeMap();
+  const opts = Object.keys(labels).map(l => `<option value="${esc(l)}"></option>`).join('');
+  const sel = (i, c, list, cur, blank) => `<select data-live="g" data-r="${i}" data-c="${c}">${blank ? '<option value="">' + blank + '</option>' : ''}${list.map(([k, v]) => `<option value="${esc(k)}" ${cur === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`;
+  const inp = (i, c, t, cur, w) => `<input data-live="g" data-r="${i}" data-c="${c}" type="${t}" ${t === 'number' ? 'step="0.01" min="0"' : ''} value="${esc(cur)}" style="min-width:${w}px">`;
+  return `<datalist id="gpList">${opts}</datalist>` + rows.map((r, i) => `<tr>
+    <td class="mut">${i + 1}</td>
+    <td>${sel(i, 'p', S.projects.map(p => [p.id, p.name]), r.p, 'Project…')}</td>
+    <td>${inp(i, 'y', 'text', r.y, 190).replace('<input ', '<input list="gpList" autocomplete="off" ')}</td>
+    <td>${sel(i, 'c', Object.entries(CATS), r.c)}</td>
+    <td>${sel(i, 'bill', [['Advance', 'Advance'], ['Against RA', 'Against RA']].concat(r.bill && !['Advance', 'Against RA'].includes(r.bill) ? [[r.bill, r.bill]] : []), r.bill, 'Bill ref…')}</td>
+    <td>${inp(i, 'g', 'number', r.g, 100)}</td><td>${inp(i, 't', 'number', r.t, 80)}</td>
+    <td class="r amt" id="g-net-${i}">—</td>
+    <td>${inp(i, 'd', 'date', r.d, 120)}</td>
+    <td>${sel(i, 'pr', [['normal', 'Normal'], ['urgent', 'Urgent']], r.pr)}</td>
+    <td id="g-chk-${i}" style="white-space:nowrap"></td>
+    <td>${sel(i, 'dr', Object.entries(DEV_REASONS), r.dr, 'Reason…')}</td>
+    <td><button class="btn s" data-act="griddel" data-r="${i}" title="Remove row">×</button></td></tr>`).join('');
+}
+function vGrid() {
+  return `<div class="card" style="margin-bottom:14px"><div class="row" style="margin-bottom:8px"><h3 style="margin:0">Excel-style entry</h3><span class="sp"></span>
+    <button class="btn s" data-act="gridadd">+ 5 rows</button><button class="btn s" data-act="gridclear">Clear</button><button class="btn p" data-act="gridsave">Save all as drafts</button></div>
+    <p class="mut" style="font-size:12.5px;margin:0 0 8px">Type row by row, or <b>copy rows from Excel and paste into any cell</b> — columns in this order: Project, Payee, Category, Bill ref (Advance / Against RA), Gross, TDS, Due date, Priority. Each row shows an inflow check. Deviation rows need a reason and a fund-from account. Rows are saved as drafts; you then submit them to the CEO.</p>
+    <div class="tw"><table class="gtbl"><thead><tr><th>#</th><th>Project</th><th>Payee</th><th>Category</th><th>Bill ref</th><th class="r">Gross ₹</th><th class="r">TDS ₹</th><th class="r">Net ₹</th><th>Due</th><th>Priority</th><th>Check</th><th>Deviation reason</th><th></th></tr></thead>
+    <tbody id="grid-body">${gBodyHtml()}</tbody></table></div>
+    <div class="row" style="margin-top:8px"><span id="g-sum" class="mut"></span></div></div>`;
+}
+function gUpdate() {
+  const calc = gCalc(); let n = 0, tot = 0;
+  calc.forEach((o, i) => {
+    const net = $('#g-net-' + i), chk = $('#g-chk-' + i); if (!net || !chk) return;
+    net.textContent = o.empty || !(o.net > 0) ? '—' : inr(o.net);
+    chk.innerHTML = o.empty ? '' : o.ok ? (o.dev ? '<span class="badge b-dev">Deviation</span>' : '<span class="badge b-green">In inflow</span>') : `<span class="bad" style="font-size:12px">${esc(o.msg)}</span>`;
+    ['dr'].forEach(c => { const e = document.querySelector(`[data-r="${i}"][data-c="${c}"]`); if (e) e.disabled = !(o.ok && o.dev); });
+    if (o.ok) { n++; tot += o.net; }
+  });
+  const sm = $('#g-sum'); if (sm) sm.textContent = n ? `${n} row${n > 1 ? 's' : ''} ready · total net ${inr(tot)}` : 'No complete rows yet';
+}
+function gParseDate(v) {
+  v = (v || '').trim(); let m;
+  if ((m = v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  if ((m = v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/))) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return '';
+}
+function gPaste(el, text) {
+  const rows = gRows(); let r0 = +el.dataset.r, c0 = Math.max(GCOLS.indexOf(el.dataset.c), 0);
+  const lines = text.replace(/\r/g, '').split('\n').filter((l, i, a) => l.length || i < a.length - 1);
+  lines.forEach((line, li) => {
+    while (rows.length <= r0 + li) rows.push(gBlank());
+    const row = rows[r0 + li];
+    line.split('\t').forEach((cell, ci) => {
+      const col = GCOLS[c0 + ci]; if (!col) return; const v = cell.trim();
+      if (col === 'p') { const pr = S.projects.find(x => x.name.toLowerCase() === v.toLowerCase()) || S.projects.find(x => v && x.name.toLowerCase().includes(v.toLowerCase())); row.p = pr ? pr.id : ''; }
+      else if (col === 'c') { const k = Object.entries(CATS).find(([k2, l]) => k2 === v.toLowerCase() || l.toLowerCase().startsWith(v.toLowerCase()) && v); row.c = k ? k[0] : row.c; }
+      else if (col === 'g' || col === 't') row[col] = v.replace(/[₹,\s]/g, '');
+      else if (col === 'd') row.d = gParseDate(v);
+      else if (col === 'pr') row.pr = /urg/i.test(v) ? 'urgent' : 'normal';
+      else if (col === 'bill') row.bill = /^adv/i.test(v) ? 'Advance' : /^(ra\b|ra[ -]?\d|against)/i.test(v) ? 'Against RA' : v;
+      else row[col] = v;
+    });
+  });
+  $('#grid-body').innerHTML = gBodyHtml(); gUpdate();
+}
+
+
+/* ---------- subcontractor ledger panel (read-only, from CAMELS) ---------- */
+const LG = {};
+async function loadLedger(subId) {
+  const c = LG[subId]; if (c && Date.now() - c.t < 60000) return c.d;
+  const [bills, pays] = await Promise.all([
+    qry(sb.from('ra_bills').select('id,bill_no,period_from,period_to,status,debit_amount,gst_pct,ra_work_orders!inner(wo_ref,subcontractor_id,retention_pct,tds_pct,safety_pct,safety_amount,gst_pct,ra_projects(name)),ra_bill_line_entries(this_qty,ra_wo_line_items(agreed_rate))')
+      .eq('ra_work_orders.subcontractor_id', subId).in('status', ['submitted', 'approved', 'paid']).is('deleted_at', null).order('period_to', { ascending: true })),
+    qry(sb.from('ra_payments').select('id,bill_id,amount_paid,tds_amount,date_paid,payment_type').eq('subcontractor_id', subId).order('date_paid', { ascending: true }))
+  ]);
+  const B = (bills || []).map(b => {
+    const wo = b.ra_work_orders || {};
+    const sub = (b.ra_bill_line_entries || []).reduce((t, e) => t + num(e.this_qty) * num((e.ra_wo_line_items || {}).agreed_rate), 0);
+    const ded = sub * ((num(wo.retention_pct) + num(wo.tds_pct) + num(wo.safety_pct)) / 100) + (wo.safety_pct ? 0 : num(wo.safety_amount)) + num(b.debit_amount);
+    const gp = (b.gst_pct !== null && b.gst_pct !== undefined) ? num(b.gst_pct) : num(wo.gst_pct);
+    return { id: b.id, short: `RA ${b.bill_no} · ${wo.wo_ref || ''}`.trim(), project: (wo.ra_projects || {}).name || '', to: b.period_to, status: b.status, net: sub - ded + sub * gp / 100, direct: 0, alloc: 0 };
+  });
+  const P = (pays || []);
+  const settledOf = p => num(p.amount_paid) + num(p.tds_amount);
+  P.filter(p => p.bill_id).forEach(p => { const b = B.find(x => x.id === p.bill_id); if (b) b.direct += settledOf(p); });
+  let pool = sum(P.filter(p => !p.bill_id || !B.find(x => x.id === p.bill_id)), settledOf);
+  B.forEach(b => { const room = Math.max(b.net - b.direct, 0); const a = Math.min(room, pool); b.alloc = a; pool -= a; });
+  B.forEach(b => { b.settled = b.direct + b.alloc; b.pending = Math.max(b.net - b.settled, 0); });
+  const d = { bills: B, pays: P, billed: sum(B, b => b.net), ledgerSettled: sum(P, settledOf), advance: sum(P.filter(p => p.payment_type === 'advance'), p => p.amount_paid), excess: pool };
+  LG[subId] = { t: Date.now(), d }; return d;
+}
+/* requests raised in this app for the same subcontractor (any payee row linked to it) */
+function subReqs(subId, excludeId) {
+  const ids = new Set(S.payees.filter(p => p.subcontractor_id === subId).map(p => p.id));
+  return S.reqs.filter(r => ids.has(r.payee_id) && r.id !== excludeId);
+}
+function ledgerCalc(subId, d, excludeId) {
+  const R = subReqs(subId, excludeId);
+  const pipe = R.filter(r => ['draft', 'submitted', 'approved', 'batched', 'verified', 'released'].includes(r.status))
+    .map(r => ({ r, amt: r.status === 'draft' || r.status === 'submitted' ? num(r.net_amount) : num(r.approved_amount) }));
+  // paid through this app but not yet recorded in the CAMELS ledger (skip if the same amount+date is already in the ledger)
+  const modPaid = R.filter(r => r.status === 'paid').filter(r => !d.pays.some(p => Math.abs(num(p.amount_paid) - num(r.paid_amount)) < 0.5 && p.date_paid === r.paid_date))
+    .map(r => ({ r, amt: num(r.paid_amount) + ((!r.parent_id && Math.abs(num(r.paid_amount) - num(r.net_amount)) < 0.01) ? num(r.tds_amount) : 0) }));
+  const modTotal = sum(modPaid, x => x.amt), pipeTotal = sum(pipe, x => x.amt);
+  const outstanding = d.billed - d.ledgerSettled - modTotal;
+  return { pipe, pipeTotal, modPaid, modTotal, outstanding, available: outstanding - pipeTotal };
+}
+function ledgerHtml(py, d, c) {
+  const rows = d.bills.map(b => `<tr><td>${esc(b.short)}<div style="font-size:11px">${esc(b.project)} · ${b.to ? fdate(b.to) : ''} · ${esc(b.status)}</div></td><td class="r amt">${inr0(b.net)}</td><td class="r amt">${inr0(b.settled)}</td><td class="r amt"><b>${inr0(b.pending)}</b></td></tr>`).join('');
+  return `<div class="lg"><h4>Ledger — ${esc(py.name)} · from CAMELS (read-only)</h4>
+    ${d.bills.length ? `<div class="tw"><table><thead><tr><th>Bill</th><th class="r">Net bill</th><th class="r">Settled</th><th class="r">Pending</th></tr></thead><tbody>${rows}
+      <tr class="tot"><td>Total</td><td class="r amt">${inr0(d.billed)}</td><td class="r amt">${inr0(d.ledgerSettled + c.modTotal)}</td><td class="r amt">${inr0(sum(d.bills, b => b.pending))}</td></tr></tbody></table></div>` : '<div style="margin:4px 0">No submitted or approved RA bills in CAMELS yet for this subcontractor.</div>'}
+    <div class="sum"><span>Paid per CAMELS ledger (incl. TDS)${d.advance ? ` — of which advance ${inr0(d.advance)}` : ''}</span><b class="amt">${inr0(d.ledgerSettled)}</b>
+      ${c.modTotal ? `<span>Paid through Payments app, not yet in ledger</span><b class="amt">${inr0(c.modTotal)}</b>` : ''}
+      <span>Outstanding on bills</span><b class="amt">${inr0(c.outstanding)}</b>
+      ${c.pipe.length ? `<span>Already requested, not yet paid (${c.pipe.length})</span><b class="amt">${inr0(c.pipeTotal)}</b><span>Available to request</span><b class="amt">${inr0(c.available)}</b>` : ''}</div>
+    ${d.excess > 0.5 ? `<div class="okh">Payments exceed bills by ${inr0(d.excess)} — advance still to be adjusted.</div>` : ''}
+    <div id="rf-lghint"></div></div>`;
+}
+async function onPayeeChange() {
+  const box = $('#rf-ledger'); if (!box) return;
+  const py = S.ui._payeeLabels && payeeOf(S.ui._payeeLabels[$('#rf-payee').value.trim()]);
+  const tok = S.ui._lgTok = (S.ui._lgTok || 0) + 1;
+  S.ui._lg = null; fillRaSelect();
+  if (!py) { box.innerHTML = ''; return; }
+  if (!py.subcontractor_id) { box.innerHTML = '<div class="lg"><h4>Ledger</h4>This payee is not a CAMELS subcontractor, so there is no bill ledger to show.</div>'; return; }
+  box.innerHTML = '<div class="lg"><h4>Ledger</h4>Loading subcontractor ledger…</div>';
+  try {
+    const d = await loadLedger(py.subcontractor_id); if (tok !== S.ui._lgTok) return;
+    const excl = $('#modal-root [data-act="savereq"]') ? ($('#modal-root [data-act="savereq"]').dataset.id || null) : null;
+    S.ui._lg = { py, d, excl, c: ledgerCalc(py.subcontractor_id, d, excl) };
+    box.innerHTML = ledgerHtml(py, d, S.ui._lg.c); fillRaSelect(); onBillType(true); refreshLedgerHint();
+  } catch (e) { if (tok === S.ui._lgTok) box.innerHTML = `<div class="lg"><h4>Ledger</h4>Could not load the CAMELS ledger (${esc(cleanErr(e))}). You can still raise the request.</div>`; }
+}
+function fillRaSelect() {
+  const sel = $('#rf-rabill'); if (!sel) return; const L = S.ui._lg, want = S.ui._wantBill || sel.value;
+  const bills = L ? L.d.bills : [];
+  sel.innerHTML = '<option value="">On account — no specific bill</option>' + bills.map(b => `<option value="${b.id}">${esc(b.short)} — pending ${inr0(b.pending)}</option>`).join('');
+  if (want && bills.some(b => b.id === want)) sel.value = want;
+}
+function onBillType(keep) {
+  const t = $('#rf-billtype'); if (!t) return;
+  const ra = $('#rf-rabox'), ot = $('#rf-otherbox');
+  ra.style.display = (t.value === 'ra' && S.ui._lg && S.ui._lg.d.bills.length) ? '' : 'none';
+  ot.style.display = t.value === 'other' ? '' : 'none';
+  refreshLedgerHint();
+}
+function refreshLedgerHint() {
+  const h = $('#rf-lghint'); if (!h) return; const L = S.ui._lg; if (!L) { h.innerHTML = ''; return; }
+  const t = $('#rf-billtype').value, net = num($('#rf-gross').value) - num($('#rf-tds').value) - num($('#rf-oth').value);
+  if (!t || !(net > 0)) { h.innerHTML = ''; return; }
+  if (t === 'advance') { h.innerHTML = `<div class="okh">Advance of ${inr(net)} — to be adjusted against future RA bills.</div>`; return; }
+  if (t === 'other') { h.innerHTML = ''; return; }
+  const bid = $('#rf-rabill').value; let room, label;
+  if (bid) { const b = L.d.bills.find(x => x.id === bid); const inPipe = sum(L.c.pipe.filter(x => x.r.bill_id === bid), x => x.amt); room = (b ? b.pending : 0) - inPipe; label = 'the pending on ' + (b ? b.short : 'this bill'); }
+  else { room = L.c.available; label = 'the amount available to request against bills'; }
+  h.innerHTML = net > room + 0.5
+    ? `<div class="warn">This request (${inr(net)}) is ${inr(net - Math.max(room, 0))} more than ${esc(label)} (${inr(Math.max(room, 0))}). You can still save it — check the bill or raise it as an Advance.</div>`
+    : `<div class="okh">Within ${esc(label)} (${inr(room)}).</div>`;
+}
+function initBillUi(r) {
+  r = r || {}; const t = $('#rf-billtype'); if (!t) return;
+  const br = r.bill_ref || '';
+  if (/^advance/i.test(br)) t.value = 'advance';
+  else if (/^against ra/i.test(br)) { t.value = 'ra'; S.ui._wantBill = r.bill_id || ''; }
+  else if (br) { t.value = 'other'; $('#rf-other').value = br; }
+  else t.value = '';
+  S.ui._lg = null; onBillType(); onPayeeChange();
+}
+
+function reqFormHtml(r) {
+  r = r || {};
+  const labels = {}; const names = {};
+  pickPayees().forEach(p => { names[p.name] = (names[p.name] || 0) + 1; });
+  const opts = pickPayees().map(p => { const l = names[p.name] > 1 ? `${p.name} [${(p.account_no || '').slice(-4) || 'no a/c'}]` : p.name; labels[l] = p.id; return `<option value="${esc(l)}"></option>`; }).join('');
+  S.ui._payeeLabels = labels;
+  const cur = r.payee_id && payeeOf(r.payee_id);
+  const curLabel = cur ? (Object.entries(labels).find(([, id]) => id === cur.id) || [cur.name])[0] : '';
+  return `<div class="ovl" data-act="ovl"><div class="modal">
+    <h2>${r.id ? 'Edit request ' + esc(r.req_no) : 'New payment request'}</h2>
+    <div class="grid2"><div class="field"><label>Project</label><select id="rf-project" data-live="gate"><option value="">Select…</option>${S.projects.map(p => `<option value="${p.id}" ${r.project_id === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>Category</label><select id="rf-cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${(r.category || 'labour') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div></div>
+    <div class="field"><label>Payee (pick from list)</label><input id="rf-payee" data-live="payee" list="payeeList" autocomplete="off" value="${esc(curLabel)}" placeholder="Start typing a name…"><datalist id="payeeList">${opts}</datalist>
+      <div class="mut" style="font-size:12px;margin-top:3px">Not listed? Add the vendor under <b>Payees</b> first (bank account + IFSC are needed for the bank file).</div></div>
+    <div id="rf-ledger"></div>
+    <div class="grid3"><div class="field"><label>Bill ref</label><select id="rf-billtype" data-live="billtype"><option value="">Select…</option><option value="advance">Advance</option><option value="ra">Against RA</option><option value="other">Other invoice / ref</option></select></div>
+      <div class="field"><label>Due date</label><input id="rf-due" type="date" value="${esc(r.due_date || '')}"></div>
+      <div class="field"><label>Priority</label><select id="rf-prio"><option value="normal">Normal</option><option value="urgent" ${r.priority === 'urgent' ? 'selected' : ''}>Urgent</option></select></div></div>
+    <div id="rf-rabox" class="field" style="display:none"><label>Which RA bill?</label><select id="rf-rabill" data-live="rabill"><option value="">On account — no specific bill</option></select></div>
+    <div id="rf-otherbox" class="field" style="display:none"><label>Invoice / reference no.</label><input id="rf-other" placeholder="e.g. vendor invoice number"></div>
+    <div class="field"><label>Description / purpose</label><input id="rf-desc" value="${esc(r.description || '')}" placeholder="e.g. Shuttering labour, week ending 30 Oct"></div>
+    <div class="grid3"><div class="field"><label>Gross amount (₹)</label><input id="rf-gross" type="number" step="0.01" min="0" value="${esc(r.gross_amount ?? '')}" data-live="gate"></div>
+      <div class="field"><label>TDS (₹)</label><input id="rf-tds" type="number" step="0.01" min="0" value="${esc(r.tds_amount ?? 0)}" data-live="gate"></div>
+      <div class="field"><label>Other deduction (₹)</label><input id="rf-oth" type="number" step="0.01" min="0" value="${esc(r.other_deduction ?? 0)}" data-live="gate"></div></div>
+    <div id="rf-gate"></div>
+    <div id="rf-dev" style="display:none"><div class="card dev" style="margin-bottom:12px"><h3 style="margin-bottom:8px">Deviation details (above client inflow)</h3>
+      <div class="grid2"><div class="field"><label>Reason</label><select id="rf-dreason">${Object.entries(DEV_REASONS).map(([k, v]) => `<option value="${k}" ${(r.dev_reason_code || 'client_inflow_delayed') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+        <div class="field"><label>Expected client inflow date</label><input id="rf-ddate" type="date" value="${esc(r.dev_expected_inflow_date || '')}"></div></div>
+      <div class="grid2"><div class="field"><label>Expected inflow amount (₹)</label><input id="rf-damt" type="number" step="0.01" value="${esc(r.dev_expected_inflow_amount ?? '')}"></div></div>
+      <div class="field"><label>Note for the CEO</label><input id="rf-dnote" value="${esc(r.dev_note || '')}" placeholder="Why now, and when the client money is due"></div></div></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn" data-act="closemodal">Cancel</button><button class="btn p" data-act="savereq" data-id="${esc(r.id || '')}">Save draft</button></div>
+  </div></div>`;
+}
+function updateGate() {
+  const g = $('#rf-gate'); if (!g) return;
+  refreshLedgerHint();
+  const pid = $('#rf-project').value, id = $('#modal-root [data-act="savereq"]').dataset.id || null;
+  const net = num($('#rf-gross').value) - num($('#rf-tds').value) - num($('#rf-oth').value);
+  if (!pid) { g.innerHTML = '<div class="gate" style="background:#F2EFE8">Select a project to see the client-inflow check.</div>'; $('#rf-dev').style.display = 'none'; return; }
+  const p = posOf(pid) || {}; const head = num(p.headroom) - pendingNet(pid, id);
+  const short = Math.max(net - Math.max(head, 0), 0);
+  g.innerHTML = short > 0
+    ? `<div class="gate dev"><b>Deviation:</b> net ${inr(net)} exceeds available client inflow of ${inr(Math.max(head, 0))} by <b>${inr(short)}</b>. Add the deviation details below — the CEO must approve it explicitly.</div>`
+    : `<div class="gate ok"><b>Within client inflow.</b> Net ${inr(net)} against available ${inr(head)}.</div>`;
+  $('#rf-dev').style.display = short > 0 ? '' : 'none';
+}
+function openModal(html) { $('#modal-root').innerHTML = html; }
+function closeModal() { $('#modal-root').innerHTML = ''; }
+
+/* ---------- CEO approvals ---------- */
+function ceoCard(x) {
+  const r = x.r, dev = x.shortfall > 0, pn = S.ui.panel[r.id] || {};
+  const bank = bankOf(r.dev_funding_account_id);
+  const panel = pn.mode ? `<div style="margin-top:10px;padding:10px;background:var(--paper-2);border-radius:8px">
+      ${pn.mode === 'approve' && dev ? `<label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px"><input type="checkbox" data-act="devok" data-id="${r.id}" ${pn.devok ? 'checked' : ''}><span><b>I approve this deviation</b> — ${inr(x.shortfall)} above client inflow, to be funded from OD (bank chosen when the payment sheet is made).</span></label>` : ''}
+      ${pn.mode === 'approve' ? `<div class="field"><label>Approve amount (₹) — reduce for part payment</label><input type="number" step="0.01" data-live="pamt" data-id="${r.id}" value="${esc(pn.amount ?? r.net_amount)}"></div>` : ''}
+      <div class="field"><label>Remark ${pn.mode === 'approve' && !dev ? '(optional)' : '(required)'}</label><input data-live="prem" data-id="${r.id}" value="${esc(pn.remark || '')}" placeholder="${pn.mode === 'return' ? 'What should the owner fix?' : pn.mode === 'reject' ? 'Reason for rejecting' : 'e.g. OK, OD funds, client RA due 12 Nov'}"></div>
+      <div class="row"><button class="btn ${pn.mode === 'approve' ? 'g' : pn.mode === 'reject' ? 'd' : 'a'}" data-act="ceoconfirm" data-id="${r.id}">Confirm ${pn.mode}</button><button class="btn" data-act="ceopanel" data-id="${r.id}" data-m="">Back</button></div></div>` : '';
+  return `<div class="card ${dev ? 'dev' : 'ok'}">
+    <div class="row"><div><div class="mono" style="font-size:12px" >${esc(r.req_no)} ${r.priority === 'urgent' ? '<span class="badge b-warn">Urgent</span>' : ''}</div><div style="font-size:16px"><b>${esc(r.payee_name)}</b></div>
+      <div class="mut">${esc(CATS[r.category])}${r.bill_ref ? ' · Bill ' + esc(r.bill_ref) : ''}${r.due_date ? ' · due ' + fdate(r.due_date) : ''}</div>${r.description ? `<div style="margin-top:3px">${esc(r.description)}</div>` : ''}</div>
+      <span class="sp"></span><div style="text-align:right"><div class="big amt">${inr(r.net_amount)}</div><div class="mut" style="font-size:12px">Gross ${inr(r.gross_amount)}${num(r.tds_amount) ? ' · TDS ' + inr(r.tds_amount) : ''}${num(r.other_deduction) ? ' · other ' + inr(r.other_deduction) : ''}</div></div></div>
+    ${dev ? `<div class="gate dev"><b>DEVIATION — ${inr(x.shortfall)} above client inflow.</b> Headroom before this line: ${inr(Math.max(x.head, 0))}.<br>Reason: ${esc(DEV_REASONS[r.dev_reason_code] || '—')} · Funding: ${esc(bank ? bank.label : '—')}${r.dev_expected_inflow_date ? ` · Expected inflow ${fdate(r.dev_expected_inflow_date)}${r.dev_expected_inflow_amount ? ' (' + inr0(r.dev_expected_inflow_amount) + ')' : ''}` : ''}${r.dev_note ? `<br>Note: ${esc(r.dev_note)}` : ''}</div>`
+      : `<div class="gate ok">Within client inflow — headroom before this line ${inr(x.head)}.</div>`}
+    ${role() === 'ceo' ? (pn.mode ? panel : `<div class="row"><button class="btn g" data-act="ceopanel" data-id="${r.id}" data-m="approve">Approve</button><button class="btn a" data-act="ceopanel" data-id="${r.id}" data-m="return">Return to owner</button><button class="btn d" data-act="ceopanel" data-id="${r.id}" data-m="reject">Reject</button></div>`) : ''}
+  </div>`;
+}
+function vAppr() {
+  const q = S.reqs.filter(r => r.status === 'submitted'); const Q = queueWithGate(q);
+  const isCeo = role() === 'ceo';
+  const byP = {}; Q.forEach(x => { (byP[x.r.project_id] = byP[x.r.project_id] || []).push(x); });
+  const devN = Q.filter(x => x.shortfall > 0);
+  const recent = S.reqs.filter(r => r.ceo_at && !r.parent_id && ['approved', 'rejected', 'batched', 'verified', 'released', 'paid', 'draft'].includes(r.status) && r.ceo_decision).sort((a, b) => b.ceo_at.localeCompare(a.ceo_at)).slice(0, 25);
+  const amtOf = x => { const v = S.ui.camt[x.r.id]; return v === undefined || v === '' ? num(x.r.net_amount) : num(v); };
+  const selQ = Q.filter(x => S.ui.csel.has(x.r.id));
+  const ncol = isCeo ? 10 : 7;
+  const body = Object.keys(byP).map(pid => {
+    const p = posOf(pid) || {};
+    return `<tr class="pg"><td colspan="${ncol}">${esc(p.project_name || '')} <span class="mut" style="font-weight:400">— client inflow headroom now:</span> <span class="amt ${headClass(p.headroom)}">${inr(p.headroom)}</span></td></tr>` +
+      byP[pid].map(x => {
+        const r = x.r, dev = x.shortfall > 0, bank = bankOf(r.dev_funding_account_id);
+        return `<tr class="${dev ? 'dv' : ''}">
+          ${isCeo ? `<td><input type="checkbox" data-act="csel" data-id="${r.id}" ${S.ui.csel.has(r.id) ? 'checked' : ''}></td>` : ''}
+          <td class="mono"><a href="#" data-act="detail" data-id="${r.id}">${esc(r.req_no)}</a>${r.priority === 'urgent' ? ' <span class="badge b-warn">Urgent</span>' : ''}</td>
+          <td class="wr"><b>${esc(r.payee_name)}</b> <span class="mut" style="font-size:12px">${esc(CATS[r.category] || r.category)}${r.bill_ref ? ' · ' + esc(r.bill_ref) : ''}</span>${r.description ? `<div class="mut" style="font-size:11.5px">${esc(r.description)}</div>` : ''}</td>
+          <td>${r.due_date ? fdate(r.due_date) : ''}</td>
+          <td class="r amt">${inr(r.gross_amount)}</td><td class="r amt">${num(r.tds_amount) ? inr(r.tds_amount) : '—'}</td><td class="r amt"><b>${inr(r.net_amount)}</b></td>
+          ${isCeo ? `<td class="r"><input class="ci" type="number" step="0.01" min="0" data-live="camt" data-id="${r.id}" value="${esc(S.ui.camt[r.id] !== undefined ? S.ui.camt[r.id] : r.net_amount)}" title="Approve a lower amount for a part payment"></td>` : ''}
+          <td title="${dev ? esc((DEV_REASONS[r.dev_reason_code] || '') + (r.dev_expected_inflow_date ? ' · expected inflow ' + fdate(r.dev_expected_inflow_date) : '') + (r.dev_note ? ' · ' + r.dev_note : '')) : ''}">${dev ? `<span class="badge b-dev">Deviation ${inr0(x.shortfall)}</span> ${bank ? `<span class="mut" style="font-size:11.5px">${esc(bank.label.replace(/ Bank.*| \(.*/, ''))}</span>` : ''}${r.dev_note ? `<div class="mut" style="font-size:11px;max-width:230px;white-space:normal">${esc(DEV_REASONS[r.dev_reason_code] || '')}${r.dev_expected_inflow_date ? ' · inflow ' + fdate(r.dev_expected_inflow_date) : ''}</div>` : ''}` : '<span class="badge b-green">In inflow</span>'}</td>
+          ${isCeo ? `<td><button class="btn g s" data-act="crow" data-m="approve" data-id="${r.id}" title="Approve">✓</button> <button class="btn a s" data-act="crow" data-m="return" data-id="${r.id}" title="Return to owner">↩</button> <button class="btn d s" data-act="crow" data-m="reject" data-id="${r.id}" title="Reject">✕</button></td>` : ''}</tr>`;
+      }).join('');
+  }).join('');
+  return `<div class="row" style="margin-bottom:10px"><h2>${isCeo ? 'Awaiting your approval' : 'CEO approval queue'}</h2><span class="sp"></span>
+    ${isOwner() && Q.length ? `<button class="btn a" data-act="wa-ceo">Remind CEO on WhatsApp</button>` : ''}
+    ${isCeo && Q.length ? `<button class="btn g" data-act="cbatch" data-m="sel" ${selQ.length ? '' : 'disabled'}>Approve selected (${selQ.length} · ${inr0(sum(selQ, amtOf))})</button><button class="btn p" data-act="cbatch" data-m="all">Approve all (${Q.length} · ${inr0(sum(Q, amtOf))})</button>` : ''}</div>
+    ${Q.length ? `<div class="note ${devN.length ? 'red' : 'blue'}">${Q.length} payment${Q.length > 1 ? 's' : ''} · ${inr0(sum(Q, x => x.r.net_amount))}${devN.length ? ` · <b>${devN.length} deviation${devN.length > 1 ? 's' : ''}</b> (${inr0(sum(devN, x => x.shortfall))} above client inflow, shaded red)` : ' · all within client inflow'}. Ordered urgent-first, then by due date; headroom is consumed in that order.${isCeo ? ' Tick rows and press <b>Approve selected</b>, or edit the <b>Approve ₹</b> box for a part payment. Approving a red deviation line also approves the deviation (funded from OD) — no extra pop-up.' : ''}</div>` : ''}
+    ${Q.length ? `<div class="card" style="padding:6px"><div class="tw"><table class="ctbl"><thead><tr>${isCeo ? `<th><input type="checkbox" data-act="cselall" ${Q.length && selQ.length === Q.length ? 'checked' : ''}></th>` : ''}<th>Ref</th><th>Payee</th><th>Due</th><th class="r">Gross</th><th class="r">TDS</th><th class="r">Net</th>${isCeo ? '<th class="r">Approve ₹</th>' : ''}<th>Inflow check</th>${isCeo ? '<th></th>' : ''}</tr></thead><tbody>${body}</tbody>
+      <tfoot><tr><td colspan="${isCeo ? 6 : 4}" class="r"><b>Total</b></td><td class="r amt"><b>${inr(sum(Q, x => x.r.net_amount))}</b></td>${isCeo ? `<td class="r amt"><b>${inr(sum(Q, amtOf))}</b></td>` : ''}<td></td>${isCeo ? '<td></td>' : ''}</tr></tfoot></table></div></div>` : '<div class="card empty">Nothing is waiting for approval.</div>'}
+    ${(() => { const E = S.reqs.filter(isExpired); return isCeo && E.length ? `<div class="card" style="margin-top:14px;border-left:4px solid var(--red,#C0392B)"><div class="row"><h3 style="margin:0">Approvals past ${validDays()} days — payment on hold</h3><span class="sp"></span><button class="btn p" data-act="reconfirm" data-all="1">Reconfirm all (${E.length} · ${inr0(sum(E, r => r.approved_amount))})</button></div><div class="tw"><table class="ctbl"><tbody>${E.map(r => `<tr><td class="mono">${esc(r.req_no)}</td><td>${esc(r.project_name)}</td><td>${esc(r.payee_name)}</td><td class="r amt">${inr(r.approved_amount)}</td><td>approved ${fdate(r.ceo_at.slice(0, 10))}</td><td><button class="btn g s" data-act="reconfirm" data-id="${r.id}">Reconfirm</button></td></tr>`).join('')}</tbody></table></div></div>` : ''; })()}
+    <h3 style="margin:22px 0 8px">Recent decisions</h3><div class="card"><div class="tw"><table class="ctbl"><thead><tr><th>Ref</th><th>Project</th><th>Payee</th><th class="r">Net</th><th class="r">Approved</th><th>Decision</th><th>When</th><th>Remark</th></tr></thead><tbody>
+    ${recent.map(r => `<tr><td class="mono"><a href="#" data-act="detail" data-id="${r.id}">${esc(r.req_no)}</a></td><td>${esc(r.project_name)}</td><td>${esc(r.payee_name)}</td><td class="r amt">${inr(r.net_amount)}</td><td class="r amt">${r.orig_approved || r.approved_amount ? inr(r.orig_approved || r.approved_amount) : '—'}</td><td>${r.ceo_decision === 'approved' ? (r.deviation_approved ? '<span class="badge b-dev">Approved · deviation</span>' : '<span class="badge b-approved">Approved</span>') : r.ceo_decision === 'rejected' ? '<span class="badge b-rejected">Rejected</span>' : '<span class="badge b-warn">Returned</span>'}</td><td>${fdt(r.ceo_at)}</td><td>${esc(r.ceo_remark || '')}</td></tr>`).join('') || '<tr><td colspan="8" class="empty">No decisions yet.</td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ---------- batches (accounts / owner) ---------- */
+function bpayOf(r) { const v = S.ui.bpay[r.id]; return v === undefined || v === '' ? num(r.approved_amount) : num(v); }
+const validDays = () => num(S.settings.approval_valid_days || 30);
+const isExpired = r => r.status === 'approved' && r.ceo_at && Math.floor(daysSince(r.ceo_at)) >= validDays();
+function approvalRows() {
+  const fam = {}; S.reqs.forEach(r => { const k = r.parent_id || r.id; (fam[k] = fam[k] || []).push(r); });
+  return S.reqs.filter(r => !r.parent_id && (r.ceo_decision === 'approved' || r.approved_amount) && !r.is_backfill).map(r => {
+    const F = fam[r.id] || [r], live = F.filter(x => x.status !== 'cancelled');
+    const paid = sum(live.filter(x => x.status === 'paid'), x => x.paid_amount != null ? x.paid_amount : x.approved_amount);
+    const insheet = sum(live.filter(x => ['batched', 'verified', 'released'].includes(x.status)), x => x.approved_amount);
+    const pending = sum(live.filter(x => x.status === 'approved'), x => x.approved_amount);
+    const released = Math.max(num(r.orig_approved || r.approved_amount) - paid - insheet - pending, 0);
+    const age = r.ceo_at ? Math.floor(daysSince(r.ceo_at)) : 0;
+    return { r, orig: num(r.orig_approved || r.approved_amount), paid, insheet, pending, released, age, left: validDays() - age };
+  }).filter(x => x.pending > 0 || x.insheet > 0).sort((a, b) => a.left - b.left);
+}
+function approvalTracker(title) {
+  const A = approvalRows(); if (!A.length) return `<div class="card"><h3 style="margin-bottom:6px">${title}</h3><div class="empty">No CEO approvals are open — everything approved has been paid or released.</div></div>`;
+  return `<div class="card"><h3 style="margin-bottom:6px">${title}</h3><div class="tw"><table class="ctbl"><thead><tr><th>Ref</th><th>Project</th><th>Payee</th><th class="r">CEO approved</th><th class="r">Paid so far</th><th class="r">In payment sheets</th><th class="r">Pending</th><th>Approved on</th><th>Valid for</th></tr></thead><tbody>
+  ${A.map(x => `<tr><td class="mono"><a href="#" data-act="detail" data-id="${x.r.id}">${esc(x.r.req_no)}</a></td><td>${esc(x.r.project_name)}</td><td>${esc(x.r.payee_name)}</td><td class="r amt">${inr(x.orig)}</td><td class="r amt">${inr(x.paid)}</td><td class="r amt">${inr(x.insheet)}</td><td class="r amt"><b>${inr(x.pending)}</b></td><td>${fdate(x.r.ceo_at.slice(0, 10))}</td><td>${x.pending <= 0 ? '<span class="mut">—</span>' : x.left <= 0 ? '<span class="badge b-rejected">Expired — reconfirm</span>' : `<span class="badge ${x.left <= 7 ? 'b-warn' : 'b-open'}">${x.left} day${x.left === 1 ? '' : 's'} left</span>`}</td></tr>`).join('')}
+  <tr><td colspan="3"><b>Total</b></td><td class="r amt"><b>${inr(sum(A, x => x.orig))}</b></td><td class="r amt"><b>${inr(sum(A, x => x.paid))}</b></td><td class="r amt"><b>${inr(sum(A, x => x.insheet))}</b></td><td class="r amt"><b>${inr(sum(A, x => x.pending))}</b></td><td colspan="2"></td></tr></tbody></table></div></div>`;
+}
+function ageTag(r) {
+  if (isExpired(r)) return '<div><span class="badge b-rejected">Expired — CEO to reconfirm</span></div>';
+  if (!r.ceo_at) return '';
+  const d = Math.floor(daysSince(r.ceo_at)), am = num(S.settings.approval_age_amber || 7), left = validDays() - d;
+  const c = left <= am ? 'b-warn' : 'b-open';
+  return `<div><span class="badge ${c}">${d === 0 ? 'today' : d + ' day' + (d === 1 ? '' : 's') + ' old'} · ${left} left</span></div>`;
+}
+function approvedSummary(appr) {
+  const by = {}; appr.forEach(r => { (by[r.project_id] = by[r.project_id] || []).push(r); });
+  const ids = Object.keys(by); if (!ids.length) return '';
+  return `<div class="card"><h3 style="margin-bottom:6px">Approved, not yet paid — held against client inflow</h3><div class="tw"><table class="ctbl"><thead><tr><th>Project</th><th class="r">Lines</th><th class="r">Approved unpaid</th><th class="r">Oldest approval</th><th>Next planned date</th><th class="r">Headroom now</th></tr></thead><tbody>
+    ${ids.map(pid => { const L = by[pid], p = posOf(pid) || {}, old = Math.floor(Math.max(...L.map(r => r.ceo_at ? daysSince(r.ceo_at) : 0))), pl = L.map(r => r.planned_pay_date).filter(Boolean).sort()[0];
+      return `<tr><td><b>${esc(L[0].project_name)}</b></td><td class="r">${L.length}</td><td class="r amt"><b>${inr(sum(L, r => r.approved_amount))}</b></td><td class="r">${old} day${old === 1 ? '' : 's'}</td><td>${pl ? fdate(pl) : '<span class="mut">not planned</span>'}</td><td class="r amt ${headClass(p.headroom)}">${inr(p.headroom)}</td></tr>`; }).join('')}
+    <tr><td><b>Total</b></td><td class="r">${appr.length}</td><td class="r amt"><b>${inr(sum(appr, r => r.approved_amount))}</b></td><td colspan="3"></td></tr></tbody></table></div>
+    <p class="mut" style="font-size:12px;margin:8px 0 0">Approved amounts stay reserved until paid or released. Use <b>Release</b> on a line you no longer plan to pay.</p></div>`;
+}
+function bsumHtml() {
+  const appr = S.reqs.filter(r => r.status === 'approved'), sel = appr.filter(r => S.ui.bsel.has(r.id));
+  return `Total approved, awaiting payment <b>${inr(sum(appr, r => r.approved_amount))}</b> · planned in this sheet <b>${inr(sum(sel, bpayOf))}</b> (${sel.length}) · balance stays approved <b>${inr(sum(sel, r => num(r.approved_amount) - bpayOf(r)))}</b>`;
+}
+function updBpay() { const e = $('#bk-sum'); if (e) e.innerHTML = bsumHtml(); }
+function vBatches() {
+  if (!canRaise()) return '<div class="card empty">Not available for your role.</div>';
+  const appr = S.reqs.filter(r => r.status === 'approved').sort(qOrder);
+  const pick = S.ui.bankPick || (S.banks.find(b => b.is_active) || {}).id || '';
+  const rows = appr.map(r => {
+    const p = payeeOf(r.payee_id); const miss = !p || !p.account_no || !p.ifsc; const bank = bankOf(r.dev_funding_account_id);
+    const orig = num(r.orig_approved || r.approved_amount);
+    return `<tr><td><input type="checkbox" data-act="selbatch" data-id="${r.id}" ${isExpired(r) ? 'disabled' : (S.ui.bsel.has(r.id) ? 'checked' : '')}></td><td class="mono"><a href="#" data-act="detail" data-id="${r.id}">${esc(r.req_no)}</a></td><td>${esc(r.project_name)}</td>
+      <td><b>${esc(r.payee_name)}</b>${miss ? '<div class="bad" style="font-size:11px">Bank a/c or IFSC missing</div>' : ''}${r.fail_note ? `<div class="bad" style="font-size:11px">Bank: ${esc(r.fail_note)}</div>` : ''}${r.partner_status === 'returned' ? `<div class="bad" style="font-size:11px">JH: ${esc(r.partner_remark)}</div>` : ''}</td>
+      <td class="r amt">${inr(orig)}${num(r.net_amount) !== orig && !r.parent_id ? `<div class="mut" style="font-size:11px">requested ${inr(r.net_amount)}</div>` : ''}</td>
+      <td class="r amt"><b>${inr(r.approved_amount)}</b>${orig !== num(r.approved_amount) ? `<div class="mut" style="font-size:11px">balance after part payment</div>` : ''}</td>
+      <td class="r"><input class="ci" type="number" step="0.01" min="0" data-live="bpay" data-id="${r.id}" value="${esc(S.ui.bpay[r.id] !== undefined ? S.ui.bpay[r.id] : r.approved_amount)}" style="width:116px;text-align:right" title="Amount to pay today — less than the approved balance for a part payment"></td>
+      <td><input type="date" data-act="setplan" data-id="${r.id}" value="${esc(r.planned_pay_date || '')}" style="width:auto;padding:3px 6px"></td>
+      <td>${r.is_deviation ? `<span class="badge b-dev">Deviation</span>${bank ? `<div class="mut" style="font-size:11px">fund from ${esc(bank.label)}</div>` : '<div class="mut" style="font-size:11px">pay from the OD account</div>'}` : ''}</td><td>${fdt(r.ceo_at)}${ageTag(r)}</td>
+      <td><button class="btn s" data-act="relbal" data-id="${r.id}" title="Cancel the unused approval so it stops counting against inflow">Release</button></td></tr>`;
+  }).join('');
+  const batches = S.batches.filter(b => b.status !== 'cancelled').slice(0, 60);
+  return `<div class="row" style="margin-bottom:10px"><h2>Daily payment sheets</h2></div>
+  ${approvalTracker('CEO approvals — paid so far and pending')}
+  ${approvedSummary(appr)}
+  <div class="card"><h3 style="margin-bottom:8px">Approved by CEO — plan today's payments</h3>
+    <p class="mut" style="margin:0 0 8px;font-size:12.5px">Tick the lines to pay today. <b>Pay now ₹</b> can be lower than the approved balance — the rest stays approved for a later sheet (split payments), or press <b>Release</b> to drop an unused balance.</p>
+    <div class="tw"><table><thead><tr><th><input type="checkbox" data-act="selallbatch"></th><th>Ref</th><th>Project</th><th>Payee</th><th class="r">CEO approved</th><th class="r">Balance</th><th class="r">Pay now ₹</th><th>Planned date</th><th>Flags</th><th>CEO approved</th><th></th></tr></thead><tbody>${rows || '<tr><td colspan="11" class="empty">No approved payments waiting.</td></tr>'}</tbody></table></div>
+    ${appr.length ? `<div class="row" style="margin-top:12px"><select id="bk-bank" style="width:auto" data-live="bankpick">${S.banks.filter(b => b.is_active).map(b => `<option value="${b.id}" ${pick === b.id ? 'selected' : ''}>Pay from ${esc(b.label)}</option>`).join('')}</select>
+      <input id="bk-date" type="date" style="width:auto" value="${esc(S.ui.payDate || todayISO())}" data-live="paydate"><span class="sp"></span><span class="mut" id="bk-sum">${bsumHtml()}</span>
+      <button class="btn p" data-act="mkbatch" ${S.ui.bsel.size ? '' : 'disabled'}>Create payment sheet</button></div>` : ''}</div>
+  ${batches.map(batchCard).join('') || '<div class="card empty">No payment sheets yet.</div>'}`;
+}
+function batchCard(b) {
+  const L = linesOf(b.id); const bank = bankOf(b.bank_account_id); const open = S.ui.openBatch === b.id;
+  const total = sum(L, r => r.approved_amount);
+  let body = '';
+  if (open) {
+    const ledgers = [...new Set(L.map(r => { const p = payeeOf(r.payee_id); return (p && p.tally_ledger_name) || r.payee_name; }))];
+    const rows = L.map(r => {
+      const u = S.ui.utr[r.id] || {};
+      return `<tr>${b.status === 'open' ? `<td><input type="checkbox" data-act="selrm" data-id="${r.id}" ${S.ui.rm && S.ui.rm.has(r.id) ? 'checked' : ''}></td>` : ''}
+        <td class="mono">${esc(r.req_no)}</td><td>${esc(r.project_name)}</td><td><b>${esc(r.payee_name)}</b>${r.is_deviation ? ' <span class="badge b-dev">Deviation</span>' : ''}</td><td class="r amt"><b>${inr(r.approved_amount)}</b>${r.parent_id ? `<div class="mut" style="font-size:11px">part of ${inr(r.orig_approved)} approved</div>` : ''}</td>
+        <td>${r.pay_mode ? esc(r.pay_mode) : '—'}</td><td>${badge(r.status)}</td>
+        ${b.status === 'released' ? `<td>${r.status === 'released' ? `<input data-live="utr" data-id="${r.id}" data-f="utr" placeholder="UTR / ref no." value="${esc(u.utr || '')}" style="min-width:170px"> <input type="date" data-live="utr" data-id="${r.id}" data-f="date" value="${esc(u.date || todayISO())}" style="width:auto"> <button class="btn s" data-act="failline" data-id="${r.id}">Failed</button>` : esc(r.utr || '')}</td>` : (b.status === 'completed' ? `<td class="mono">${esc(r.utr || '')}</td>` : '')}</tr>`;
+    }).join('');
+    const colspanHead = b.status === 'open' ? '<th></th>' : '';
+    const act = {
+      open: `<button class="btn" data-act="rmlines" data-id="${b.id}">Remove ticked lines</button><button class="btn p" data-act="bsubmit" data-id="${b.id}">Send to JH for verification</button>`,
+      submitted: `<span class="note" style="margin:0">Waiting for JH verification. Lines cannot change.</span>`,
+      verified: `<button class="btn p" data-act="bankfile" data-id="${b.id}">1. Generate bank upload file</button><input id="bref-${b.id}" placeholder="Bank upload ref (optional)" style="width:220px"><button class="btn g" data-act="release" data-id="${b.id}">2. Mark uploaded to bank</button>`,
+      released: `<button class="btn g" data-act="saveutr" data-id="${b.id}">Save UTRs</button><label class="btn">Match bank statement… <input type="file" accept=".csv,.xlsx,.xls" data-act="stmt" data-id="${b.id}" style="display:none"></label><button class="btn" data-act="bankfile" data-id="${b.id}">Re-download bank file</button>`,
+      completed: `<span class="good">Completed ${fdt(b.completed_at)}</span>`
+    }[b.status] || '';
+    body = `<div style="margin-top:12px"><div class="tw"><table><thead><tr>${colspanHead}<th>Ref</th><th>Project</th><th>Payee</th><th class="r">Amount</th><th>Mode</th><th>Status</th>${b.status === 'released' ? '<th>UTR &amp; date</th>' : (b.status === 'completed' ? '<th>UTR</th>' : '')}</tr></thead><tbody>${rows}</tbody></table></div>
+      ${b.partner_remark ? `<div class="note" style="margin-top:10px"><b>JH remark:</b> ${esc(b.partner_remark)}</div>` : ''}
+      ${b.status === 'released' ? '<div class="note blue" style="margin-top:10px">Upload the file in the bank portal as per the bank process. Record the UTRs once the bank confirms. If the bank rejects a line, press <b>Failed</b> to send it back for re-batching.</div>' : ''}
+      <div class="row" style="margin-top:12px"><button class="btn" data-act="xsheet" data-id="${b.id}">Daily payment sheet (Excel)</button><button class="btn" data-act="xtally" data-id="${b.id}">Tally vouchers (XML)</button><span class="sp"></span>${act}</div>
+      <details style="margin-top:10px"><summary class="mut">Tally ledger names used in this batch (must match Tally exactly)</summary><div style="margin-top:6px;font-size:12.5px">Bank ledger: <b>${esc((bank && bank.tally_ledger) || '(set under Admin → Bank accounts)')}</b><br>Party ledgers: ${ledgers.map(esc).join(' · ')}</div></details></div>`;
+  }
+  return `<div class="card"><div class="row" style="cursor:pointer" data-act="togglebatch" data-id="${b.id}"><div><span class="mono"><b>${esc(b.batch_no)}</b></span> ${badgeB(b.status)}</div><span class="sp"></span>
+    <div class="mut">${esc(bank ? bank.label : '')} · ${fdate(b.pay_date)} · ${L.length} line${L.length === 1 ? '' : 's'} · <b class="amt" style="color:var(--ink)">${inr(total)}</b></div></div>${body}</div>`;
+}
+
+/* ---------- JH ---------- */
+function vVerify() {
+  const pend = S.batches.filter(b => b.status === 'submitted');
+  const hist = S.batches.filter(b => ['verified', 'released', 'completed'].includes(b.status)).slice(0, 15);
+  const flagCount = L => L.filter(r => r.is_deviation || (r.payee_bank_changed_at && daysSince(r.payee_bank_changed_at) < 30) || num(r.approved_amount) !== num(r.net_amount)).length;
+  const cards = pend.map(b => {
+    const L = linesOf(b.id), bank = bankOf(b.bank_account_id);
+    const lines = L.map(r => {
+      const d = S.ui.pdec[r.id] || {}; const bankChg = r.payee_bank_changed_at && daysSince(r.payee_bank_changed_at) < 30;
+      return `<div class="card ${r.is_deviation ? 'dev' : (bankChg ? 'flag' : '')}" style="margin-bottom:10px">
+        <div class="row"><div><div class="mono" style="font-size:12px">${esc(r.req_no)} · ${esc(r.project_name)}</div><div style="font-size:16px"><b>${esc(r.payee_name)}</b></div>
+          <div class="mut">${esc(CATS[r.category])}${r.bill_ref ? ' · Bill ' + esc(r.bill_ref) : ''}</div>${r.description ? `<div>${esc(r.description)}</div>` : ''}</div>
+          <span class="sp"></span><div style="text-align:right"><div class="big amt">${inr(r.approved_amount)}</div>${num(r.approved_amount) !== num(r.net_amount) ? `<div class="bad" style="font-size:12px">CEO reduced from ${inr(r.net_amount)}</div>` : ''}</div></div>
+        <div style="margin:8px 0;font-size:12.5px"><span class="badge b-approved">CEO approved ${fdt(r.ceo_at)}</span>${r.parent_id ? ` <span class="badge b-open">Part payment — CEO approved ${inr(r.orig_approved)}</span>` : ''}${r.ceo_remark ? ` <span class="mut">“${esc(r.ceo_remark)}”</span>` : ''}
+          ${r.is_deviation ? `<div class="gate dev" style="margin:8px 0 0"><b>Deviation</b> — ${inr(r.shortfall_at_approval)} above client inflow, approved by CEO. ${bankOf(r.dev_funding_account_id) ? 'Funded from ' + esc(bankOf(r.dev_funding_account_id).label) + '. ' : ''}${esc(DEV_REASONS[r.dev_reason_code] || '')}${r.dev_expected_inflow_date ? ' · expected inflow ' + fdate(r.dev_expected_inflow_date) : ''}${r.dev_note ? ' · ' + esc(r.dev_note) : ''}</div>` : '<span class="badge b-green">Within client inflow</span>'}
+          ${bankChg ? `<div class="gate" style="background:#FFF1DB;border:1px solid #F0C98A;margin:8px 0 0"><b>⚠ Payee bank details were changed on ${fdate(r.payee_bank_changed_at)}.</b> Confirm with the vendor before verifying.</div>` : ''}</div>
+        <div class="row"><label class="btn ${d.decision === 'verify' ? 'g' : ''}"><input type="radio" style="display:none" name="d-${r.id}" data-act="pdec" data-id="${r.id}" data-d="verify" ${d.decision === 'verify' ? 'checked' : ''}> ✓ Verify</label>
+          <label class="btn ${d.decision === 'return' ? 'd' : ''}"><input type="radio" style="display:none" name="d-${r.id}" data-act="pdec" data-id="${r.id}" data-d="return" ${d.decision === 'return' ? 'checked' : ''}> ↩ Return</label>
+          ${d.decision === 'return' ? `<input data-live="prem2" data-id="${r.id}" value="${esc(d.remark || '')}" placeholder="Remark (required)" style="flex:1;min-width:200px">` : ''}</div></div>`;
+    }).join('');
+    const nVer = L.filter(r => (S.ui.pdec[r.id] || {}).decision).length;
+    return `<div class="pgrp"><span class="nm mono">${esc(b.batch_no)}</span><span class="mut">${esc(bank ? bank.label : '')} · pay date ${fdate(b.pay_date)} · ${L.length} lines · </span><span class="amt"><b>${inr(sum(L, r => r.approved_amount))}</b></span></div>
+      ${flagCount(L) ? `<div class="note red">${flagCount(L)} line${flagCount(L) > 1 ? 's' : ''} need extra care (deviation, reduced amount or recently changed bank details).</div>` : ''}
+      ${lines}
+      <div class="card"><div class="field"><label>Batch remark (optional)</label><input data-live="bremark" data-id="${b.id}" value="${esc((S.ui.bremark || {})[b.id] || '')}"></div>
+      <div class="row"><button class="btn" data-act="verifyclean" data-id="${b.id}">Mark all unflagged lines “Verify”</button><span class="sp"></span><span class="mut">${nVer} of ${L.length} decided</span>
+      <button class="btn g" data-act="psubmit" data-id="${b.id}" ${nVer === L.length ? '' : 'disabled'}>Submit verification</button></div></div>`;
+  }).join('');
+  return `<div class="row" style="margin-bottom:10px"><h2>Batches awaiting your verification</h2></div>
+    <div class="note blue">Verifying here confirms each payment is valid and CEO-approved. Accounts handles the bank file, upload and payment records.</div>
+    ${cards || '<div class="card empty">No batches are waiting for verification.</div>'}
+    <h3 style="margin:22px 0 8px">Recently verified</h3><div class="card"><div class="tw"><table><thead><tr><th>Batch</th><th>Bank</th><th>Pay date</th><th class="r">Lines</th><th class="r">Amount</th><th>Status</th><th>Verified</th></tr></thead><tbody>
+    ${hist.map(b => { const L = linesOf(b.id); return `<tr><td class="mono">${esc(b.batch_no)}</td><td>${esc((bankOf(b.bank_account_id) || {}).label || '')}</td><td>${fdate(b.pay_date)}</td><td class="r">${L.length}</td><td class="r amt">${inr(sum(L, r => r.approved_amount))}</td><td>${badgeB(b.status)}</td><td>${fdt(b.verified_at)}</td></tr>`; }).join('') || '<tr><td colspan="7" class="empty">None yet.</td></tr>'}</tbody></table></div></div>`;
+}
+
+/* ---------- inflows & limits ---------- */
+function vInflow() {
+  const proj = S.projects;
+  const own = isOwner();
+  return `<div class="row" style="margin-bottom:10px"><h2>Client inflows${own ? ' &amp; opening positions' : ''}</h2></div>
+  <div class="note blue">Headroom is built from client receipts. If you already reconcile bank statements inside CAMELS, receipts posted there count automatically — <b>do not enter the same receipt twice</b>.</div>
+  <div class="grid2">
+  <div class="card"><h3 style="margin-bottom:8px">Record client receipt</h3>
+    <div class="field"><label>Project</label><select id="rc-project"><option value="">Select…</option>${proj.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="grid2"><div class="field"><label>Amount received in bank (₹)</label><input id="rc-amt" type="number" step="0.01" min="0"></div><div class="field"><label>Receipt date</label><input id="rc-date" type="date" value="${todayISO()}"></div></div>
+    <div class="field"><label>Reference (RA bill no / UTR)</label><input id="rc-note"></div><button class="btn p" data-act="addreceipt">Add receipt</button></div>
+  ${own ? `<div class="card"><h3 style="margin-bottom:8px">Opening position per project</h3>
+    <p class="mut" style="font-size:12.5px;margin:0 0 8px">Net position at the <b>start</b> of the date: total client inflow minus total outflow to date, from Tally. Receipts and payments from this date onward are added automatically. A negative number means the project is already funded by CCI.</p>
+    <div class="field"><label>Project</label><select id="op-project" data-live="opfill"><option value="">Select…</option>${proj.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+    <div class="grid2"><div class="field"><label>Opening net position (₹)</label><input id="op-amt" type="number" step="0.01"></div><div class="field"><label>As at start of</label><input id="op-date" type="date" value="${todayISO()}"></div></div>
+    <div class="field"><label>Note / source</label><input id="op-note" placeholder="e.g. per Tally 31 Oct 2026"></div><button class="btn p" data-act="saveopening">Save opening position</button></div>` : ''}</div>
+  ${own ? `<div class="card"><h3 style="margin-bottom:8px">Adjustment (correct for payments or receipts outside this system)</h3>
+    <div class="grid3"><div class="field"><label>Project</label><select id="ad-project"><option value="">Select…</option>${proj.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>Amount (+ adds headroom, − reduces)</label><input id="ad-amt" type="number" step="0.01"></div><div class="field"><label>Reason</label><input id="ad-reason" placeholder="e.g. Cash wages paid on site 02 Nov"></div></div>
+    <button class="btn p" data-act="addadj">Add adjustment</button></div>` : ''}
+  <div class="card"><h3 style="margin-bottom:8px">Enter past payments (already paid)</h3>
+    <p class="mut" style="font-size:12.5px;margin:0 0 8px">For outflows already made, so each project's headroom is correct. These skip the approval flow, are marked <b>Past entry</b> and are logged. Payments dated before a project's opening-position date are already inside that opening figure and are not counted again.</p>
+    <div class="grid3"><div class="field"><label>Project</label><select id="pp-project"><option value="">Select…</option>${proj.map(p => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></div>
+      <div class="field"><label>Payee (pick, or type a name)</label><input id="pp-payee" list="ppList" autocomplete="off"><datalist id="ppList">${pickPayees().map(p => `<option value="${esc(p.name)}">`).join('')}</datalist></div>
+      <div class="field"><label>Category</label><select id="pp-cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></div></div>
+    <div class="grid3"><div class="field"><label>Gross amount (₹)</label><input id="pp-gross" type="number" step="0.01" min="0"></div>
+      <div class="field"><label>TDS (₹)</label><input id="pp-tds" type="number" step="0.01" min="0" value="0"></div>
+      <div class="field"><label>Date paid</label><input id="pp-date" type="date" value="${todayISO()}" max="${todayISO()}"></div></div>
+    <div class="grid3"><div class="field"><label>Paid from</label><select id="pp-bank"><option value="">—</option>${S.banks.map(b => `<option value="${b.id}">${esc(b.label)}</option>`).join('')}</select></div>
+      <div class="field"><label>UTR / reference (optional)</label><input id="pp-utr"></div>
+      <div class="field"><label>Bill ref / note (optional)</label><input id="pp-note"></div></div>
+    <button class="btn p" data-act="addpast">Add past payment</button>
+    ${(() => { const L = S.reqs.filter(r => r.is_backfill && r.status === 'paid').slice(0, 12); return L.length ? `<div class="tw" style="margin-top:12px"><table><thead><tr><th>Paid</th><th>Project</th><th>Payee</th><th class="r">Net paid</th><th>UTR</th><th></th></tr></thead><tbody>${L.map(r => `<tr><td>${fdate(r.paid_date)}</td><td>${esc(r.project_name)}</td><td>${esc(r.payee_name)}</td><td class="r amt">${inr(r.paid_amount)}</td><td class="mono">${esc(r.utr || '')}</td><td><button class="btn s" data-act="rmpast" data-id="${r.id}">Remove</button></td></tr>`).join('')}</tbody></table></div>` : ''; })()}</div>
+  <div class="grid2"><div class="card"><h3 style="margin-bottom:8px">Recent receipts</h3><div class="tw"><table><thead><tr><th>Date</th><th>Project</th><th class="r">Amount</th><th>Ref</th></tr></thead><tbody>
+    ${S.receipts.map(r => `<tr><td>${fdate(r.receipt_date)}</td><td>${esc((proj.find(p => p.id === r.project_id) || {}).name || '')}</td><td class="r amt">${inr(r.amount)}</td><td>${esc(r.notes || '')}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">None yet.</td></tr>'}</tbody></table></div></div>
+  <div class="card"><h3 style="margin-bottom:8px">Adjustments &amp; openings</h3><div class="tw"><table><thead><tr><th>Date</th><th>Project</th><th class="r">Amount</th><th>Reason</th></tr></thead><tbody>
+    ${S.openings.map(o => `<tr><td>${fdate(o.as_of)}</td><td>${esc((proj.find(p => p.id === o.project_id) || {}).name || '')}</td><td class="r amt">${inr(o.opening_net)}</td><td><span class="badge b-open">Opening</span> ${esc(o.note || '')}</td></tr>`).join('')}
+    ${S.adjustments.map(a => `<tr><td>${fdate(a.adj_date)}</td><td>${esc((proj.find(p => p.id === a.project_id) || {}).name || '')}</td><td class="r amt">${inr(a.amount)}</td><td>${esc(a.reason)}</td></tr>`).join('')}
+    ${!S.openings.length && !S.adjustments.length ? '<tr><td colspan="4" class="empty">None yet.</td></tr>' : ''}</tbody></table></div></div></div>`;
+}
+
+/* ---------- payees ---------- */
+function vPayees() {
+  const q = (S.ui.payeeQ || '').toLowerCase();
+  const L = S.payees.filter(p => !q || (p.name + ' ' + (p.tally_ledger_name || '')).toLowerCase().includes(q));
+  const miss = S.payees.filter(p => p.is_active && (!p.account_no || !p.ifsc)).length;
+  return `<div class="row" style="margin-bottom:10px"><h2>Payees</h2><span class="sp"></span><button class="btn" data-act="syncpayees">Import CAMELS subcontractors</button><button class="btn p" data-act="newpayee">+ New payee</button></div>
+  ${miss ? `<div class="note">${miss} active payee${miss > 1 ? 's' : ''} have no valid bank account / IFSC and cannot be batched until fixed.</div>` : ''}
+  <div class="note blue">Changing a payee's bank account or IFSC is logged, and JH sees a warning on any payment to that payee for 30 days.</div>
+  <div class="card"><input id="pq" placeholder="Search payee…" value="${esc(S.ui.payeeQ)}" data-live="payeeq" style="max-width:320px;margin-bottom:10px">
+  <div class="tw"><table><thead><tr><th>Name</th><th>Type</th><th>Tally ledger</th><th>Bank</th><th>IFSC</th><th></th></tr></thead><tbody>
+  ${L.slice(0, 300).map(p => `<tr><td><b>${esc(p.name)}</b>${p.is_active ? '' : ' <span class="badge b-cancelled">Inactive</span>'}</td><td>${esc(p.kind)}</td><td>${esc(p.tally_ledger_name || '')}</td>
+    <td class="mono">${p.account_no ? '••••' + esc(p.account_no.slice(-4)) : '<span class="bad">missing</span>'} <span class="mut">${esc(p.bank_name || '')}</span></td><td class="mono">${p.ifsc ? esc(p.ifsc) : '<span class="bad">missing</span>'}</td>
+    <td><button class="btn s" data-act="editpayee" data-id="${p.id}">Edit</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty">No payees. Use “Import CAMELS subcontractors” or add one.</td></tr>'}</tbody></table></div>
+  ${L.length > 300 ? `<p class="mut">Showing 300 of ${L.length}. Search to narrow.</p>` : ''}</div>`;
+}
+function payeeFormHtml(p) {
+  p = p || {};
+  return `<div class="ovl"><div class="modal"><h2>${p.id ? 'Edit payee' : 'New payee'}</h2>
+  <div class="grid2"><div class="field"><label>Name (as per bank account)</label><input id="py-name" value="${esc(p.name || '')}"></div>
+    <div class="field"><label>Type</label><select id="py-kind">${['vendor', 'subcontractor', 'statutory', 'other'].map(k => `<option ${p.kind === k ? 'selected' : ''}>${k}</option>`).join('')}</select></div></div>
+  <div class="field"><label>Tally ledger name (exactly as in Tally)</label><input id="py-tally" value="${esc(p.tally_ledger_name || '')}"></div>
+  <div class="grid3"><div class="field"><label>Bank account no.</label><input id="py-acct" inputmode="numeric" value="${esc(p.account_no || '')}"></div><div class="field"><label>IFSC</label><input id="py-ifsc" value="${esc(p.ifsc || '')}" style="text-transform:uppercase"></div><div class="field"><label>Bank name</label><input id="py-bank" value="${esc(p.bank_name || '')}"></div></div>
+  <div class="grid3"><div class="field"><label>PAN</label><input id="py-pan" value="${esc(p.pan || '')}"></div><div class="field"><label>GSTIN</label><input id="py-gst" value="${esc(p.gstin || '')}"></div><div class="field"><label>Active</label><select id="py-active"><option value="1">Yes</option><option value="0" ${p.is_active === false ? 'selected' : ''}>No</option></select></div></div>
+  <div class="row" style="justify-content:flex-end"><button class="btn" data-act="closemodal">Cancel</button><button class="btn p" data-act="savepayee" data-id="${esc(p.id || '')}">Save</button></div></div></div>`;
+}
+
+/* ---------- audit ---------- */
+function vAudit() {
+  const q = (S.ui.auditQ || '').toLowerCase();
+  const L = S.audit.filter(a => !q || JSON.stringify([a.actor_name, a.entity, a.ref, a.action, a.detail]).toLowerCase().includes(q));
+  return `<div class="row" style="margin-bottom:10px"><h2>Audit trail</h2><span class="sp"></span><input id="aq" placeholder="Filter (ref, person, action)…" style="width:260px" value="${esc(S.ui.auditQ)}" data-live="auditq"><button class="btn" data-act="reloadaudit">Reload</button></div>
+  <div class="card"><div class="tw"><table><thead><tr><th>When (IST)</th><th>Who</th><th>What</th><th>Ref</th><th>Action</th><th>Detail</th></tr></thead><tbody>
+  ${L.slice(0, 400).map(a => `<tr><td>${fdt(a.at)}</td><td>${esc(a.actor_name || '')}</td><td>${esc(a.entity)}</td><td class="mono">${esc(a.ref || '')}</td><td>${esc(a.action)}</td><td class="mut" style="font-size:12px;max-width:380px;word-break:break-word">${esc(a.detail ? Object.entries(a.detail).filter(([, v]) => v !== null && v !== '').map(([k, v]) => k + ': ' + v).join(' · ') : '')}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">No entries.</td></tr>'}</tbody></table></div>
+  <p class="mut" style="font-size:12px;margin:8px 0 0">Entries are written by the system and cannot be edited or deleted from this app.</p></div>`;
+}
+
+/* ---------- admin ---------- */
+function vAdmin() {
+  const roleName = { owner: 'Owner', accounts: 'Accounts', ceo: 'CEO', partner: 'JH' };
+  return `<div class="row" style="margin-bottom:10px"><h2>Admin</h2></div>
+  <div class="card"><h3 style="margin-bottom:8px">Who can do what</h3>
+    <div class="tw"><table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>
+    ${S.users.map(u => `<tr><td><b>${esc(u.full_name)}</b></td><td>${esc(roleName[u.role] || u.role)}</td><td>${u.is_active ? '<span class="badge b-approved">Active</span>' : '<span class="badge b-cancelled">Revoked</span>'}</td>
+      <td>${u.user_id === (S.me && S.me.user_id) || u.role === 'owner' ? '' : `<button class="btn s" data-act="toggleuser" data-id="${u.user_id}" data-on="${u.is_active ? 0 : 1}">${u.is_active ? 'Revoke access' : 'Restore access'}</button>`}</td></tr>`).join('')}</tbody></table></div>
+    <h3 style="margin:16px 0 6px">Give access to the CEO or JH</h3>
+    <ol class="mut" style="font-size:12.5px;margin:0 0 10px;padding-left:18px"><li>In Supabase → Authentication → Users, click <b>Add user</b>, enter their e-mail and a password, tick <b>Auto Confirm User</b>.</li><li>Come back here and enter the same e-mail below with the role.</li></ol>
+    <div class="grid3"><div class="field"><label>Login e-mail</label><input id="gr-email" type="email"></div><div class="field"><label>Full name</label><input id="gr-name"></div>
+      <div class="field"><label>Role</label><select id="gr-role"><option value="ceo">CEO — approves every payment</option><option value="partner">JH — verifies batches</option><option value="accounts">Accounts — raises requests, batches, exports</option></select></div></div>
+    <button class="btn p" data-act="grant">Grant access</button>
+    <p class="mut" style="font-size:12px;margin:10px 0 0">CEO and JH users see only payment amounts, payees' names and approvals — not the audit trail, and not CAMELS bills, subcontractor bank details or bank statements.</p></div>
+  <div class="card ${testOn() ? 'dev' : ''}"><h3 style="margin-bottom:6px">Test mode</h3>
+    <p class="mut" style="margin:0 0 8px;font-size:12.5px">Lets the owner login try every role — Accounts, CEO and JH — to test the whole flow yourself. While on, the owner can approve their own requests, so use it with test data only and switch it off before real use. Switching on and off is recorded in the Audit.</p>
+    ${!canTest() ? '' : testOn() ? '<button class="btn d" data-act="testmode" data-on="0">Switch test mode OFF</button>' : '<button class="btn a" data-act="testmode" data-on="1">Switch test mode ON</button>'}</div>
+  <div class="card"><h3 style="margin-bottom:8px">Bank accounts</h3><div class="tw"><table><thead><tr><th>Code</th><th>Label</th><th>Type</th><th>OD limit (₹)</th><th>Tally ledger name</th><th>Active</th><th></th></tr></thead><tbody>
+    ${S.banks.map(b => `<tr><td class="mono">${esc(b.code)}</td><td><input id="bk-l-${b.id}" value="${esc(b.label)}"></td><td><select id="bk-k-${b.id}"><option value="current" ${b.account_kind === 'current' ? 'selected' : ''}>Current</option><option value="od" ${b.account_kind === 'od' ? 'selected' : ''}>OD / CC</option></select></td>
+      <td><input id="bk-o-${b.id}" type="number" value="${esc(b.od_limit ?? '')}"></td><td><input id="bk-t-${b.id}" value="${esc(b.tally_ledger || '')}"></td><td><select id="bk-a-${b.id}"><option value="1">Yes</option><option value="0" ${b.is_active ? '' : 'selected'}>No</option></select></td>
+      <td><button class="btn s" data-act="savebank" data-id="${b.id}">Save</button></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h3 style="margin-bottom:8px">Settings</h3><div class="grid2">
+    ${[['tally_company', 'Tally company name (exact)'], ['tds_ledger', 'Tally TDS ledger name'], ['tds_in_payment', 'Book TDS inside the payment voucher? (yes / no)'], ['rtgs_threshold', 'RTGS from amount (₹) — below this NEFT'], ['approval_valid_days', 'CEO approval valid for (days) — then CEO reconfirms'], ['approval_age_amber', 'Warn when this many days or fewer are left'], ['voucher_prefix', 'Voucher number prefix']].map(([k, l]) => `<div class="field"><label>${l}</label><div class="row" style="flex-wrap:nowrap"><input id="st-${k}" value="${esc(S.settings[k] || '')}"><button class="btn s" data-act="savesetting" data-k="${k}">Save</button></div></div>`).join('')}</div></div>`;
+}
+
+/* =====================================================================
+   EXPORTS
+===================================================================== */
+function reqsXlsx(list) {
+  const L = list.slice().sort(qOrder), run = {};
+  const gate = L.map(r => {
+    if (!(r.project_id in run)) run[r.project_id] = num((posOf(r.project_id) || {}).headroom) - pendingNet(r.project_id);
+    const head = run[r.project_id], net = num(r.net_amount), short = Math.max(net - Math.max(head, 0), 0); run[r.project_id] = head - net;
+    return { head, short };
+  });
+  const today = todayISO(), tot = sum(L, r => r.net_amount), dev = sum(gate, g => g.short);
+  const rows = [['CCI — Payment approval request'], ['Date', fdate(today), 'Prepared by', (S.me && S.me.name) || '', 'Requests', L.length], [],
+    ['Total requested (net)', tot, '', 'Within client inflow', tot - dev, '', 'Deviation (above client inflow)', dev], [],
+    ['#', 'Ref', 'Project', 'Payee', 'Category', 'Bill ref', 'Description', 'Due date', 'Priority', 'Gross', 'TDS', 'Other deduction', 'Net requested', 'Client headroom before this line', 'Inflow check', 'Above inflow', 'Deviation reason', 'Expected inflow date', 'Note', 'CEO decision (Approve / Reduce to ₹ / Reject)']];
+  L.forEach((r, i) => { const g = gate[i], bk = bankOf(r.dev_funding_account_id);
+    rows.push([i + 1, r.req_no, r.project_name, r.payee_name, CATS[r.category] || r.category, r.bill_ref || '', r.description || '', r.due_date ? fdate(r.due_date) : '', r.priority === 'urgent' ? 'Urgent' : 'Normal', num(r.gross_amount), num(r.tds_amount), num(r.other_deduction), num(r.net_amount), g.head, g.short > 0 ? 'DEVIATION' : 'Within inflow', g.short > 0 ? g.short : '', g.short > 0 ? (DEV_REASONS[r.dev_reason_code] || '') : '', r.dev_expected_inflow_date ? fdate(r.dev_expected_inflow_date) : '', r.dev_note || '', '']); });
+  rows.push([]); rows.push(['', '', '', 'TOTAL', '', '', '', '', '', sum(L, r => r.gross_amount), sum(L, r => r.tds_amount), sum(L, r => r.other_deduction), tot, '', '', dev]);
+  rows.push([], ['Project-wise summary'], ['Project', 'Requests', 'Net requested', 'Client headroom now', 'Above inflow (deviation)']);
+  [...new Set(L.map(r => r.project_id))].forEach(pid => { const ls = L.filter(r => r.project_id === pid); rows.push([ls[0].project_name, ls.length, sum(ls, r => r.net_amount), num((posOf(pid) || {}).headroom), sum(L.map((r, i) => r.project_id === pid ? gate[i] : { short: 0 }), g => g.short)]); });
+  const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [5, 14, 22, 28, 12, 14, 30, 12, 9, 13, 11, 11, 14, 16, 13, 13, 22, 18, 14, 26, 26].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Approval request'); XLSX.writeFile(wb, `CCI_Payment_Approval_Request_${today}.xlsx`);
+}
+function sheetXlsx(b) {
+  const L = linesOf(b.id), bank = bankOf(b.bank_account_id);
+  const famPaid = r => { const root = r.parent_id || r.id; return sum(S.reqs.filter(x => (x.id === root || x.parent_id === root) && ['batched', 'verified', 'released', 'paid'].includes(x.status)), x => x.approved_amount); };
+  const orig = r => num(r.orig_approved || r.approved_amount);
+  const totApp = sum(L, orig), totPay = sum(L, r => r.approved_amount);
+  const bal = r => Math.max(orig(r) - famPaid(r), 0), totBal = sum(L, bal);
+  const rows = [['CCI — Daily Payment Sheet'], ['Sheet no.', b.batch_no, 'Payment date', fdate(b.pay_date), 'Pay from', bank ? bank.label : ''], [],
+    ['Total approved value (CEO)', totApp], ['Planned payment today', totPay], ['Balance approval carried forward', totBal], ['No. of payments', L.length], [],
+    ['#', 'Ref', 'Project', 'Payee', 'Category', 'Bill ref', 'Description', 'Gross', 'TDS', 'Net requested', 'CEO approved ₹', 'Payment today ₹', 'Balance approval ₹', 'Mode', 'Deviation', 'Funding account', 'CEO remark', 'CEO approved on', 'UTR', 'Paid on']];
+  L.forEach((r, i) => rows.push([i + 1, r.req_no, r.project_name, r.payee_name, CATS[r.category] || r.category, r.bill_ref || '', r.description || '', num(r.parent_id ? orig(r) : r.gross_amount), num(r.tds_amount), num(r.parent_id ? orig(r) : r.net_amount), orig(r), num(r.approved_amount), bal(r), r.pay_mode || '', r.is_deviation ? 'YES' : 'No', r.is_deviation ? ((bankOf(r.dev_funding_account_id) || {}).label || '') : '', r.ceo_remark || '', fdt(r.ceo_at), r.utr || '', r.paid_date ? fdate(r.paid_date) : '']));
+  rows.push([]); rows.push(['', '', '', 'TOTAL', '', '', '', '', '', '', totApp, totPay, totBal]);
+  rows.push([], ['Project-wise'], ['Project', 'Payments', 'Planned today ₹']);
+  [...new Set(L.map(r => r.project_id))].forEach(pid => { const ls = L.filter(r => r.project_id === pid); rows.push([ls[0].project_name, ls.length, sum(ls, r => r.approved_amount)]); });
+  rows.push([], ['Prepared by (Accounts)', '', '', 'Verified by (JH)', '', '', 'CEO approval ref (mail / app date)']);
+  const ws = XLSX.utils.aoa_to_sheet(rows); ws['!cols'] = [5, 14, 22, 28, 12, 14, 30, 13, 11, 14, 15, 15, 15, 8, 9, 18, 28, 16, 18, 12].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Daily payment sheet'); XLSX.writeFile(wb, `${b.batch_no}_daily_payment_sheet.xlsx`);
+}
+function tallyXml(b) {
+  const L = linesOf(b.id), s = S.settings, bank = bankOf(b.bank_account_id);
+  const x = v => String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+  const amt = v => num(v).toFixed(2), dt = String(b.pay_date).replace(/-/g, '');
+  const msgs = L.map(r => {
+    const p = payeeOf(r.payee_id) || {}; const ledger = p.tally_ledger_name || r.payee_name;
+    const full = Math.abs(num(r.approved_amount) - num(r.net_amount)) < 0.005;
+    const tdsIn = s.tds_in_payment === 'yes' && full && num(r.tds_amount) > 0;
+    const party = num(r.approved_amount) + (tdsIn ? num(r.tds_amount) : 0);
+    const narr = [r.req_no, r.project_name, r.bill_ref ? 'Bill ' + r.bill_ref : '', r.description || CATS[r.category]].filter(Boolean).join(' | ');
+    return `<TALLYMESSAGE xmlns:UDF="TallyUDF"><VOUCHER VCHTYPE="Payment" ACTION="Create" OBJVIEW="Accounting Voucher View">
+<DATE>${dt}</DATE><VOUCHERTYPENAME>Payment</VOUCHERTYPENAME><VOUCHERNUMBER>${x((s.voucher_prefix || 'PAY') + '/' + r.req_no)}</VOUCHERNUMBER>
+<PARTYLEDGERNAME>${x(ledger)}</PARTYLEDGERNAME><NARRATION>${x(narr)}</NARRATION>
+<ALLLEDGERENTRIES.LIST><LEDGERNAME>${x(ledger)}</LEDGERNAME><ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE><AMOUNT>-${amt(party)}</AMOUNT></ALLLEDGERENTRIES.LIST>
+${tdsIn ? `<ALLLEDGERENTRIES.LIST><LEDGERNAME>${x(s.tds_ledger || 'TDS Payable')}</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>${amt(r.tds_amount)}</AMOUNT></ALLLEDGERENTRIES.LIST>\n` : ''}<ALLLEDGERENTRIES.LIST><LEDGERNAME>${x((bank && bank.tally_ledger) || (bank && bank.label) || 'Bank')}</LEDGERNAME><ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE><AMOUNT>${amt(r.approved_amount)}</AMOUNT>
+<BANKALLOCATIONS.LIST><DATE>${dt}</DATE><INSTRUMENTDATE>${dt}</INSTRUMENTDATE><TRANSACTIONTYPE>e-Fund Transfer</TRANSACTIONTYPE><PAYMENTFAVOURING>${x(p.name || r.payee_name)}</PAYMENTFAVOURING><AMOUNT>${amt(r.approved_amount)}</AMOUNT></BANKALLOCATIONS.LIST></ALLLEDGERENTRIES.LIST>
+</VOUCHER></TALLYMESSAGE>`;
+  }).join('\n');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<ENVELOPE><HEADER><TALLYREQUEST>Import Data</TALLYREQUEST></HEADER><BODY><IMPORTDATA><REQUESTDESC><REPORTNAME>Vouchers</REPORTNAME><STATICVARIABLES><SVCURRENTCOMPANY>${x(s.tally_company || '')}</SVCURRENTCOMPANY></STATICVARIABLES></REQUESTDESC>
+<REQUESTDATA>
+${msgs}
+</REQUESTDATA></IMPORTDATA></BODY></ENVELOPE>`;
+}
+function bankCsv(b) {
+  const L = linesOf(b.id).filter(r => ['verified', 'released', 'paid'].includes(r.status)); const bank = bankOf(b.bank_account_id);
+  const cl = v => String(v ?? '').replace(/[^A-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const csv = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const head = ['Sl No', 'Payment Mode', 'Debit Account', 'Beneficiary Name', 'Beneficiary Account No', 'Beneficiary IFSC', 'Amount', 'Remarks (max 30)', 'Pay Date', 'Our Ref'];
+  const rows = L.map((r, i) => { const p = payeeOf(r.payee_id) || {}; return [i + 1, r.pay_mode || 'NEFT', bank ? bank.label : '', cl(p.name || r.payee_name), p.account_no || '', p.ifsc || '', num(r.approved_amount).toFixed(2), cl(r.req_no + ' ' + (r.project_name || '')).slice(0, 30), b.pay_date, r.req_no]; });
+  return [head, ...rows].map(r => r.map(csv).join(',')).join('\r\n');
+}
+/* statement matcher: finds UTR-looking token + exact amount per line */
+function matchStatement(rows, lines) {
+  const used = new Set(), out = {};
+  const toNum = v => { if (typeof v === 'number') return v; const s = String(v ?? '').replace(/[, ]/g, ''); return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN; };
+  const utrRe = /\b[A-Za-z]{4}[A-Za-z0-9]{9,}\b|\b\d{12,22}\b/;
+  lines.forEach(r => {
+    const first = String(r.payee_name || '').toLowerCase().split(/\s+/)[0] || '';
+    const cands = rows.map((row, i) => ({ row, i })).filter(({ row, i }) => !used.has(i) && row.some(c => Math.abs(toNum(c) - num(r.approved_amount)) < 0.005));
+    const pick = cands.find(({ row }) => first.length > 2 && row.some(c => String(c).toLowerCase().includes(first))) || cands[0];
+    if (!pick) return; used.add(pick.i);
+    const cell = pick.row.map(c => String(c ?? '')).map(c => (c.match(utrRe) || [])[0]).find(Boolean);
+    let dateStr = ''; const d = pick.row.find(c => c instanceof Date); if (d) dateStr = d.toISOString().slice(0, 10);
+    out[r.id] = { utr: cell || '', date: dateStr || todayISO() };
+  });
+  return out;
+}
+
+/* =====================================================================
+   ACTIONS
+===================================================================== */
+const ACT = {
+  async login() {
+    const email = $('#lg-email').value.trim(), password = $('#lg-pass').value;
+    const { error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) return showLogin(error.message); boot();
+  },
+  async logout() { await sb.auth.signOut(); S.me = null; showLogin(); },
+  reload() { refresh(); },
+  tab(el) { S.tab = el.dataset.t; renderShell(); },
+  ovl(el, e) { if (e.target === el) closeModal(); },
+  closemodal() { closeModal(); },
+  fstatus(el) { S.ui.status = el.dataset.s; renderMain(); },
+  fproject(el) { S.ui.project = el.value; renderMain(); },
+  selreq(el) { el.checked ? S.ui.sel.add(el.dataset.id) : S.ui.sel.delete(el.dataset.id); renderMain(); },
+  selalldraft(el) { S.reqs.filter(r => r.status === 'draft').forEach(r => el.checked ? S.ui.sel.add(r.id) : S.ui.sel.delete(r.id)); renderMain(); },
+  newreq() { openModal(reqFormHtml()); updateGate(); initBillUi(); },
+  editreq(el) { const rr = S.reqs.find(r => r.id === el.dataset.id); openModal(reqFormHtml(rr)); updateGate(); initBillUi(rr); },
+  async savereq(el) {
+    const id = el.dataset.id || null; const pid = $('#rf-project').value; const lbl = $('#rf-payee').value.trim();
+    const payee_id = (S.ui._payeeLabels || {})[lbl]; const p = payee_id && payeeOf(payee_id);
+    if (!pid) return toast('Select a project', true); if (!p) return toast('Pick the payee from the list (add it under Payees if new)', true);
+    const gross = num($('#rf-gross').value), tds = num($('#rf-tds').value), oth = num($('#rf-oth').value);
+    if (gross <= 0 || gross - tds - oth <= 0) return toast('Enter a gross amount; net must be above zero', true);
+    const bt = $('#rf-billtype').value; let bill_ref = null, bill_id = null;
+    if (p.subcontractor_id && !bt) return toast('Select the Bill ref: Advance or Against RA', true);
+    if (bt === 'advance') bill_ref = 'Advance';
+    else if (bt === 'ra') { const sel = $('#rf-rabill').value; const bb = sel && S.ui._lg && S.ui._lg.d.bills.find(x => x.id === sel); bill_ref = bb ? 'Against RA — ' + bb.short : 'Against RA'; bill_id = bb ? bb.id : null; }
+    else if (bt === 'other') bill_ref = $('#rf-other').value.trim() || null;
+    const row = { project_id: pid, payee_id: p.id, payee_name: p.name, category: $('#rf-cat').value, bill_ref, bill_id, due_date: $('#rf-due').value || null,
+      priority: $('#rf-prio').value, description: $('#rf-desc').value.trim() || null, gross_amount: gross, tds_amount: tds, other_deduction: oth,
+      dev_reason_code: $('#rf-dreason').value || null, dev_expected_inflow_date: $('#rf-ddate').value || null,
+      dev_expected_inflow_amount: $('#rf-damt').value ? num($('#rf-damt').value) : null, dev_note: $('#rf-dnote').value.trim() || null };
+    await guard(async () => {
+      if (id) await qry(sb.from('pay_requests').update(row).eq('id', id)); else await qry(sb.from('pay_requests').insert(row));
+      closeModal(); toast('Draft saved'); await refresh();
+    });
+  },
+  async delreq(el) { if (!confirm('Delete this draft?')) return; await guard(async () => { await qry(sb.from('pay_requests').delete().eq('id', el.dataset.id)); S.ui.sel.delete(el.dataset.id); toast('Draft deleted'); await refresh(); }); },
+  async cancelreq(el) { const reason = prompt('Reason for cancelling this request?'); if (!reason) return; await guard(async () => { await rpc('pay_cancel_request', { p_request: el.dataset.id, p_reason: reason }); toast('Cancelled'); await refresh(); }); },
+  async submitsel() {
+    const ids = [...S.ui.sel]; if (!ids.length) return;
+    await guard(async () => {
+      const res = await rpc('pay_submit', { p_ids: ids }); S.ui.sel.clear();
+      if (res.errors && res.errors.length) alert('Some requests were not submitted:\n\n' + res.errors.map(e => `${e.ref}: ${e.error}`).join('\n'));
+      toast(`${res.ok} submitted to CEO`); await refresh();
+    });
+  },
+  'wa-ceo'() {
+    const q = S.reqs.filter(r => r.status === 'submitted'); const dev = q.filter(r => r.is_deviation);
+    const msg = `CCI payments awaiting your approval: ${q.length} line(s), ${inr0(sum(q, r => r.net_amount))}${dev.length ? `, of which ${dev.length} deviation(s) above client inflow` : ''}. Please approve here: ${location.href.split('#')[0]}`;
+    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+  },
+  async detail(el, e) {
+    e.preventDefault(); const r = S.reqs.find(x => x.id === el.dataset.id); if (!r) return;
+    await guard(async () => {
+      const canAudit = ['owner', 'accounts'].includes(role());
+      const au = canAudit ? await qry(sb.from('pay_audit').select('*').eq('entity', 'request').eq('entity_id', r.id).order('at')) : [];
+      openModal(`<div class="ovl" data-act="ovl"><div class="modal"><div class="row"><h2>${esc(r.req_no)}</h2>${badge(r.status)}<span class="sp"></span><button class="btn s" data-act="closemodal">Close</button></div>
+        <div class="kv" style="margin:8px 0 14px"><span>Project</span><span>${esc(r.project_name)}</span><span>Payee</span><span>${esc(r.payee_name)}</span><span>Category</span><span>${esc(CATS[r.category])}</span><span>Bill ref</span><span>${esc(r.bill_ref || '—')}</span><span>Description</span><span>${esc(r.description || '—')}</span>
+        <span>Gross / TDS / Net</span><span class="amt">${inr(r.gross_amount)} / ${inr(r.tds_amount)} / <b>${inr(r.net_amount)}</b></span>${r.approved_amount ? `<span>CEO approved</span><span class="amt"><b>${inr(r.approved_amount)}</b>${r.ceo_remark ? ' — ' + esc(r.ceo_remark) : ''}</span>` : ''}
+        ${r.is_deviation ? `<span>Deviation</span><span class="bad">${inr(r.shortfall_at_approval ?? r.shortfall_at_submit)} above client inflow · ${esc(DEV_REASONS[r.dev_reason_code] || '')} · ${esc((bankOf(r.dev_funding_account_id) || {}).label || '')}${r.dev_note ? ' · ' + esc(r.dev_note) : ''}</span>` : ''}
+        ${r.utr ? `<span>UTR</span><span class="mono">${esc(r.utr)} · ${fdate(r.paid_date)}</span>` : ''}</div>
+        ${canAudit ? `<h3 style="margin-bottom:8px">History</h3>` : ''}<div class="tl" ${canAudit ? '' : 'style="display:none"'}>${au.map(a => `<div class="it"><b>${esc(a.action)}</b> <span class="mut">— ${esc(a.actor_name || 'system')}, ${fdt(a.at)}</span>${a.detail && (a.detail.ceo_remark || a.detail.partner_remark) ? `<div class="mut" style="font-size:12.5px">${esc(a.detail.ceo_remark || a.detail.partner_remark)}</div>` : ''}</div>`).join('') || '<div class="mut">No history.</div>'}</div></div></div>`);
+    });
+  },
+  viewas(el) { S.view = el.dataset.v; S.tab = defaultTab(); renderShell(); },
+  async testmode(el) {
+    const on = el.dataset.on === '1';
+    if (on && !confirm('Switch ON test mode?\n\nThe owner login can then act as CEO, JH and Accounts — including approving your own requests. Use it only for testing, cancel the test entries, and switch it off before real use.')) return;
+    await guard(async () => { await rpc('pay_set_test_mode', { p_on: on }); if (!on) S.view = null; toast(on ? 'Test mode ON' : 'Test mode OFF'); S.tab = on ? S.tab : 'dash'; await loadAll(); renderShell(); });
+  },
+  /* CEO */
+  ceopanel(el) { const m = el.dataset.m; if (!m) delete S.ui.panel[el.dataset.id]; else S.ui.panel[el.dataset.id] = { mode: m, remark: '', amount: undefined, devok: false }; renderMain(); },
+  devok(el) { (S.ui.panel[el.dataset.id] || {}).devok = el.checked; },
+  async ceoconfirm(el) {
+    const id = el.dataset.id, pn = S.ui.panel[id]; if (!pn) return;
+    const map = { approve: 'approve', reject: 'reject', return: 'return' };
+    await guard(async () => {
+      await rpc('pay_ceo_decide', { p_request: id, p_decision: map[pn.mode], p_amount: pn.mode === 'approve' && pn.amount !== undefined && pn.amount !== '' ? num(pn.amount) : null, p_remark: pn.remark || null, p_dev_ok: !!pn.devok });
+      delete S.ui.panel[id]; toast('Done'); await refresh();
+    });
+  },
+  csel(el) { el.checked ? S.ui.csel.add(el.dataset.id) : S.ui.csel.delete(el.dataset.id); renderMain(); },
+  cselall(el) { S.reqs.filter(r => r.status === 'submitted').forEach(r => el.checked ? S.ui.csel.add(r.id) : S.ui.csel.delete(r.id)); renderMain(); },
+  async cbatch(el) {
+    const Q = queueWithGate(S.reqs.filter(r => r.status === 'submitted'));
+    const T = el.dataset.m === 'all' ? Q : Q.filter(x => S.ui.csel.has(x.r.id));
+    if (!T.length) return toast('Tick the payments to approve', true);
+    const amtOf = x => { const v = S.ui.camt[x.r.id]; return v === undefined || v === '' ? num(x.r.net_amount) : num(v); };
+    const badAmt = T.find(x => !(amtOf(x) > 0) || amtOf(x) > num(x.r.net_amount));
+    if (badAmt) return toast(`${badAmt.r.req_no}: approve amount must be above 0 and not more than ${inr(badAmt.r.net_amount)}`, true);
+    const dev = T.filter(x => x.shortfall > 0);
+    let msg = `Approve ${T.length} payment(s) totalling ${inr(sum(T, amtOf))}?`;
+    if (dev.length) msg += `\n\n${dev.length} of them are DEVIATIONS (${inr(sum(dev, x => x.shortfall))} above client inflow, to be funded from OD). Approving confirms those deviations.`;
+    if (!(T.length > 1 ? confirm(msg) : true)) return;
+    const remark = dev.length ? 'Deviation approved - funded from OD' : null;
+    await guard(async () => {
+      const res = await rpc('pay_ceo_decide_bulk', { p_items: T.map(x => ({ id: x.r.id, decision: 'approve', amount: amtOf(x) !== num(x.r.net_amount) ? amtOf(x) : null, remark: x.shortfall > 0 ? remark : null, dev_ok: x.shortfall > 0 })) });
+      if (res.errors && res.errors.length) alert('Some lines need individual attention:\n\n' + res.errors.map(e => e.error).join('\n'));
+      T.forEach(x => { S.ui.csel.delete(x.r.id); delete S.ui.camt[x.r.id]; });
+      toast(`${res.ok} approved`); await refresh();
+    });
+  },
+  async crow(el) {
+    const id = el.dataset.id, m = el.dataset.m; const x = queueWithGate(S.reqs.filter(r => r.status === 'submitted')).find(y => y.r.id === id); if (!x) return;
+    let amount = null, remark = null, devok = false;
+    if (m === 'approve') {
+      const v = S.ui.camt[id]; const a = v === undefined || v === '' ? num(x.r.net_amount) : num(v);
+      if (!(a > 0) || a > num(x.r.net_amount)) return toast(`Approve amount must be above 0 and not more than ${inr(x.r.net_amount)}`, true);
+      if (a !== num(x.r.net_amount)) amount = a;
+      if (x.shortfall > 0) { remark = 'Deviation approved - funded from OD'; devok = true; }
+    } else {
+      remark = prompt(m === 'return' ? 'What should the owner fix?' : 'Reason for rejecting:'); if (!remark || !remark.trim()) return toast('A remark is required', true); remark = remark.trim();
+    }
+    await guard(async () => { await rpc('pay_ceo_decide', { p_request: id, p_decision: m, p_amount: amount, p_remark: remark, p_dev_ok: devok }); S.ui.csel.delete(id); delete S.ui.camt[id]; toast('Done'); await refresh(); });
+  },
+  async approvegreen() {
+    const G = queueWithGate(S.reqs.filter(r => r.status === 'submitted')).filter(x => x.shortfall === 0); if (!G.length) return;
+    if (!confirm(`Approve ${G.length} payment(s) totalling ${inr(sum(G, x => x.r.net_amount))}? All are within client inflow.`)) return;
+    await guard(async () => {
+      const res = await rpc('pay_ceo_decide_bulk', { p_items: G.map(x => ({ id: x.r.id, decision: 'approve' })) });
+      if (res.errors && res.errors.length) alert('Some lines need individual attention:\n\n' + res.errors.map(e => e.error).join('\n'));
+      toast(`${res.ok} approved`); await refresh();
+    });
+  },
+  /* batches */
+  selbatch(el) { el.checked ? S.ui.bsel.add(el.dataset.id) : S.ui.bsel.delete(el.dataset.id); renderMain(); },
+  selallbatch(el) { S.reqs.filter(r => r.status === 'approved').forEach(r => el.checked ? S.ui.bsel.add(r.id) : S.ui.bsel.delete(r.id)); renderMain(); },
+  async mkbatch() {
+    const bank = $('#bk-bank').value, date = $('#bk-date').value; if (!bank || !date) return toast('Choose bank and pay date', true);
+    const sel = S.reqs.filter(r => r.status === 'approved' && S.ui.bsel.has(r.id)); const amts = {};
+    const exp = sel.find(isExpired); if (exp) return toast(`${exp.req_no}: CEO approval is older than ${validDays()} days — ask the CEO to reconfirm`, true);
+    for (const r of sel) { const a = bpayOf(r); if (!(a > 0) || a > num(r.approved_amount)) return toast(`${r.req_no}: pay-now must be above 0 and not more than ${inr(r.approved_amount)}`, true); if (a !== num(r.approved_amount)) amts[r.id] = a; }
+    await guard(async () => { const id = await rpc('pay_create_batch', { p_bank: bank, p_date: date, p_ids: sel.map(r => r.id), p_amounts: Object.keys(amts).length ? amts : null }); sel.forEach(r => delete S.ui.bpay[r.id]); S.ui.bsel.clear(); S.ui.openBatch = id; toast('Payment sheet created'); await refresh(); });
+  },
+  async setplan(el) { await guard(async () => { await rpc('pay_set_planned', { p_request: el.dataset.id, p_date: el.value || null }); const r = S.reqs.find(x => x.id === el.dataset.id); if (r) r.planned_pay_date = el.value || null; toast('Planned date saved'); renderMain(); }); },
+  async reconfirm(el) {
+    const ids = el.dataset.all ? S.reqs.filter(isExpired).map(r => r.id) : [el.dataset.id]; if (!ids.length) return;
+    await guard(async () => { const n = await rpc('pay_ceo_reconfirm', { p_ids: ids }); toast(`${n} approval(s) reconfirmed for another ${validDays()} days`); await refresh(); });
+  },
+  async relbal(el) { const r = S.reqs.find(x => x.id === el.dataset.id); const why = prompt(`Release the unused approval of ${inr(r.approved_amount)} for ${r.payee_name}? It will stop counting against client inflow.\n\nReason:`); if (!why || why.trim().length < 3) return; await guard(async () => { await rpc('pay_release_balance', { p_request: r.id, p_reason: why.trim() }); toast('Approval balance released'); await refresh(); }); },
+  async xreqs() {
+    const f = S.ui; let L = S.reqs.filter(r => r.status === 'draft' && (!f.project || r.project_id === f.project));
+    if (f.sel.size) L = L.filter(r => f.sel.has(r.id));
+    if (!L.length) return toast('No draft requests to export', true);
+    reqsXlsx(L); toast(`${L.length} request(s) exported`);
+  },
+  togglebatch(el) { S.ui.openBatch = S.ui.openBatch === el.dataset.id ? null : el.dataset.id; renderMain(); },
+  selrm(el) { S.ui.rm = S.ui.rm || new Set(); el.checked ? S.ui.rm.add(el.dataset.id) : S.ui.rm.delete(el.dataset.id); },
+  async rmlines(el) { const ids = [...(S.ui.rm || [])]; if (!ids.length) return toast('Tick the lines to remove', true); await guard(async () => { await rpc('pay_batch_edit', { p_batch: el.dataset.id, p_remove: ids }); S.ui.rm = new Set(); toast('Removed'); await refresh(); }); },
+  async bsubmit(el) { if (!confirm('Send this batch to JH for verification? Lines cannot be changed afterwards.')) return; await guard(async () => { await rpc('pay_batch_submit', { p_batch: el.dataset.id }); toast('Sent for verification'); await refresh(); }); },
+  async xsheet(el) { const b = batchOf(el.dataset.id); await guard(async () => { await rpc('pay_log_export', { p_batch: b.id, p_kind: 'sheet' }); sheetXlsx(b); }); },
+  async xtally(el) { const b = batchOf(el.dataset.id); await guard(async () => { await rpc('pay_log_export', { p_batch: b.id, p_kind: 'tally' }); download(`${b.batch_no}_tally_vouchers.xml`, tallyXml(b), 'application/xml'); toast('Tally file downloaded — test-import in a test company first'); await refresh(); }); },
+  async bankfile(el) {
+    const b = batchOf(el.dataset.id); await guard(async () => {
+      await rpc('pay_log_export', { p_batch: b.id, p_kind: 'bank' }); await loadAll();
+      download(`${b.batch_no}_bank_upload.csv`, bankCsv(batchOf(b.id)), 'text/csv'); toast('Bank file downloaded'); renderShell();
+    });
+  },
+  async release(el) { const ref = ($(`#bref-${el.dataset.id}`) || {}).value; await guard(async () => { await rpc('pay_batch_release', { p_batch: el.dataset.id, p_bank_ref: ref || null }); toast('Marked as uploaded to bank'); await refresh(); }); },
+  async saveutr(el) {
+    const b = batchOf(el.dataset.id); const items = linesOf(b.id).filter(r => r.status === 'released').map(r => ({ id: r.id, ...(S.ui.utr[r.id] || {}) })).filter(i => (i.utr || '').trim());
+    if (!items.length) return toast('Enter at least one UTR', true);
+    await guard(async () => {
+      const res = await rpc('pay_record_payments', { p_batch: b.id, p_items: items.map(i => ({ id: i.id, utr: i.utr, paid_date: i.date })) });
+      if (res.errors && res.errors.length) alert('Not saved:\n\n' + res.errors.map(e => e.error).join('\n'));
+      toast(`${res.ok} payment(s) recorded`); items.forEach(i => delete S.ui.utr[i.id]); await refresh();
+    });
+  },
+  async failline(el) { const note = prompt('Why did the bank reject / fail this payment?'); if (!note) return; await guard(async () => { await rpc('pay_mark_failed', { p_request: el.dataset.id, p_note: note }); toast('Sent back for re-batching'); await refresh(); }); },
+  stmt(el) {
+    const f = el.files[0]; if (!f) return; const b = batchOf(el.dataset.id);
+    const rd = new FileReader(); rd.onload = ev => { guard(async () => {
+      const wb = XLSX.read(ev.target.result, { type: 'array', cellDates: true }); let rows = [];
+      wb.SheetNames.forEach(n => { rows = rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' })); });
+      const L = linesOf(b.id).filter(r => r.status === 'released'); const m = matchStatement(rows, L);
+      Object.assign(S.ui.utr, m); toast(`Matched ${Object.keys(m).length} of ${L.length} lines — check each UTR, then Save`); renderMain();
+    }); }; rd.readAsArrayBuffer(f); el.value = '';
+  },
+  /* partner */
+  pdec(el) { S.ui.pdec[el.dataset.id] = { ...(S.ui.pdec[el.dataset.id] || {}), decision: el.dataset.d }; renderMain(); },
+  verifyclean(el) {
+    linesOf(el.dataset.id).forEach(r => { const flagged = r.is_deviation || (r.payee_bank_changed_at && daysSince(r.payee_bank_changed_at) < 30) || num(r.approved_amount) !== num(r.net_amount); if (!flagged && !(S.ui.pdec[r.id] || {}).decision) S.ui.pdec[r.id] = { decision: 'verify' }; }); renderMain();
+  },
+  async psubmit(el) {
+    const b = batchOf(el.dataset.id), L = linesOf(b.id);
+    const items = L.map(r => { const d = S.ui.pdec[r.id] || {}; return { id: r.id, decision: d.decision, remark: d.remark || null }; });
+    if (items.some(i => i.decision === 'return' && !(i.remark || '').trim())) return toast('Add a remark for every returned line', true);
+    if (!confirm(`Submit verification for ${b.batch_no}?\n${items.filter(i => i.decision === 'verify').length} verified, ${items.filter(i => i.decision === 'return').length} returned.`)) return;
+    await guard(async () => { const res = await rpc('pay_partner_decide', { p_batch: b.id, p_items: items, p_remark: (S.ui.bremark || {})[b.id] || null }); items.forEach(i => delete S.ui.pdec[i.id]); toast(`${res.verified} verified, ${res.returned} returned`); await refresh(); });
+  },
+  /* inflows */
+  async addreceipt() {
+    const project_id = $('#rc-project').value, amount = num($('#rc-amt').value), receipt_date = $('#rc-date').value;
+    if (!project_id || amount <= 0 || !receipt_date) return toast('Project, amount and date are required', true);
+    await guard(async () => { const { data: { user } } = await sb.auth.getUser(); await qry(sb.from('ra_client_receipts').insert({ project_id, amount, receipt_date, notes: $('#rc-note').value.trim() || null, created_by: user.id })); toast('Receipt added'); await refresh(); });
+  },
+  async saveopening() {
+    const project_id = $('#op-project').value; if (!project_id || $('#op-amt').value === '') return toast('Project and opening amount are required', true);
+    if (!confirm('Set the opening position for this project? This resets its headroom baseline and is logged.')) return;
+    await guard(async () => { const { data: { user } } = await sb.auth.getUser(); await qry(sb.from('pay_project_opening').upsert({ project_id, opening_net: num($('#op-amt').value), as_of: $('#op-date').value, note: $('#op-note').value.trim() || null, set_by: user.id, set_at: new Date().toISOString() })); toast('Opening position saved'); await refresh(); });
+  },
+  gridtoggle() { S.ui.gridOpen = !S.ui.gridOpen; renderMain(); if (S.ui.gridOpen) gUpdate(); },
+  gridadd() { const g = gRows(); for (let i = 0; i < 5; i++) g.push(gBlank()); $('#grid-body').innerHTML = gBodyHtml(); gUpdate(); },
+  gridclear() { if (!confirm('Clear all rows in the grid?')) return; S.ui.grid = null; renderMain(); gUpdate(); },
+  griddel(el) { const g = gRows(); g.splice(+el.dataset.r, 1); if (!g.length) g.push(gBlank()); $('#grid-body').innerHTML = gBodyHtml(); gUpdate(); },
+  async gridsave() {
+    const g = gRows(), calc = gCalc(); const payload = [], idx = [], problems = [];
+    g.forEach((r, i) => {
+      const o = calc[i]; if (o.empty) return;
+      if (!o.ok) { problems.push(`Row ${i + 1}: ${o.msg}`); return; }
+      if (o.dev && !r.dr) { problems.push(`Row ${i + 1}: deviation needs a reason`); return; }
+      const py = payeeOf(o.payee);
+      payload.push({ project_id: r.p, payee_id: py.id, payee_name: py.name, category: r.c, bill_ref: r.bill.trim() || null, due_date: r.d || null, priority: r.pr,
+        gross_amount: num(r.g), tds_amount: num(r.t), other_deduction: 0, dev_reason_code: o.dev ? r.dr : null });
+      idx.push(i);
+    });
+    if (problems.length) { alert('Please fix these rows first (nothing was saved):\n\n' + problems.join('\n')); return; }
+    if (!payload.length) return toast('Nothing to save — fill at least one complete row', true);
+    await guard(async () => {
+      await qry(sb.from('pay_requests').insert(payload));
+      S.ui.grid = g.filter((_, i) => !idx.includes(i)); if (!S.ui.grid.length) S.ui.grid = null;
+      toast(`${payload.length} draft${payload.length > 1 ? 's' : ''} saved`); await refresh(); if (S.ui.gridOpen) gUpdate();
+    });
+  },
+  async addpast() {
+    const project = $('#pp-project').value, gross = num($('#pp-gross').value), tds = num($('#pp-tds').value), d = $('#pp-date').value, lbl = $('#pp-payee').value.trim();
+    if (!project || !lbl || gross <= 0 || !d) return toast('Project, payee, amount and date paid are required', true);
+    const py = S.payees.find(x => x.name === lbl);
+    await guard(async () => {
+      const res = await rpc('pay_backfill_payment', { p_project: project, p_payee_id: py ? py.id : null, p_payee_name: lbl, p_category: $('#pp-cat').value, p_gross: gross, p_tds: tds,
+        p_paid_date: d, p_bank_account: $('#pp-bank').value || null, p_utr: $('#pp-utr').value.trim() || null, p_bill_ref: $('#pp-note').value.trim() || null, p_note: null });
+      toast(res.counted ? 'Past payment added — headroom updated' : 'Saved, but dated before the opening position so it is not counted again', !res.counted);
+      await refresh();
+    });
+  },
+  async rmpast(el) {
+    const why = prompt('Why is this past entry being removed?'); if (!why || why.trim().length < 3) return;
+    await guard(async () => { await rpc('pay_cancel_backfill', { p_request: el.dataset.id, p_reason: why.trim() }); toast('Past entry removed'); await refresh(); });
+  },
+  async addadj() {
+    const project_id = $('#ad-project').value, amount = num($('#ad-amt').value), reason = $('#ad-reason').value.trim();
+    if (!project_id || !amount || reason.length < 3) return toast('Project, non-zero amount and a reason are required', true);
+    await guard(async () => { const { data: { user } } = await sb.auth.getUser(); await qry(sb.from('pay_adjustments').insert({ project_id, amount, reason, created_by: user.id })); toast('Adjustment added'); await refresh(); });
+  },
+  /* payees */
+  newpayee() { openModal(payeeFormHtml()); },
+  editpayee(el) { openModal(payeeFormHtml(payeeOf(el.dataset.id))); },
+  async savepayee(el) {
+    const id = el.dataset.id || null, name = $('#py-name').value.trim(); if (!name) return toast('Name is required', true);
+    const acct = $('#py-acct').value.replace(/\s/g, ''), ifsc = $('#py-ifsc').value.trim().toUpperCase();
+    if (acct && !/^[0-9]{6,20}$/.test(acct)) return toast('Account number must be 6–20 digits', true);
+    if (ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return toast('IFSC looks wrong (e.g. ICIC0001234)', true);
+    const row = { name, kind: $('#py-kind').value, tally_ledger_name: $('#py-tally').value.trim() || name, account_no: acct || null, ifsc: ifsc || null, bank_name: $('#py-bank').value.trim() || null, pan: $('#py-pan').value.trim() || null, gstin: $('#py-gst').value.trim() || null, is_active: $('#py-active').value === '1' };
+    await guard(async () => {
+      if (id) await qry(sb.from('pay_payees').update(row).eq('id', id)); else { const { data: { user } } = await sb.auth.getUser(); await qry(sb.from('pay_payees').insert({ ...row, created_by: user.id })); }
+      closeModal(); toast('Payee saved'); await refresh();
+    });
+  },
+  async syncpayees() { await guard(async () => { const n = await rpc('pay_sync_payees'); toast(`${n} subcontractor(s) imported`); await refresh(); }); },
+  async reloadaudit() { S.audit = []; renderMain(); },
+  /* admin */
+  async grant() {
+    const email = $('#gr-email').value.trim(), name = $('#gr-name').value.trim(), r = $('#gr-role').value; if (!email || !name) return toast('E-mail and name are required', true);
+    await guard(async () => { await rpc('pay_grant_role', { p_email: email, p_role: r, p_name: name }); toast('Access granted'); $('#gr-email').value = ''; $('#gr-name').value = ''; await refresh(); });
+  },
+  async toggleuser(el) { await guard(async () => { await rpc('pay_set_user_active', { p_user: el.dataset.id, p_active: el.dataset.on === '1' }); toast('Updated'); await refresh(); }); },
+  async savebank(el) {
+    const id = el.dataset.id; await guard(async () => { await qry(sb.from('pay_bank_accounts').update({ label: $(`#bk-l-${id}`).value.trim(), account_kind: $(`#bk-k-${id}`).value, od_limit: $(`#bk-o-${id}`).value === '' ? null : num($(`#bk-o-${id}`).value), tally_ledger: $(`#bk-t-${id}`).value.trim() || null, is_active: $(`#bk-a-${id}`).value === '1' }).eq('id', id)); toast('Bank account saved'); await refresh(); });
+  },
+  async savesetting(el) { const k = el.dataset.k; await guard(async () => { await qry(sb.from('pay_settings').upsert({ key: k, value: $(`#st-${k}`).value.trim() })); toast('Saved'); await refresh(); }); }
+};
+
+/* ---------- event wiring ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  if (el.tagName === 'INPUT' && (el.type === 'radio' || el.type === 'file')) return;
+  if (el.tagName === 'SELECT' || (el.tagName === 'INPUT' && el.type === 'checkbox' && el.dataset.act !== 'selreq')) return;
+  if (el.dataset.act === 'selreq') return;
+  const fn = ACT[el.dataset.act]; if (fn) fn(el, e);
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return; const a = el.dataset.act;
+  if (['selreq', 'setplan', 'csel', 'cselall', 'selalldraft', 'selbatch', 'selallbatch', 'selrm', 'devok', 'pdec', 'fproject', 'stmt'].includes(a) && ACT[a]) ACT[a](el, e);
+});
+document.addEventListener('input', e => {
+  const el = e.target; const l = el.dataset && el.dataset.live; if (!l) return; const id = el.dataset.id;
+  if (l === 'g') { gRows()[+el.dataset.r][el.dataset.c] = el.value; gUpdate(); }
+  else if (l === 'gate') updateGate();
+  else if (l === 'payee') onPayeeChange();
+  else if (l === 'billtype') onBillType();
+  else if (l === 'rabill') refreshLedgerHint();
+  else if (l === 'fq') { S.ui.q = el.value; const pos = el.selectionStart; renderMain(); const n = $('#f-q'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+  else if (l === 'payeeq') { S.ui.payeeQ = el.value; const pos = el.selectionStart; renderMain(); const n = $('#pq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+  else if (l === 'auditq') { S.ui.auditQ = el.value; const pos = el.selectionStart; renderMain(); const n = $('#aq'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } }
+  else if (l === 'bpay') { S.ui.bpay[id] = el.value; updBpay(); }
+  else if (l === 'camt') S.ui.camt[id] = el.value;
+  else if (l === 'pamt') (S.ui.panel[id] = S.ui.panel[id] || {}).amount = el.value;
+  else if (l === 'prem') (S.ui.panel[id] = S.ui.panel[id] || {}).remark = el.value;
+  else if (l === 'prem2') (S.ui.pdec[id] = S.ui.pdec[id] || {}).remark = el.value;
+  else if (l === 'bremark') (S.ui.bremark = S.ui.bremark || {})[id] = el.value;
+  else if (l === 'utr') { const u = (S.ui.utr[id] = S.ui.utr[id] || {}); u[el.dataset.f] = el.value; }
+  else if (l === 'bankpick') S.ui.bankPick = el.value;
+  else if (l === 'paydate') S.ui.payDate = el.value;
+  else if (l === 'opfill') { const o = S.openings.find(x => x.project_id === el.value); if (o) { $('#op-amt').value = o.opening_net; $('#op-date').value = o.as_of; $('#op-note').value = o.note || ''; } }
+});
+
+document.addEventListener('paste', e => {
+  const el = e.target; if (!el.dataset || el.dataset.live !== 'g') return;
+  const t = (e.clipboardData || window.clipboardData).getData('text'); if (!/[\t\n]/.test(t.trim())) return;
+  e.preventDefault(); gPaste(el, t);
+});
+
+window.addEventListener('error', e => { const a = document.getElementById('app'); if (a && !a.children.length) showBootError(e.message); });
+window.addEventListener('unhandledrejection', e => { const a = document.getElementById('app'); if (a && !a.querySelector('.hdr,.login')) showBootError(cleanErr(e.reason)); });
+boot();
+</script>
+</body>
+</html>
