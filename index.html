@@ -821,6 +821,22 @@
           <div id="myatt-summary" style="display:flex;gap:8px;margin-bottom:10px;"></div>
           <div id="myatt-list"></div>
         </div>
+        <div class="cs-card" id="hr-att-card" style="margin-top:10px;display:none;">
+          <div style="font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:2px;">Staff attendance (HR)</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:10px;">All staff, all sites. Pick a month, view, and download for Excel.</div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+            <input type="month" id="hr-att-month" style="flex:1;min-width:0;">
+            <button class="btn gold" id="btn-hr-att-load" style="margin-top:0;width:auto;padding:0 18px;">View</button>
+          </div>
+          <div id="hr-att-summary"></div>
+          <div id="hr-att-register" style="overflow-x:auto;margin-top:10px;-webkit-overflow-scrolling:touch;"></div>
+          <div style="display:flex;gap:8px;margin-top:10px;">
+            <button class="btn secondary" id="btn-hr-att-reg-csv" style="margin-top:0;flex:1;"><i class="ti ti-download"></i> IN/OUT register</button>
+            <button class="btn secondary" id="btn-hr-att-log-csv" style="margin-top:0;flex:1;"><i class="ti ti-download"></i> Daily log</button>
+          </div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Downloads are CSV files — they open directly in Excel or Google Sheets.</div>
+        </div>
+        <div id="hr-att-home" style="display:none;"></div>
       </div>
       <div class="cs-section">
         <div class="cs-heading">Your progress</div>
@@ -4191,7 +4207,119 @@ async function renderAttendanceCard(){
   if (!attendanceSelectedConvId || !conversations.find(c=>c.id===attendanceSelectedConvId)) attendanceSelectedConvId = conversations[0].id;
   $('attendance-project-select').value = attendanceSelectedConvId;
   await refreshAttendanceStatus();
+  hrSetupCard();
 }
+// ---------- HR: all-staff attendance (owner or users with HR access)
+const ATT_LIVE_DATE = '2026-11-24';
+let hrAtt = null;
+const istTime = (ts) => ts ? new Date(ts).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'}) : '';
+function hrMoveCard(target){
+  const card = $('hr-att-card'), home = $('hr-att-home');
+  if (!card || !home) return;
+  if (target) target.prepend(card); else home.before(card);
+}
+function hrSetupCard(where){
+  hrMoveCard(where || null);
+  const ok = me && (me.role === 'owner' || me.can_view_attendance);
+  $('hr-att-card').style.display = ok ? 'block' : 'none';
+  if (!ok) return;
+  if (!$('hr-att-month').value) { const d = new Date(); $('hr-att-month').value = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0'); }
+  if (!hrAtt) hrLoadAttendance();
+}
+async function hrLoadAttendance(){
+  const mv = $('hr-att-month').value; if (!mv) return;
+  const [y, m] = mv.split('-').map(Number);
+  const from = localISO(new Date(y, m-1, 1)), to = localISO(new Date(y, m, 0));
+  $('hr-att-summary').innerHTML = '<div style="color:var(--text-muted);font-size:13px;">Loading…</div>'; $('hr-att-register').innerHTML = '';
+  try {
+    const [{ data: rows, error: e1 }, { data: staff, error: e2 }] = await Promise.all([
+      sb.rpc('ea_hr_attendance', { p_from: from, p_to: to }), sb.rpc('ea_hr_staff') ]);
+    if (e1 || e2) throw (e1 || e2);
+    const today = todayISO();
+    const dates = []; for (let d = new Date(y, m-1, 1); d.getMonth() === m-1; d.setDate(d.getDate()+1)) dates.push(localISO(d));
+    const isSun = (ds) => new Date(ds + 'T00:00:00').getDay() === 0;
+    const working = dates.filter(ds => ds >= ATT_LIVE_DATE && ds <= today && !isSun(ds));
+    const byKey = {}; (rows||[]).forEach(r => { const k = r.user_id + '|' + r.entry_date; (byKey[k] = byKey[k] || []).push(r); });
+    const people = (staff||[]).map(st => {
+      const inT = String(st.in_time||'09:00').slice(0,5);
+      let present = 0, late = 0, absent = 0, sunday = 0, hours = 0, missed = 0, flags = 0;
+      const days = {};
+      dates.forEach(ds => {
+        const list = byKey[st.id + '|' + ds];
+        if (list && list.length) {
+          const e = list[0]; const ti = istTime(e.mark_in_at), to = istTime(e.mark_out_at);
+          const hrs = e.mark_out_at ? Math.max(0, (new Date(e.mark_out_at) - new Date(e.mark_in_at))/3600000 - (e.break_min||0)/60) : null;
+          const lt = ti > inT, chk = ti < '05:00' || (to && to === ti);
+          const fl = ['outside','no_gps'].includes(e.mark_in_flag) || ['outside','no_gps'].includes(e.mark_out_flag);
+          if (ds >= ATT_LIVE_DATE) { if (isSun(ds)) sunday++; else { present++; if (lt) late++; } if (hrs) hours += hrs; if (e.auto_closed) missed++; if (fl) flags++; }
+          days[ds] = { ti, to, hrs, lt, chk, ac: e.auto_closed, fl, project: list.map(x=>x.project).join(' + '), e, multi: list.length > 1 };
+        } else if (working.includes(ds)) { absent++; days[ds] = { abs: true }; }
+      });
+      return { st, inT, present, late, absent, sunday, hours, missed, flags, days };
+    });
+    hrAtt = { from, to, dates, people, rows: rows||[], label: new Date(y, m-1, 1).toLocaleDateString('en-GB',{month:'long',year:'numeric'}), working: working.length };
+    hrRender();
+  } catch (err) {
+    $('hr-att-summary').innerHTML = `<div style="color:var(--danger);font-size:13px;">Could not load: ${esc(err.message||String(err))}</div>`;
+  }
+}
+function hrRender(){
+  const h = hrAtt; const th = 'style="padding:6px 5px;text-align:center;font-size:11px;color:var(--text-muted);font-weight:600;border-bottom:1px solid var(--border);white-space:nowrap;"';
+  const td = 'style="padding:6px 5px;text-align:center;font-size:12.5px;border-bottom:1px solid var(--border);"';
+  $('hr-att-summary').innerHTML = `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">${esc(h.label)} · ${h.working} working days so far (Mon–Sat${h.from < ATT_LIVE_DATE ? ', from 24 Nov when attendance went live' : ''})</div>
+    <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;">
+    <tr><th ${th} style="text-align:left;padding:6px 5px;font-size:11px;color:var(--text-muted);">Staff</th><th ${th}>Present</th><th ${th}>Late</th><th ${th}>Absent</th><th ${th}>Hours</th><th ${th}>Missed out</th><th ${th}>Flags</th></tr>
+    ${h.people.map(p => `<tr><td style="padding:6px 5px;font-size:12.5px;font-weight:600;border-bottom:1px solid var(--border);">${esc(p.st.name)}</td>
+      <td ${td}>${p.present}${p.sunday ? `<span style="color:var(--text-muted);font-size:10.5px;"> +${p.sunday} Sun</span>` : ''}</td>
+      <td ${td}><span style="color:${p.late?'#B4501C':'inherit'};font-weight:${p.late?700:400}">${p.late}</span></td>
+      <td ${td}><span style="color:${p.absent?'var(--danger)':'inherit'};font-weight:${p.absent?700:400}">${p.absent}</span></td>
+      <td ${td}>${p.hours.toFixed(1)}</td><td ${td}>${p.missed}</td><td ${td}>${p.flags}</td></tr>`).join('')}
+    </table></div>`;
+  const shown = h.dates.filter(ds => ds >= ATT_LIVE_DATE || h.people.some(p => p.days[ds] && !p.days[ds].abs));
+  const dh = (ds) => { const d = new Date(ds+'T00:00:00'); return `${d.getDate()}<br><span style="font-weight:400">${d.toLocaleDateString('en-GB',{weekday:'short'}).slice(0,2)}</span>`; };
+  const cell = (p, ds) => {
+    const x = p.days[ds]; const sun = new Date(ds+'T00:00:00').getDay() === 0;
+    const base = 'padding:4px 3px;text-align:center;font-size:11px;border:1px solid var(--border);min-width:44px;line-height:1.25;';
+    if (!x) return `<td style="${base}background:${sun?'rgba(128,128,128,.15)':'transparent'}"></td>`;
+    if (x.abs) return `<td style="${base}background:rgba(214,69,69,.15);color:var(--danger);font-weight:700;">ABS</td>`;
+    const bg = x.chk ? 'rgba(214,69,69,.22)' : x.lt ? 'rgba(221,165,55,.28)' : 'rgba(46,158,107,.18)';
+    return `<td style="${base}background:${bg}" title="${esc(x.project)}"><b>${x.ti}</b><br><span style="color:${x.ac?'#3E6FD8':'inherit'}">${x.to || '<i style=&quot;color:var(--text-muted)&quot;>on site</i>'}</span></td>`;
+  };
+  $('hr-att-register').innerHTML = `<div style="font-size:11px;color:var(--text-muted);margin-bottom:4px;">IN (top) / OUT (bottom) · green on time · amber late · red check · blue OUT = missed Mark Out (auto-closed 6 pm) · swipe sideways →</div>
+    <table style="border-collapse:collapse;"><tr><th style="position:sticky;left:0;background:var(--bg-card);padding:4px 6px;font-size:11px;text-align:left;border:1px solid var(--border);">Staff</th>${shown.map(ds=>`<th style="padding:3px;font-size:10.5px;border:1px solid var(--border);">${dh(ds)}</th>`).join('')}</tr>
+    ${h.people.map(p=>`<tr><td style="position:sticky;left:0;background:var(--bg-card);padding:4px 6px;font-size:11.5px;font-weight:600;border:1px solid var(--border);white-space:nowrap;">${esc(p.st.name)}</td>${shown.map(ds=>cell(p,ds)).join('')}</tr>`).join('')}</table>`;
+}
+function hrDownload(name, rows){
+  const csv = '\ufeff' + rows.map(r => r.map(v => `"${String(v==null?'':v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 2000);
+}
+$('btn-hr-att-load').onclick = hrLoadAttendance;
+$('hr-att-month').onchange = hrLoadAttendance;
+$('btn-hr-att-reg-csv').onclick = () => {
+  if (!hrAtt) return; const h = hrAtt;
+  const head = ['Staff','Role','Present','Late','Absent','Sunday','Hours','Missed Mark Out'];
+  const out = [[`EAGLES staff attendance — IN / OUT register — ${h.label}`], [], head.concat(h.dates.map(ds => { const d = new Date(ds+'T00:00:00'); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'}) + ' ' + d.toLocaleDateString('en-GB',{weekday:'short'}); }))];
+  h.people.forEach(p => {
+    const sum = [p.present, p.late, p.absent, p.sunday, p.hours.toFixed(1), p.missed];
+    out.push([p.st.name, p.st.staff_role, ...sum].concat(h.dates.map(ds => { const x = p.days[ds]; if (!x) return new Date(ds+'T00:00:00').getDay()===0 ? 'Sun' : ''; if (x.abs) return 'ABS'; return `IN ${x.ti} / OUT ${x.to || 'on site'}${x.ac ? ' (auto)' : ''}${x.lt ? ' LATE' : ''}`; })));
+  });
+  out.push([], ['Notes: LATE = after the staff member\'s scheduled IN time (default 09:00). (auto) = no Mark Out, closed automatically at the scheduled OUT time. ABS = working day (Mon–Sat) with no Mark In. Attendance went live on 24 Nov 2026.']);
+  hrDownload(`EAGLES_Attendance_Register_${h.from.slice(0,7)}.csv`, out);
+};
+$('btn-hr-att-log-csv').onclick = () => {
+  if (!hrAtt) return; const h = hrAtt;
+  const fl = (f, d) => f === 'ok' ? `OK (${d} m)` : f === 'outside' ? `Away from site (${d} m)` : f === 'no_gps' ? 'Location off' : f === 'no_site' ? 'Site not pinned' : '';
+  const out = [['Date','Day','Staff','Role','Project','Mark In','Mark Out','Break (min)','Hours','Late','Mark-in location','Mark-out location','Missed Mark Out','Edited by manager']];
+  h.rows.forEach(r => {
+    const p = h.people.find(x => x.st.id === r.user_id); const inT = p ? p.inT : '09:00';
+    const ti = istTime(r.mark_in_at), to = istTime(r.mark_out_at);
+    const hrs = r.mark_out_at ? Math.max(0, (new Date(r.mark_out_at) - new Date(r.mark_in_at))/3600000 - (r.break_min||0)/60).toFixed(2) : '';
+    const d = new Date(r.entry_date + 'T00:00:00');
+    out.push([d.toLocaleDateString('en-GB'), d.toLocaleDateString('en-GB',{weekday:'short'}), r.staff, r.staff_role, r.project, ti, to || 'on site', r.break_min||0, hrs, ti > inT ? 'Yes' : 'No', fl(r.mark_in_flag, r.mark_in_distance_m), r.auto_closed ? '' : fl(r.mark_out_flag, r.mark_out_distance_m), r.auto_closed ? 'Yes' : 'No', r.edited ? 'Yes' : 'No']);
+  });
+  hrDownload(`EAGLES_Attendance_Daily_Log_${h.from.slice(0,7)}.csv`, out);
+};
 $('attendance-project-select').onchange = (e) => { attendanceSelectedConvId = e.target.value; refreshAttendanceStatus(); };
 
 let myAttMonth = new Date(); myAttMonth.setDate(1);
@@ -4536,6 +4664,7 @@ function isEarly(markOutAt, scheduleOutTime){
 
 async function renderConsoleAttendance(){
   const pane = $('cpane-attendance');
+  hrMoveCard(null);
   pane.innerHTML = `<div class="cs-heading">Loading…</div>`;
   try {
     const dateStr = dlrDateStr(attendanceConsoleDate);
@@ -4614,6 +4743,8 @@ async function renderConsoleAttendance(){
       const a = document.createElement('a'); a.href=url; a.download=`Attendance_${dateStr}.csv`;
       document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     };
+    const hrWrap = document.createElement('div'); hrWrap.style.marginBottom = '16px'; pane.prepend(hrWrap);
+    hrSetupCard(hrWrap);
   } catch (e) {
     pane.innerHTML = `<p style="color:var(--danger);font-size:13px;">Could not load attendance: ${esc(e.message||e)}</p>`;
   }
