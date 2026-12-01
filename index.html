@@ -2216,11 +2216,12 @@ async function renderProjectTasks(){
   }
 }
 
+function assignable(list){ return (list||[]).filter(m => me && (me.role === 'owner' || m.ea_users?.role !== 'owner')); }
 async function loadMembers(convId){
-  const { data } = await sb.from('ea_conversation_members').select('user_id, role, ea_users!user_id(name)').eq('conversation_id', convId);
+  const { data } = await sb.from('ea_conversation_members').select('user_id, role, ea_users!user_id(name, role)').eq('conversation_id', convId);
   members = data || [];
   const sel = $('task-assignee');
-  sel.innerHTML = members.map(m=>`<option value="${m.user_id}">${esc(m.ea_users?.name || 'Member')}</option>`).join('');
+  sel.innerHTML = assignable(members).map(m=>`<option value="${m.user_id}">${esc(m.ea_users?.name || 'Member')}</option>`).join('');
 }
 
 /* ---------------- CHAT ---------------- */
@@ -2420,8 +2421,8 @@ async function assignTaskTo(task, convId, ids){
 function teamTagText(members){ return (members||[]).map(m => '@' + String(m.name).split(' ')[0]).join(' '); }
 
 async function loadAssigneeOptionsFor(convId){
-  const { data } = await sb.from('ea_conversation_members').select('user_id, ea_users!user_id(name)').eq('conversation_id', convId);
-  $('task-assignee').innerHTML = '<option value="">Everyone in this group (whole team, excl. owner)</option>' + (data||[]).map(m=>`<option value="${m.user_id}">${esc(m.ea_users?.name||'Member')}</option>`).join('');
+  const { data } = await sb.from('ea_conversation_members').select('user_id, ea_users!user_id(name, role)').eq('conversation_id', convId);
+  $('task-assignee').innerHTML = '<option value="">Everyone in this group (whole team)</option>' + assignable(data).map(m=>`<option value="${m.user_id}">${esc(m.ea_users?.name||'Member')}</option>`).join('');
   return data || [];
 }
 $('btn-open-group-sheet').onclick = async () => {
@@ -2516,7 +2517,7 @@ $('qa-assignee-chip').onclick = () => {
   const dd = document.createElement('div');
   dd.className = 'qa-dropdown'; dd.id = 'qa-assignee-dropdown';
   dd.innerHTML = `<div class="qa-dropdown-item" data-uid="">Unassigned</div>` +
-    members.map(m=>`<div class="qa-dropdown-item" data-uid="${m.user_id}">${esc(m.ea_users?.name||'Member')}</div>`).join('');
+    assignable(members).map(m=>`<div class="qa-dropdown-item" data-uid="${m.user_id}">${esc(m.ea_users?.name||'Member')}</div>`).join('');
   $('qa-assignee-chip').appendChild(dd);
   dd.querySelectorAll('[data-uid]').forEach(item=>{
     item.onclick = (ev) => {
