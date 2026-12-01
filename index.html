@@ -2216,7 +2216,8 @@ async function renderProjectTasks(){
   }
 }
 
-function assignable(list){ return (list||[]).filter(m => me && (me.role === 'owner' || m.ea_users?.role !== 'owner')); }
+// Owner is never included in 'whole team'; staff/PM can still tag the owner by name (listed last).
+function assignable(list){ return [...(list||[])].sort((x,y) => (x.ea_users?.role === 'owner') - (y.ea_users?.role === 'owner')); }
 async function loadMembers(convId){
   const { data } = await sb.from('ea_conversation_members').select('user_id, role, ea_users!user_id(name, role)').eq('conversation_id', convId);
   members = data || [];
