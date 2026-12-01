@@ -1125,6 +1125,19 @@
     </div>
   </div>
 
+  <!-- SHEET: friendly checklist before Mark Out -->
+  <div class="sheet-backdrop" id="markout-check-sheet-backdrop"></div>
+  <div class="sheet" id="markout-check-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span id="moc-title">Before you leave</span><span class="sheet-close" data-close="markout-check-sheet">✕</span></div>
+    <div class="sheet-body">
+      <p style="font-size:13.5px;color:var(--text-secondary);line-height:1.5;margin:0 0 10px;">A quick check for <b id="moc-site">today</b> — just a friendly reminder.</p>
+      <div id="moc-list"></div>
+      <button class="btn gold" id="btn-moc-markout" style="margin-top:14px;"><i class="ti ti-logout"></i> Mark Out now</button>
+      <button class="btn secondary" id="btn-moc-back" style="margin-top:8px;">Not yet — go back</button>
+    </div>
+  </div>
+
   <!-- SHEET: pour report -->
   <!-- SHEET: edit pour entry (owner/PM full edit) -->
   <div class="sheet-backdrop" id="pour-edit-sheet-backdrop"></div>
@@ -4449,8 +4462,51 @@ async function doEndBreak(activeBreak){
     await refreshAttendanceStatus();
   } catch (e) { alert('Could not end break: ' + (e.message||e)); }
 }
+async function markOutChecklist(entry){
+  const conv = conversations.find(c => c.id === entry.conversation_id);
+  const today = todayISO(); const start = new Date(today + 'T00:00:00').toISOString();
+  const q = async (p) => { try { const r = await p; return r.error ? null : r; } catch { return null; } };
+  const [dlr, wbs, tupd, pics] = await Promise.all([
+    q(sb.from('ea_dlr_days').select('submitted').eq('conversation_id', entry.conversation_id).eq('entry_date', today).maybeSingle()),
+    q(sb.from('ea_wbs_updates').select('id, ea_wbs_items!inner(conversation_id)', { count:'exact', head:true }).eq('user_id', me.id).eq('ea_wbs_items.conversation_id', entry.conversation_id).gte('created_at', start)),
+    q(sb.from('ea_task_updates').select('id, ea_tasks!inner(conversation_id)', { count:'exact', head:true }).eq('user_id', me.id).eq('ea_tasks.conversation_id', entry.conversation_id).gte('created_at', start)),
+    q(sb.from('ea_messages').select('id', { count:'exact', head:true }).eq('conversation_id', entry.conversation_id).eq('sender_id', me.id).eq('msg_type', 'image').gte('created_at', start)),
+  ]);
+  const items = [
+    { done: !!(dlr && dlr.data && dlr.data.submitted), label: "Today's DLR submitted?", hint: 'Labour count for the site, submitted for today.', tab: 'dlr', btn: 'Open DLR' },
+    { done: !!(wbs && wbs.count), label: "Today's progress (DPR) updated?", hint: 'Move the Progress sliders for work done today.', tab: 'progress', btn: 'Open Progress' },
+    { done: !!(pics && pics.count), label: "Today's received materials posted?", hint: 'Photo of the invoice / DC for anything received today in site chat. Nothing came today? Skip this.', tab: 'chat', btn: 'Open Chat', soft: true },
+    { done: !!(tupd && tupd.count), label: 'Your task progress updated?', hint: 'Update the tasks you worked on today.', tab: 'tasks', btn: 'Open Tasks', soft: true },
+  ];
+  $('moc-title').textContent = `Before you leave, ${String(me.name || '').split(' ')[0] || 'there'}`;
+  $('moc-site').textContent = conv ? conv.name : 'today';
+  $('moc-list').innerHTML = items.map((it, i) => `
+    <div style="display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div style="width:26px;height:26px;border-radius:50%;flex:0 0 26px;display:flex;align-items:center;justify-content:center;background:${it.done ? 'rgba(46,158,107,.18)' : 'rgba(221,165,55,.22)'};color:${it.done ? '#1F7A50' : '#9A6A00'};">
+        <i class="ti ${it.done ? 'ti-check' : (it.soft ? 'ti-help' : 'ti-alert-triangle')}"></i></div>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:14px;font-weight:600;">${esc(it.label)} <span style="font-weight:500;color:${it.done ? '#1F7A50' : '#9A6A00'};">${it.done ? 'Done' : 'Not yet'}</span></div>
+        ${it.done ? '' : `<div style="font-size:12px;color:var(--text-muted);margin-top:2px;line-height:1.35;">${esc(it.hint)}</div>`}
+      </div>
+      ${it.done ? '' : `<button class="btn secondary" data-moc-go="${i}" style="margin-top:0;width:auto;padding:0 10px;min-height:34px;font-size:12px;">${esc(it.btn)}</button>`}
+    </div>`).join('');
+  return new Promise((resolve) => {
+    const close = (v) => { toggleSheet('markout-check-sheet', false); resolve(v); };
+    $('btn-moc-markout').onclick = () => close(true);
+    $('btn-moc-back').onclick = () => close(false);
+    document.querySelectorAll('#markout-check-sheet [data-close]').forEach(x => x.onclick = () => close(false));
+    $('markout-check-sheet-backdrop').onclick = () => close(false);
+    $('moc-list').querySelectorAll('[data-moc-go]').forEach(b => b.onclick = async () => {
+      const it = items[+b.dataset.mocGo]; close(false);
+      try { await openProject(entry.conversation_id); const t = document.querySelector(`[data-psub="${it.tab}"]`); if (t) t.click(); } catch (e) {}
+    });
+    toggleSheet('markout-check-sheet', true);
+  });
+}
 async function doMarkOut(entry, activeBreak){
-  if (!confirm('Mark out for the day?')) return;
+  let go = true;
+  try { go = await markOutChecklist(entry); } catch (e) { go = confirm('Mark out for the day?'); }
+  if (!go) return;
   try {
     if (activeBreak) await sb.from('ea_attendance_breaks').update({ break_end: new Date().toISOString() }).eq('id', activeBreak.id);
     const loc = await captureGeolocation();
