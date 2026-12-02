@@ -598,8 +598,8 @@ function cardFront(person, photo){
 function cardBack(person){
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  const LG = window.__cciLogo;
-  if (LG) { const lw = 440, lh = lw * LG.naturalHeight / LG.naturalWidth; x.drawImage(LG, (W - lw) / 2, 30, lw, lh); }
+  const MK = window.__cciMark;
+  if (MK) { const mh = 96, mw = mh * MK.naturalWidth / MK.naturalHeight; x.drawImage(MK, (W - mw) / 2, 28, mw, mh); }
   x.fillStyle = NAVY; x.fillRect(0, 150, W, 8); x.fillStyle = GOLD; x.fillRect(0, 158, W, 6);
   // blood group badge
   let y = 240; x.textAlign = 'left';
@@ -625,6 +625,7 @@ async function downloadIdCards(uids){
     await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
     await Promise.all(["700 44px 'Barlow Condensed'", "600 20px 'Barlow'", "700 20px 'Barlow'", "500 20px 'Barlow'"].map(f => document.fonts.load(f)));
     if (!window.__cciLogo) { try { window.__cciLogo = await loadImg('cci-logo.png'); } catch (e) {} }
+    if (!window.__cciMark) { try { window.__cciMark = await loadImg('cci-mark.png'); } catch (e) {} }
     const { data: profs } = await sb.from('hr_staff_profiles').select('*').in('user_id', uids);
     const pmap = {}; (profs || []).forEach(p => pmap[p.user_id] = p);
     const pname = {}; projects.forEach(c => pname[c.id] = c.name);
