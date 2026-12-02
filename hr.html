@@ -559,7 +559,7 @@ async function squarePhoto(file){
   c.getContext('2d').drawImage(img, sx, sy, cw, ch, 0, 0, 600, 720);
   return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
 }
-const CO = { name1: 'CAMEO CONSTRUCTIONS', name2: '& INFRASTRUCTURE', addr: '18, Corporation Road, Perungudi, Chennai - 600 096', phone: '044 4990 0018', web: 'www.cameoconstructions.com', mail: 'enquiry@cameoconstructions.com' };
+const CO = { name1: 'CAMEO CONSTRUCTIONS', name2: '& INFRASTRUCTURE', addr: '187, Habibullah Road, T. Nagar, Chennai - 600 017', phone: '044 4990 0018', web: 'www.cameoconstructions.com', mail: 'enquiry@cameoconstructions.com' };
 function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function fitText(ctx, text, maxW, size, weight, family){ let s = size; do { ctx.font = `${weight} ${s}px ${family}`; if (ctx.measureText(text).width <= maxW) break; s -= 2; } while (s > 18); return s; }
 function wrap2(ctx, text, maxW){ const words = String(text).split(/\s+/); const lines = []; let cur = ''; words.forEach(w => { const t = (cur + ' ' + w).trim(); if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }); if (cur) lines.push(cur); return lines.slice(0, 2); }
