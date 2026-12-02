@@ -787,6 +787,7 @@
       <div class="ctab" data-ctab="progress">Progress</div>
       <div class="ctab" data-ctab="staffperf">Staff Performance</div>
       <div class="ctab" data-ctab="attendance">Attendance</div>
+      <a class="ctab" href="hr.html" target="_blank" rel="noopener" style="text-decoration:none;color:var(--gold);font-weight:700;">HR App <i class="ti ti-external-link"></i></a>
     </div>
     <div class="console-pane" id="cpane-users"></div>
     <div class="console-pane" id="cpane-projects" style="display:none;"></div>
@@ -894,6 +895,13 @@
             <div class="switch" data-notif="chat"><div class="knob"></div></div>
           </div>
         </div>
+      </div>
+      <div class="cs-section" id="me-hr-link-wrap" style="display:none;">
+        <a class="console-link-row" href="hr.html" target="_blank" rel="noopener" style="text-decoration:none;color:inherit;">
+          <i class="ti ti-users-group"></i>
+          <div style="flex:1;"><div style="font-weight:700;font-size:14px;">HR App</div><div style="font-size:11.5px;color:var(--text-muted);font-weight:500;">Attendance corrections, leave, staff records, payroll</div></div>
+          <i class="ti ti-external-link" style="color:var(--text-muted);"></i>
+        </a>
       </div>
       <div class="cs-section" id="me-console-link-wrap" style="display:none;">
         <div class="console-link-row" id="btn-open-console-from-me">
@@ -1399,6 +1407,7 @@ async function loadMe(phoneEntered){
     $('header-avatar-btn').textContent = (me.name||'?').slice(0,2).toUpperCase();
     $('me-avatar').textContent = (me.name||'?').slice(0,2).toUpperCase();
     if (me.role === 'owner') $('me-console-link-wrap').style.display = 'block';
+    if (me.role === 'owner' || me.can_view_attendance) $('me-hr-link-wrap').style.display = 'block';
     if (me.role === 'owner' || me.role === 'pm') {
       $('btn-open-task-sheet-home').style.display = 'flex';
       $('btn-open-group-sheet').style.display = 'flex';
@@ -4520,7 +4529,7 @@ async function doMarkOut(entry, activeBreak){
 }
 
 /* ================= OWNER CONSOLE ================= */
-document.querySelectorAll('#console-tabs .ctab').forEach(el=>{
+document.querySelectorAll('#console-tabs .ctab[data-ctab]').forEach(el=>{
   el.onclick = () => {
     document.querySelectorAll('#console-tabs .ctab').forEach(x=>x.classList.remove('active'));
     el.classList.add('active');
@@ -5128,6 +5137,7 @@ $('btn-logout').onclick = async () => {
   document.body.classList.remove('authed');
   $('bottomnav').style.display = 'none';
   $('me-console-link-wrap').style.display = 'none';
+  $('me-hr-link-wrap').style.display = 'none';
   $('input-phone').value = ''; $('input-pin').value = ''; $('login-status').textContent = '';
   show('screen-login');
 };
