@@ -166,6 +166,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
           <div class="spacer"></div>
           <input type="text" id="staff-search" placeholder="Search name or phone" style="width:220px">
           <label class="row" style="font-size:13px;gap:6px"><input type="checkbox" id="staff-show-inactive"> Show inactive</label>
+          <button class="btn navy" id="btn-work-hours"><i class="ti ti-clock-edit"></i> Edit work timings</button>
           <button class="btn gold" id="btn-add-staff"><i class="ti ti-user-plus"></i> Add staff</button>
         </div>
         <div class="card scroll" style="padding:0"><table class="tbl" id="staff-table"></table></div>
@@ -647,6 +648,7 @@ async function openStaff(uid, tab){
     };
     if (k === 'account') {
       $('w-save').onclick = async () => {
+        if (!$('w-in').value || !$('w-out').value || $('w-out').value <= $('w-in').value) return toast('Out time must be after In time', true);
         const { error } = await sb.from('ea_staff_schedules').upsert({ user_id: uid, in_time: $('w-in').value + ':00', out_time: $('w-out').value + ':00', set_by: me.id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
         if (error) return toast(error.message, true); toast('Work hours saved'); await loadStaff();
       };
@@ -671,6 +673,42 @@ async function openStaff(uid, tab){
   pane(tab || 'job');
 }
 
+$('btn-work-hours').onclick = () => {
+  const list = staff.filter(s => s.active !== false);
+  const t = (v) => String(v || '').slice(0,5);
+  drawer('Work timings', `
+    <div class="muted" style="font-size:13px;line-height:1.5">Mark In after the <b>In</b> time counts as Late. If someone forgets to Mark Out, the day closes at their <b>Out</b> time.</div>
+    <div class="sec"><h3>Set the same timing for everyone</h3>
+      <div class="grid3"><label class="f">In<input type="time" id="wh-all-in" value="09:00"></label><label class="f">Out<input type="time" id="wh-all-out" value="18:00"></label>
+        <div style="display:flex;align-items:flex-end"><button class="btn" id="wh-all-apply" style="width:100%;justify-content:center">Apply to all below</button></div></div></div>
+    <div class="scroll"><table class="tbl"><thead><tr><th>Staff</th><th>In</th><th>Out</th></tr></thead><tbody>
+      ${list.map(s => `<tr><td><b>${esc(s.name)}</b><div class="muted" style="font-size:11.5px">${esc(s.projects || '')}</div></td>
+        <td><input type="time" data-whin="${s.id}" value="${t(s.in_time)}" style="width:120px"></td>
+        <td><input type="time" data-whout="${s.id}" value="${t(s.out_time)}" style="width:120px"></td></tr>`).join('')}
+    </tbody></table></div>
+    <div class="row"><button class="btn gold" id="wh-save">Save changes</button><span class="muted" id="wh-msg" style="font-size:12.5px"></span></div>`);
+  $('wh-all-apply').onclick = () => {
+    document.querySelectorAll('[data-whin]').forEach(i => i.value = $('wh-all-in').value);
+    document.querySelectorAll('[data-whout]').forEach(i => i.value = $('wh-all-out').value);
+    $('wh-msg').textContent = 'Applied — tap Save changes to keep it.';
+  };
+  $('wh-save').onclick = async () => {
+    const rows = []; let bad = '';
+    list.forEach(s => {
+      const i = document.querySelector(`[data-whin="${s.id}"]`).value, o = document.querySelector(`[data-whout="${s.id}"]`).value;
+      if (!i || !o) { bad = `Enter both times for ${s.name}`; return; }
+      if (o <= i) { bad = `${s.name}: Out time must be after In time`; return; }
+      if (i !== t(s.in_time) || o !== t(s.out_time)) rows.push({ user_id: s.id, in_time: i + ':00', out_time: o + ':00', set_by: me.id, updated_at: new Date().toISOString() });
+    });
+    if (bad) return toast(bad, true);
+    if (!rows.length) return toast('Nothing changed');
+    $('wh-save').disabled = true;
+    const { error } = await sb.from('ea_staff_schedules').upsert(rows, { onConflict: 'user_id' });
+    $('wh-save').disabled = false;
+    if (error) return toast(error.message, true);
+    toast(`Work timings saved for ${rows.length} staff`); closeDrawer(); await loadStaff(); renderStaffList();
+  };
+};
 $('btn-add-staff').onclick = () => {
   drawer('Add staff', `
     <div class="muted" style="font-size:13px;line-height:1.5">Add the mobile number here. The person then opens EAGLES, signs in with this number and sets their own 6-digit PIN.</div>
