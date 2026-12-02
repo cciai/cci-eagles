@@ -563,19 +563,20 @@ const CO = { name1: 'CAMEO CONSTRUCTIONS', name2: '& INFRASTRUCTURE', addr: '18,
 function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 function fitText(ctx, text, maxW, size, weight, family){ let s = size; do { ctx.font = `${weight} ${s}px ${family}`; if (ctx.measureText(text).width <= maxW) break; s -= 2; } while (s > 18); return s; }
 function wrap2(ctx, text, maxW){ const words = String(text).split(/\s+/); const lines = []; let cur = ''; words.forEach(w => { const t = (cur + ' ' + w).trim(); if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }); if (cur) lines.push(cur); return lines.slice(0, 2); }
-const W = 638, H = 1011, NAVY = '#16243A', GOLD = '#D9AB52', GOLD_D = '#9A6A00', INK = '#14203A', MUTED = '#5B6678';
+const W = 638, H = 1011, NAVY = '#233E80', GOLD = '#D9AB52', GOLD_D = '#9A6A00', INK = '#14203A', MUTED = '#5B6678';
 function cardFront(person, photo){
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
   // header
-  x.fillStyle = NAVY; x.fillRect(0, 0, W, 330);
-  x.save(); x.strokeStyle = GOLD; x.lineWidth = 6; [0, 22].forEach(o => { x.beginPath(); x.moveTo(W - 150 - o, 0); x.lineTo(W, 150 + o); x.stroke(); }); x.restore();
-  x.fillStyle = GOLD; x.fillRect(0, 330, W, 10);
-  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = "700 44px 'Barlow Condensed'"; x.fillText(CO.name1, W / 2, 92);
-  x.fillStyle = GOLD; x.font = "700 30px 'Barlow Condensed'"; x.fillText(CO.name2, W / 2, 134);
-  x.fillStyle = 'rgba(255,255,255,.75)'; x.font = "600 20px 'Barlow'"; x.fillText('STAFF IDENTITY CARD', W / 2, 176);
+  const LG = window.__cciLogo;
+  if (LG) { const lw = 540, lh = lw * LG.naturalHeight / LG.naturalWidth; x.drawImage(LG, (W - lw) / 2, 34, lw, lh); }
+  else { x.textAlign = 'center'; x.fillStyle = NAVY; x.font = "700 44px 'Barlow Condensed'"; x.fillText(CO.name1 + ' ' + CO.name2, W / 2, 110); }
+  x.fillStyle = NAVY; x.fillRect(0, 172, W, 188);
+  x.save(); x.strokeStyle = GOLD; x.lineWidth = 6; [0, 22].forEach(o => { x.beginPath(); x.moveTo(W - 120 - o, 172); x.lineTo(W, 292 + o); x.stroke(); }); x.restore();
+  x.fillStyle = GOLD; x.fillRect(0, 360, W, 10);
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = "600 22px 'Barlow'"; x.fillText('STAFF IDENTITY CARD', W / 2, 212);
   // photo
-  const pw = 270, ph = 324, px = (W - pw) / 2, py = 205;
+  const pw = 260, ph = 312, px = (W - pw) / 2, py = 236;
   x.save(); rr(x, px - 8, py - 8, pw + 16, ph + 16, 26); x.fillStyle = '#fff'; x.fill(); x.restore();
   x.save(); rr(x, px, py, pw, ph, 20); x.clip();
   if (photo) { x.drawImage(photo, px, py, pw, ph); }
@@ -583,12 +584,12 @@ function cardFront(person, photo){
   x.restore();
   x.save(); rr(x, px, py, pw, ph, 20); x.lineWidth = 4; x.strokeStyle = GOLD; x.stroke(); x.restore();
   // name + designation
-  let y = py + ph + 72;
+  let y = py + ph + 64;
   x.fillStyle = INK; const ns = fitText(x, person.name.toUpperCase(), W - 70, 56, 700, "'Barlow Condensed'"); x.font = `700 ${ns}px 'Barlow Condensed'`; x.fillText(person.name.toUpperCase(), W / 2, y);
   y += 44; x.fillStyle = GOLD_D; x.font = "600 30px 'Barlow'"; x.fillText(person.designation || 'Designation', W / 2, y);
   // details
   y += 40; x.strokeStyle = '#E3E6EC'; x.lineWidth = 2; x.beginPath(); x.moveTo(60, y); x.lineTo(W - 60, y); x.stroke();
-  const rows = [['EMP ID', person.emp_code || '—'], ['DEPT', person.department || '—'], ['SITE', person.site || '—']];
+  const rows = [['EMP ID', person.emp_code || '—'], ['DEPT', person.department || '—']];
   y += 46; rows.forEach(([k, v]) => { x.textAlign = 'left'; x.fillStyle = MUTED; x.font = "700 22px 'Barlow'"; x.fillText(k, 70, y); x.textAlign = 'right'; x.fillStyle = INK; const vs = fitText(x, v, W - 240, 28, 700, "'Barlow'"); x.font = `700 ${vs}px 'Barlow'`; x.fillText(v, W - 70, y); y += 42; });
   // footer
   x.fillStyle = NAVY; x.fillRect(0, H - 74, W, 74); x.textAlign = 'center'; x.fillStyle = GOLD; x.font = "700 24px 'Barlow'"; x.fillText(CO.web, W / 2, H - 29);
@@ -597,17 +598,18 @@ function cardFront(person, photo){
 function cardBack(person){
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
-  x.fillStyle = NAVY; x.fillRect(0, 0, W, 110); x.fillStyle = GOLD; x.fillRect(0, 110, W, 8);
-  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = "700 34px 'Barlow Condensed'"; x.fillText('CAMEO CONSTRUCTIONS & INFRASTRUCTURE', W / 2, 68);
+  const LG = window.__cciLogo;
+  if (LG) { const lw = 440, lh = lw * LG.naturalHeight / LG.naturalWidth; x.drawImage(LG, (W - lw) / 2, 30, lw, lh); }
+  x.fillStyle = NAVY; x.fillRect(0, 150, W, 8); x.fillStyle = GOLD; x.fillRect(0, 158, W, 6);
   // blood group badge
-  let y = 190; x.textAlign = 'left';
+  let y = 240; x.textAlign = 'left';
   x.save(); rr(x, 50, y - 50, W - 100, 120, 18); x.fillStyle = '#FDECEC'; x.fill(); x.restore();
   x.fillStyle = '#B42318'; x.font = "700 24px 'Barlow'"; x.fillText('BLOOD GROUP', 80, y);
   x.font = "700 64px 'Barlow Condensed'"; x.textAlign = 'right'; x.fillText(person.blood_group || '—', W - 80, y + 40);
   const rows = [['Mobile', person.phone || '—'], ['Emergency contact', person.emergency_name ? `${person.emergency_name}${person.emergency_relation ? ' (' + person.emergency_relation + ')' : ''}` : '—'], ['Emergency phone', person.emergency_phone || '—'], ['Date of joining', person.doj || '—']];
-  y += 130; rows.forEach(([k, v]) => { x.textAlign = 'left'; x.fillStyle = MUTED; x.font = "600 22px 'Barlow'"; x.fillText(k.toUpperCase(), 60, y); y += 38; x.fillStyle = INK; const vs = fitText(x, v, W - 120, 32, 700, "'Barlow'"); x.font = `700 ${vs}px 'Barlow'`; x.fillText(v, 60, y); y += 50; });
+  y += 120; rows.forEach(([k, v]) => { x.textAlign = 'left'; x.fillStyle = MUTED; x.font = "600 22px 'Barlow'"; x.fillText(k.toUpperCase(), 60, y); y += 38; x.fillStyle = INK; const vs = fitText(x, v, W - 120, 32, 700, "'Barlow'"); x.font = `700 ${vs}px 'Barlow'`; x.fillText(v, 60, y); y += 50; });
   // signature
-  y += 30; x.strokeStyle = INK; x.lineWidth = 2; x.beginPath(); x.moveTo(W - 300, y); x.lineTo(W - 60, y); x.stroke();
+  y += 6; x.strokeStyle = INK; x.lineWidth = 2; x.beginPath(); x.moveTo(W - 300, y); x.lineTo(W - 60, y); x.stroke();
   x.textAlign = 'right'; x.fillStyle = MUTED; x.font = "600 20px 'Barlow'"; x.fillText('Authorised Signatory', W - 60, y + 30);
   // return notice
   x.textAlign = 'center'; x.fillStyle = INK; x.font = "700 22px 'Barlow'"; x.fillText('If found, please return to:', W / 2, H - 200);
@@ -622,6 +624,7 @@ async function downloadIdCards(uids){
     toast('Preparing ID cards…');
     await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
     await Promise.all(["700 44px 'Barlow Condensed'", "600 20px 'Barlow'", "700 20px 'Barlow'", "500 20px 'Barlow'"].map(f => document.fonts.load(f)));
+    if (!window.__cciLogo) { try { window.__cciLogo = await loadImg('cci-logo.png'); } catch (e) {} }
     const { data: profs } = await sb.from('hr_staff_profiles').select('*').in('user_id', uids);
     const pmap = {}; (profs || []).forEach(p => pmap[p.user_id] = p);
     const pname = {}; projects.forEach(c => pname[c.id] = c.name);
