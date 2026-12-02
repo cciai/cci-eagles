@@ -166,6 +166,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
           <div class="spacer"></div>
           <input type="text" id="staff-search" placeholder="Search name or phone" style="width:220px">
           <label class="row" style="font-size:13px;gap:6px"><input type="checkbox" id="staff-show-inactive"> Show inactive</label>
+          <button class="btn navy" id="btn-idcards-all"><i class="ti ti-id-badge-2"></i> ID cards (all)</button>
           <button class="btn navy" id="btn-work-hours"><i class="ti ti-clock-edit"></i> Edit work timings</button>
           <button class="btn gold" id="btn-add-staff"><i class="ti ti-user-plus"></i> Add staff</button>
         </div>
@@ -521,6 +522,133 @@ $('day-pdf').onclick = async () => {
   finally { btn.disabled = false; btn.innerHTML = old; }
 };
 
+/* ---------- staff documents ---------- */
+const DOC_TYPES = { offer: 'Offer letter', appointment: 'Appointment letter', appraisal: 'Appraisal letter', increment: 'Increment letter', confirmation: 'Confirmation letter', warning: 'Warning / memo', relieving: 'Relieving letter', experience: 'Experience letter', id_proof: 'ID / KYC copy', other: 'Other' };
+async function loadDocs(uid){
+  const box = $('d-list'); if (!box) return;
+  const { data, error } = await sb.from('hr_documents').select('*').eq('user_id', uid).order('doc_date', { ascending: false, nullsFirst: false });
+  if (error) { box.textContent = error.message; return; }
+  if (!data.length) { box.innerHTML = '<span class="muted">No documents yet. Upload the offer letter first.</span>'; return; }
+  box.innerHTML = `<div class="scroll"><table class="tbl"><thead><tr><th>Type</th><th>Date</th><th>Title</th><th>File</th><th class="num">Size</th><th></th></tr></thead><tbody>${data.map(d => `<tr>
+    <td><span class="pill ${d.doc_type==='offer'||d.doc_type==='appointment'?'ok':d.doc_type==='warning'?'bad':'grey'}">${esc(DOC_TYPES[d.doc_type]||d.doc_type)}</span></td>
+    <td>${d.doc_date ? fmtDate(d.doc_date) : ''}</td><td>${esc(d.title||'')}</td><td>${esc(d.file_name||'')}</td>
+    <td class="num">${d.size_bytes ? (d.size_bytes/1048576 < 1 ? Math.round(d.size_bytes/1024)+' KB' : (d.size_bytes/1048576).toFixed(1)+' MB') : ''}</td>
+    <td style="white-space:nowrap"><button class="btn" data-open="${d.id}"><i class="ti ti-eye"></i> Open</button> <button class="btn danger" data-del="${d.id}"><i class="ti ti-trash"></i></button></td></tr>`).join('')}</tbody></table></div>`;
+  box.querySelectorAll('[data-open]').forEach(b => b.onclick = async () => {
+    const d = data.find(x => x.id === b.dataset.open);
+    const { data: u, error: e } = await sb.storage.from('hr-docs').createSignedUrl(d.file_path, 300, { download: /\.docx?$/i.test(d.file_name||'') ? d.file_name : false });
+    if (e || !u) return toast((e && e.message) || 'Could not open file', true); window.open(u.signedUrl, '_blank', 'noopener');
+  });
+  box.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    const d = data.find(x => x.id === b.dataset.del);
+    if (!confirm(`Delete "${DOC_TYPES[d.doc_type]}${d.title ? ' – ' + d.title : ''}"? This cannot be undone.`)) return;
+    const { error: e } = await sb.from('hr_documents').delete().eq('id', d.id); if (e) return toast(e.message, true);
+    await sb.storage.from('hr-docs').remove([d.file_path]); toast('Deleted'); loadDocs(uid);
+  });
+}
+
+/* ---------- staff photos + ID cards ---------- */
+async function photoUrl(path){ if (!path) return null; const { data } = await sb.storage.from('hr-photos').createSignedUrl(path, 600); return data ? data.signedUrl : null; }
+function loadImg(src){ return new Promise((ok, bad) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => ok(i); i.onerror = () => bad(new Error('Could not load image')); i.src = src; }); }
+async function squarePhoto(file){
+  const img = await loadImg(URL.createObjectURL(file));
+  const w = img.naturalWidth, h = img.naturalHeight;
+  // portrait 5:6 crop from the top-centre (keeps the face for typical phone photos)
+  const cw = Math.min(w, h * 5 / 6), ch = cw * 6 / 5; const sx = (w - cw) / 2, sy = Math.max(0, Math.min(h - ch, (h - ch) * 0.25));
+  const c = document.createElement('canvas'); c.width = 600; c.height = 720;
+  c.getContext('2d').drawImage(img, sx, sy, cw, ch, 0, 0, 600, 720);
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+}
+const CO = { name1: 'CAMEO CONSTRUCTIONS', name2: '& INFRASTRUCTURE', addr: '18, Corporation Road, Perungudi, Chennai - 600 096', phone: '044 4990 0018', web: 'www.cameoconstructions.com', mail: 'enquiry@cameoconstructions.com' };
+function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function fitText(ctx, text, maxW, size, weight, family){ let s = size; do { ctx.font = `${weight} ${s}px ${family}`; if (ctx.measureText(text).width <= maxW) break; s -= 2; } while (s > 18); return s; }
+function wrap2(ctx, text, maxW){ const words = String(text).split(/\s+/); const lines = []; let cur = ''; words.forEach(w => { const t = (cur + ' ' + w).trim(); if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; } }); if (cur) lines.push(cur); return lines.slice(0, 2); }
+const W = 638, H = 1011, NAVY = '#16243A', GOLD = '#D9AB52', GOLD_D = '#9A6A00', INK = '#14203A', MUTED = '#5B6678';
+function cardFront(person, photo){
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  // header
+  x.fillStyle = NAVY; x.fillRect(0, 0, W, 330);
+  x.save(); x.strokeStyle = GOLD; x.lineWidth = 6; [0, 22].forEach(o => { x.beginPath(); x.moveTo(W - 150 - o, 0); x.lineTo(W, 150 + o); x.stroke(); }); x.restore();
+  x.fillStyle = GOLD; x.fillRect(0, 330, W, 10);
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = "700 44px 'Barlow Condensed'"; x.fillText(CO.name1, W / 2, 92);
+  x.fillStyle = GOLD; x.font = "700 30px 'Barlow Condensed'"; x.fillText(CO.name2, W / 2, 134);
+  x.fillStyle = 'rgba(255,255,255,.75)'; x.font = "600 20px 'Barlow'"; x.fillText('STAFF IDENTITY CARD', W / 2, 176);
+  // photo
+  const pw = 270, ph = 324, px = (W - pw) / 2, py = 205;
+  x.save(); rr(x, px - 8, py - 8, pw + 16, ph + 16, 26); x.fillStyle = '#fff'; x.fill(); x.restore();
+  x.save(); rr(x, px, py, pw, ph, 20); x.clip();
+  if (photo) { x.drawImage(photo, px, py, pw, ph); }
+  else { x.fillStyle = '#E9ECF2'; x.fillRect(px, py, pw, ph); x.fillStyle = '#9AA3B2'; x.font = "700 96px 'Barlow Condensed'"; x.fillText((person.name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(), W / 2, py + ph / 2 + 34); x.font = "600 20px 'Barlow'"; x.fillText('PHOTO', W / 2, py + ph - 26); }
+  x.restore();
+  x.save(); rr(x, px, py, pw, ph, 20); x.lineWidth = 4; x.strokeStyle = GOLD; x.stroke(); x.restore();
+  // name + designation
+  let y = py + ph + 72;
+  x.fillStyle = INK; const ns = fitText(x, person.name.toUpperCase(), W - 70, 56, 700, "'Barlow Condensed'"); x.font = `700 ${ns}px 'Barlow Condensed'`; x.fillText(person.name.toUpperCase(), W / 2, y);
+  y += 44; x.fillStyle = GOLD_D; x.font = "600 30px 'Barlow'"; x.fillText(person.designation || 'Designation', W / 2, y);
+  // details
+  y += 40; x.strokeStyle = '#E3E6EC'; x.lineWidth = 2; x.beginPath(); x.moveTo(60, y); x.lineTo(W - 60, y); x.stroke();
+  const rows = [['EMP ID', person.emp_code || '—'], ['DEPT', person.department || '—'], ['SITE', person.site || '—']];
+  y += 46; rows.forEach(([k, v]) => { x.textAlign = 'left'; x.fillStyle = MUTED; x.font = "700 22px 'Barlow'"; x.fillText(k, 70, y); x.textAlign = 'right'; x.fillStyle = INK; const vs = fitText(x, v, W - 240, 28, 700, "'Barlow'"); x.font = `700 ${vs}px 'Barlow'`; x.fillText(v, W - 70, y); y += 42; });
+  // footer
+  x.fillStyle = NAVY; x.fillRect(0, H - 74, W, 74); x.textAlign = 'center'; x.fillStyle = GOLD; x.font = "700 24px 'Barlow'"; x.fillText(CO.web, W / 2, H - 29);
+  return c;
+}
+function cardBack(person){
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+  x.fillStyle = NAVY; x.fillRect(0, 0, W, 110); x.fillStyle = GOLD; x.fillRect(0, 110, W, 8);
+  x.textAlign = 'center'; x.fillStyle = '#fff'; x.font = "700 34px 'Barlow Condensed'"; x.fillText('CAMEO CONSTRUCTIONS & INFRASTRUCTURE', W / 2, 68);
+  // blood group badge
+  let y = 190; x.textAlign = 'left';
+  x.save(); rr(x, 50, y - 50, W - 100, 120, 18); x.fillStyle = '#FDECEC'; x.fill(); x.restore();
+  x.fillStyle = '#B42318'; x.font = "700 24px 'Barlow'"; x.fillText('BLOOD GROUP', 80, y);
+  x.font = "700 64px 'Barlow Condensed'"; x.textAlign = 'right'; x.fillText(person.blood_group || '—', W - 80, y + 40);
+  const rows = [['Mobile', person.phone || '—'], ['Emergency contact', person.emergency_name ? `${person.emergency_name}${person.emergency_relation ? ' (' + person.emergency_relation + ')' : ''}` : '—'], ['Emergency phone', person.emergency_phone || '—'], ['Date of joining', person.doj || '—']];
+  y += 130; rows.forEach(([k, v]) => { x.textAlign = 'left'; x.fillStyle = MUTED; x.font = "600 22px 'Barlow'"; x.fillText(k.toUpperCase(), 60, y); y += 38; x.fillStyle = INK; const vs = fitText(x, v, W - 120, 32, 700, "'Barlow'"); x.font = `700 ${vs}px 'Barlow'`; x.fillText(v, 60, y); y += 50; });
+  // signature
+  y += 30; x.strokeStyle = INK; x.lineWidth = 2; x.beginPath(); x.moveTo(W - 300, y); x.lineTo(W - 60, y); x.stroke();
+  x.textAlign = 'right'; x.fillStyle = MUTED; x.font = "600 20px 'Barlow'"; x.fillText('Authorised Signatory', W - 60, y + 30);
+  // return notice
+  x.textAlign = 'center'; x.fillStyle = INK; x.font = "700 22px 'Barlow'"; x.fillText('If found, please return to:', W / 2, H - 200);
+  x.fillStyle = MUTED; x.font = "500 21px 'Barlow'"; x.fillText(CO.addr, W / 2, H - 168); x.fillText(`${CO.phone}  ·  ${CO.mail}`, W / 2, H - 138);
+  x.fillStyle = NAVY; x.fillRect(0, H - 90, W, 90); x.fillStyle = 'rgba(255,255,255,.85)'; x.font = "500 18px 'Barlow'";
+  x.fillText('This card is the property of CCI and is not transferable.', W / 2, H - 52); x.fillText('Valid only while in the employment of CCI.', W / 2, H - 26);
+  return c;
+}
+async function downloadIdCards(uids){
+  const btns = [$('sd-idcard'), $('btn-idcards-all')].filter(Boolean); btns.forEach(b => b.disabled = true);
+  try {
+    toast('Preparing ID cards…');
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+    await Promise.all(["700 44px 'Barlow Condensed'", "600 20px 'Barlow'", "700 20px 'Barlow'", "500 20px 'Barlow'"].map(f => document.fonts.load(f)));
+    const { data: profs } = await sb.from('hr_staff_profiles').select('*').in('user_id', uids);
+    const pmap = {}; (profs || []).forEach(p => pmap[p.user_id] = p);
+    const pname = {}; projects.forEach(c => pname[c.id] = c.name);
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'mm', format: [54, 85.6], orientation: 'portrait' });
+    const missing = [];
+    for (let i = 0; i < uids.length; i++) {
+      const st = staff.find(s => s.id === uids[i]); const p = pmap[uids[i]] || {};
+      const person = { name: st.name, phone: st.phone, designation: p.designation, emp_code: p.emp_code, department: p.department,
+        site: p.base_site ? pname[p.base_site] : (st.projects || '').split(',')[0], blood_group: p.blood_group, emergency_name: p.emergency_name,
+        emergency_relation: p.emergency_relation, emergency_phone: p.emergency_phone, doj: p.date_of_joining ? fmtDate(p.date_of_joining) : '' };
+      const gaps = []; if (!p.photo_path) gaps.push('photo'); if (!p.emp_code) gaps.push('emp ID'); if (!p.designation) gaps.push('designation'); if (!p.blood_group) gaps.push('blood group');
+      if (gaps.length) missing.push(`${st.name}: ${gaps.join(', ')}`);
+      let photo = null; if (p.photo_path) { try { photo = await loadImg(await photoUrl(p.photo_path)); } catch (e) {} }
+      if (i > 0) doc.addPage([54, 85.6], 'portrait');
+      doc.addImage(cardFront(person, photo).toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 54, 85.6);
+      doc.addPage([54, 85.6], 'portrait');
+      doc.addImage(cardBack(person).toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, 54, 85.6);
+    }
+    const one = uids.length === 1 ? staff.find(s => s.id === uids[0]).name.replace(/[^A-Za-z0-9]+/g, '_') : 'All_Staff';
+    doc.save(`CCI_ID_Card_${one}.pdf`);
+    if (missing.length) toast(`Downloaded. Missing details — ${missing.slice(0, 3).join(' | ')}${missing.length > 3 ? ` (+${missing.length - 3} more)` : ''}`, true);
+    else toast('ID cards downloaded');
+  } catch (e) { toast(e.message || String(e), true); }
+  finally { btns.forEach(b => b.disabled = false); }
+}
+$('btn-idcards-all').onclick = () => { const ids = staff.filter(s => s.active !== false).map(s => s.id); if (!ids.length) return toast('No active staff'); downloadIdCards(ids); };
+
 /* ---------- staff list + profile ---------- */
 function renderStaffList(){
   const q = $('staff-search').value.trim().toLowerCase(), inact = $('staff-show-inactive').checked;
@@ -547,11 +675,30 @@ async function openStaff(uid, tab){
   const curSal = sal[0];
   v.innerHTML = `
     <div class="row" style="margin-bottom:12px"><button class="btn" id="sd-back"><i class="ti ti-arrow-left"></i> All staff</button>
+      <div id="sd-photo" style="width:56px;height:56px;border-radius:12px;background:var(--grey-bg);display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:700;color:var(--muted)">${esc((st.name||'?').slice(0,2).toUpperCase())}</div>
       <h2 style="font-size:26px">${esc(st.name)}</h2>${st.active !== false ? '<span class="pill ok">Active</span>' : '<span class="pill grey">Inactive</span>'}
-      <span class="muted">${esc(st.phone||'')} · ${esc(st.projects||'')}</span></div>
-    <div class="subtabs">${[['job','Job'],['personal','Personal & emergency'],['salary','Salary'],['bank','Bank & ID'],['account','Login & work hours']].map(([k,l]) => `<button class="subtab ${k===(tab||'job')?'on':''}" data-st="${k}">${l}</button>`).join('')}</div>
+      <span class="muted">${esc(st.phone||'')} · ${esc(st.projects||'')}</span>
+      <span class="spacer"></span>
+      <label class="btn"><i class="ti ti-camera"></i> ${p.photo_path ? 'Change photo' : 'Upload photo'}<input type="file" id="sd-photo-in" accept="image/*" style="display:none"></label>
+      <button class="btn gold" id="sd-idcard"><i class="ti ti-id-badge-2"></i> Download ID card</button></div>
+    <div class="subtabs">${[['job','Job'],['personal','Personal & emergency'],['salary','Salary'],['bank','Bank & ID'],['docs','Documents'],['account','Login & work hours']].map(([k,l]) => `<button class="subtab ${k===(tab||'job')?'on':''}" data-st="${k}">${l}</button>`).join('')}</div>
     <div class="card" id="sd-body"></div>`;
   $('sd-back').onclick = () => { v.classList.add('hidden'); $('staff-list-view').classList.remove('hidden'); renderStaffList(); };
+  if (p.photo_path) photoUrl(p.photo_path).then(u => { if (u) $('sd-photo').innerHTML = `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover">`; });
+  $('sd-photo-in').onchange = async (ev) => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      toast('Uploading photo…');
+      const blob = await squarePhoto(f);
+      const path = `${uid}/${Date.now()}.jpg`;
+      const { error: ue } = await sb.storage.from('hr-photos').upload(path, blob, { contentType: 'image/jpeg', upsert: false });
+      if (ue) throw ue;
+      const { error: pe } = await sb.from('hr_staff_profiles').upsert({ user_id: uid, photo_path: path, updated_by: me.id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+      if (pe) throw pe;
+      toast('Photo saved'); openStaff(uid, tab);
+    } catch (e) { toast(e.message || String(e), true); }
+  };
+  $('sd-idcard').onclick = () => downloadIdCards([uid]);
   const body = $('sd-body');
   const pane = (k) => {
     v.querySelectorAll('.subtab').forEach(b => b.classList.toggle('on', b.dataset.st === k));
@@ -603,6 +750,15 @@ async function openStaff(uid, tab){
         <label class="f">ESI number<input type="text" id="b-esi" value="${esc(bank.esi_no||'')}"></label></div>
       <div class="muted" style="font-size:12px;margin-top:8px">Visible only to the owner and HR. Store only the last 4 digits of Aadhaar.</div>
       <div style="margin-top:12px"><button class="btn gold" id="b-save">Save bank &amp; ID</button></div>`;
+    if (k === 'docs') {
+      body.innerHTML = `<div class="sec"><h3>Upload a document</h3>
+        <div class="grid3"><label class="f">Type<select id="d-type">${Object.entries(DOC_TYPES).map(([k2,l]) => `<option value="${k2}">${l}</option>`).join('')}</select></label>
+          <label class="f">Letter date<input type="date" id="d-date" value="${today()}"></label>
+          <label class="f">Title (optional)<input type="text" id="d-title" placeholder="e.g. Appraisal FY 2025-26, 10% increment"></label></div>
+        <div class="row"><input type="file" id="d-file" accept=".pdf,.doc,.docx,image/*"><span class="muted" style="font-size:12px">PDF, Word or photo · up to 10 MB</span><span class="spacer"></span><button class="btn gold" id="d-up"><i class="ti ti-upload"></i> Upload</button></div></div>
+        <h3 style="margin:14px 0 8px;font-size:16px">Documents on file</h3><div id="d-list" class="muted">Loading…</div>`;
+      loadDocs(uid);
+    }
     if (k === 'account') body.innerHTML = `
       <div class="grid2">
         <div class="sec"><h3>Work hours</h3><div class="grid2"><label class="f">In time<input type="time" id="w-in" value="${String(st.in_time).slice(0,5)}"></label><label class="f">Out time<input type="time" id="w-out" value="${String(st.out_time).slice(0,5)}"></label></div>
@@ -646,6 +802,19 @@ async function openStaff(uid, tab){
         pan: (val('b-pan')||'').toUpperCase() || null, aadhaar_last4: aad, uan: val('b-uan'), esi_no: val('b-esi'), updated_by: me.id, updated_at: new Date().toISOString() };
       const { error } = await sb.from('hr_bank').upsert(row, { onConflict: 'user_id' });
       if (error) return toast(error.message, true); Object.assign(bank, row); toast('Saved');
+    };
+    if (k === 'docs') $('d-up').onclick = async () => {
+      const f = $('d-file').files[0]; if (!f) return toast('Choose a file', true);
+      if (f.size > 10485760) return toast('File is larger than 10 MB', true);
+      const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const path = `${uid}/${$('d-type').value}/${Date.now()}.${ext}`;
+      $('d-up').disabled = true; toast('Uploading…');
+      try {
+        const { error: ue } = await sb.storage.from('hr-docs').upload(path, f, { contentType: f.type || 'application/octet-stream' }); if (ue) throw ue;
+        const { error: ie } = await sb.from('hr_documents').insert({ user_id: uid, doc_type: $('d-type').value, title: val('d-title'), doc_date: val('d-date'), file_path: path, file_name: f.name, mime: f.type, size_bytes: f.size });
+        if (ie) { await sb.storage.from('hr-docs').remove([path]); throw ie; }
+        toast('Document saved'); $('d-file').value = ''; $('d-title').value = ''; loadDocs(uid);
+      } catch (e) { toast(e.message || String(e), true); } finally { $('d-up').disabled = false; }
     };
     if (k === 'account') {
       $('w-save').onclick = async () => {
