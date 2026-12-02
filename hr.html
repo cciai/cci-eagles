@@ -300,7 +300,8 @@ function classify(M, st, ds){
   const flag = ents.some(e => ['outside','no_gps'].includes(e.mark_in_flag) || ['outside','no_gps'].includes(e.mark_out_flag) || e.auto_closed);
   const tIn = first ? istTime(first.mark_in_at) : '', tOut = first ? istTime(first.mark_out_at) : '';
   if (s) return { code: KIND[s.kind].code, kind: s.kind, ents, s, flag, tIn: s.in_time ? s.in_time.slice(0,5) : tIn, tOut: s.out_time ? s.out_time.slice(0,5) : tOut };
-  if (ents.length) return { code: tIn > inT ? 'L' : 'P', ents, flag, tIn, tOut, sunday: dow(ds) === 0 };
+  const schedIn = first && first.sched_in ? String(first.sched_in).slice(0,5) : inT;
+  if (ents.length) return { code: tIn > schedIn ? 'L' : 'P', ents, flag, tIn, tOut, schedIn, sunday: dow(ds) === 0 };
   if (M.holMap[ds]) return { code: 'H', holiday: M.holMap[ds] };
   if (dow(ds) === 0) return { code: 'WO' };
   const joined = !p.date_of_joining || p.date_of_joining <= ds;
@@ -509,7 +510,7 @@ $('day-pdf').onclick = async () => {
     });
     let y = doc.lastAutoTable.finalY + 16;
     doc.setFontSize(8); doc.setTextColor(91, 102, 120);
-    const notes = [`Late = Mark In after the staff member's set work time (default 9:00 am). ${onsite ? onsite + ' still marked in at the time of download.' : ''}`,
+    const notes = [`Late = Mark In after the site's work timing (Head Office: the person's own timing; default 9:00 am). ${onsite ? onsite + ' still marked in at the time of download.' : ''}`,
       'Flags: marked away from the site, location (GPS) off, missed Mark Out, or times corrected by HR (with reason). Source: EAGLES app.'];
     notes.forEach(t => { doc.text(doc.splitTextToSize(t, W - 72), 36, y); y += 12; });
     const pages = doc.getNumberOfPages();
@@ -676,8 +677,18 @@ async function openStaff(uid, tab){
 $('btn-work-hours').onclick = () => {
   const list = staff.filter(s => s.active !== false);
   const t = (v) => String(v || '').slice(0,5);
+  const pt = (v) => v ? String(v).slice(0,5) : '';
   drawer('Work timings', `
-    <div class="muted" style="font-size:13px;line-height:1.5">Mark In after the <b>In</b> time counts as Late. If someone forgets to Mark Out, the day closes at their <b>Out</b> time.</div>
+    <div class="muted" style="font-size:13px;line-height:1.5">Mark In after the <b>In</b> time counts as Late. A missed Mark Out closes the day at the <b>Out</b> time.<br>
+      A <b>site timing</b> applies to everyone who marks in at that site. Leave a site blank (like Head Office) to use each person's own timing below.</div>
+    <div class="sec"><h3>Site timings</h3>
+      <table class="tbl"><thead><tr><th>Site</th><th>In</th><th>Out</th></tr></thead><tbody>
+      ${projects.map(c => `<tr><td><b>${esc(c.name)}</b><div class="muted" style="font-size:11.5px">${c.work_in ? 'Same for all staff here' : "Uses each person's own timing"}</div></td>
+        <td><input type="time" data-pin="${c.id}" value="${pt(c.work_in)}" style="width:120px"></td>
+        <td><input type="time" data-pout="${c.id}" value="${pt(c.work_out)}" style="width:120px"></td></tr>`).join('')}
+      </tbody></table>
+      <div class="row"><button class="btn gold" id="wh-site-save">Save site timings</button><span class="muted" style="font-size:12px">Clear both times to switch a site back to personal timings.</span></div></div>
+    <h3 style="font-size:16px;margin-top:4px">Personal timings <span class="muted" style="font-weight:500;font-size:12.5px">— used at Head Office and at any site without its own timing</span></h3>
     <div class="sec"><h3>Set the same timing for everyone</h3>
       <div class="grid3"><label class="f">In<input type="time" id="wh-all-in" value="09:00"></label><label class="f">Out<input type="time" id="wh-all-out" value="18:00"></label>
         <div style="display:flex;align-items:flex-end"><button class="btn" id="wh-all-apply" style="width:100%;justify-content:center">Apply to all below</button></div></div></div>
@@ -687,6 +698,20 @@ $('btn-work-hours').onclick = () => {
         <td><input type="time" data-whout="${s.id}" value="${t(s.out_time)}" style="width:120px"></td></tr>`).join('')}
     </tbody></table></div>
     <div class="row"><button class="btn gold" id="wh-save">Save changes</button><span class="muted" id="wh-msg" style="font-size:12.5px"></span></div>`);
+  $('wh-site-save').onclick = async () => {
+    const changes = projects.map(c => ({ c, i: document.querySelector(`[data-pin="${c.id}"]`).value, o: document.querySelector(`[data-pout="${c.id}"]`).value }))
+      .filter(x => x.i !== pt(x.c.work_in) || x.o !== pt(x.c.work_out));
+    if (!changes.length) return toast('Nothing changed');
+    for (const x of changes) {
+      if ((x.i && !x.o) || (!x.i && x.o)) return toast(`${x.c.name}: enter both In and Out, or clear both`, true);
+      if (x.i && x.o <= x.i) return toast(`${x.c.name}: Out time must be after In time`, true);
+    }
+    $('wh-site-save').disabled = true;
+    try {
+      for (const x of changes) await rpc('ea_hr_set_site_timing', { p_conv: x.c.id, p_in: x.i || null, p_out: x.o || null });
+      projects = await rpc('ea_hr_projects'); toast(`Site timings saved (${changes.length})`); closeDrawer(); $('btn-work-hours').click();
+    } catch (e) { toast(e.message, true); $('wh-site-save').disabled = false; }
+  };
   $('wh-all-apply').onclick = () => {
     document.querySelectorAll('[data-whin]').forEach(i => i.value = $('wh-all-in').value);
     document.querySelectorAll('[data-whout]').forEach(i => i.value = $('wh-all-out').value);

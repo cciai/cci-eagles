@@ -4274,7 +4274,7 @@ async function hrLoadAttendance(){
         if (list && list.length) {
           const e = list[0]; const ti = istTime(e.mark_in_at), to = istTime(e.mark_out_at);
           const hrs = e.mark_out_at ? Math.max(0, (new Date(e.mark_out_at) - new Date(e.mark_in_at))/3600000 - (e.break_min||0)/60) : null;
-          const lt = ti > inT, chk = ti < '05:00' || (to && to === ti);
+          const lt = ti > (e.sched_in ? String(e.sched_in).slice(0,5) : inT), chk = ti < '05:00' || (to && to === ti);
           const fl = ['outside','no_gps'].includes(e.mark_in_flag) || ['outside','no_gps'].includes(e.mark_out_flag);
           if (ds >= ATT_LIVE_DATE) { if (isSun(ds)) sunday++; else { present++; if (lt) late++; } if (hrs) hours += hrs; if (e.auto_closed) missed++; if (fl) flags++; }
           days[ds] = { ti, to, hrs, lt, chk, ac: e.auto_closed, fl, project: list.map(x=>x.project).join(' + '), e, multi: list.length > 1 };
@@ -4341,7 +4341,7 @@ $('btn-hr-att-log-csv').onclick = () => {
     const ti = istTime(r.mark_in_at), to = istTime(r.mark_out_at);
     const hrs = r.mark_out_at ? Math.max(0, (new Date(r.mark_out_at) - new Date(r.mark_in_at))/3600000 - (r.break_min||0)/60).toFixed(2) : '';
     const d = new Date(r.entry_date + 'T00:00:00');
-    out.push([d.toLocaleDateString('en-GB'), d.toLocaleDateString('en-GB',{weekday:'short'}), r.staff, r.staff_role, r.project, ti, to || 'on site', r.break_min||0, hrs, ti > inT ? 'Yes' : 'No', fl(r.mark_in_flag, r.mark_in_distance_m), r.auto_closed ? '' : fl(r.mark_out_flag, r.mark_out_distance_m), r.auto_closed ? 'Yes' : 'No', r.edited ? 'Yes' : 'No']);
+    out.push([d.toLocaleDateString('en-GB'), d.toLocaleDateString('en-GB',{weekday:'short'}), r.staff, r.staff_role, r.project, ti, to || 'on site', r.break_min||0, hrs, ti > (r.sched_in ? String(r.sched_in).slice(0,5) : inT) ? 'Yes' : 'No', fl(r.mark_in_flag, r.mark_in_distance_m), r.auto_closed ? '' : fl(r.mark_out_flag, r.mark_out_distance_m), r.auto_closed ? 'Yes' : 'No', r.edited ? 'Yes' : 'No']);
   });
   hrDownload(`EAGLES_Attendance_Daily_Log_${h.from.slice(0,7)}.csv`, out);
 };
@@ -4357,7 +4357,7 @@ async function renderMyAttendanceLog(){
   $('myatt-month').textContent = myAttMonth.toLocaleDateString('en-US',{month:'long',year:'numeric'});
   try {
     const [{ data: ents }, { data: sch }] = await Promise.all([
-      sb.from('ea_attendance_entries').select('*, ea_conversations(name)').eq('user_id', me.id).gte('entry_date', from).lte('entry_date', to).order('entry_date', {ascending:false}),
+      sb.from('ea_attendance_entries').select('*, ea_conversations(name, work_in)').eq('user_id', me.id).gte('entry_date', from).lte('entry_date', to).order('entry_date', {ascending:false}),
       sb.from('ea_staff_schedules').select('in_time,out_time').eq('user_id', me.id).maybeSingle()
     ]);
     const entries = ents || [];
@@ -4371,7 +4371,7 @@ async function renderMyAttendanceLog(){
       const end = e.mark_out_at ? new Date(e.mark_out_at) : null;
       const hrs = end ? Math.max(0, (end - new Date(e.mark_in_at) - bms)/3600000) : null;
       if (hrs !== null) hrsTotal += hrs; days.add(e.entry_date);
-      const late = isLate(e.mark_in_at, inT); if (late) lateN++;
+      const late = isLate(e.mark_in_at, (e.ea_conversations && e.ea_conversations.work_in) || inT); if (late) lateN++;
       const flags = [];
       if (e.mark_in_flag==='outside' || e.mark_out_flag==='outside') flags.push('away from site');
       if (e.mark_in_flag==='no_gps' || e.mark_out_flag==='no_gps') flags.push('no location');
@@ -4737,7 +4737,7 @@ async function renderConsoleAttendance(){
   try {
     const dateStr = dlrDateStr(attendanceConsoleDate);
     const [{data: entries, error: entriesErr}, {data: schedules}] = await Promise.all([
-      withTimeout(sb.from('ea_attendance_entries').select('*, ea_users!user_id(name), ea_conversations(name)').eq('entry_date', dateStr), 15000, 'Load attendance'),
+      withTimeout(sb.from('ea_attendance_entries').select('*, ea_users!user_id(name), ea_conversations(name, work_in, work_out)').eq('entry_date', dateStr), 15000, 'Load attendance'),
       withTimeout(sb.from('ea_staff_schedules').select('*'), 15000, 'Load schedules'),
     ]);
     if (entriesErr) throw entriesErr;
@@ -4751,8 +4751,9 @@ async function renderConsoleAttendance(){
     const rows = await Promise.all((entries||[]).map(async e => {
       const { data: breaks } = await sb.from('ea_attendance_breaks').select('*').eq('attendance_entry_id', e.id);
       const totalBreakMs = (breaks||[]).reduce((s,b)=> s + ((b.break_end?new Date(b.break_end):new Date()) - new Date(b.break_start)), 0);
-      const hasSched = !!scheduleByUser[e.user_id];
-      const sched = scheduleByUser[e.user_id] || { in_time:'09:00:00', out_time:'18:00:00' };
+      const siteT = e.ea_conversations && e.ea_conversations.work_in ? { in_time: e.ea_conversations.work_in, out_time: e.ea_conversations.work_out } : null;
+      const hasSched = !!(siteT || scheduleByUser[e.user_id]);
+      const sched = siteT || scheduleByUser[e.user_id] || { in_time:'09:00:00', out_time:'18:00:00' };
       const late = isLate(e.mark_in_at, sched.in_time);
       const early = e.mark_out_at ? isEarly(e.mark_out_at, sched.out_time) : false;
       let hoursWorked = null;
