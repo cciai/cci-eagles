@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EAGLES HR — Cameo Constructions</title>
+<meta name="theme-color" content="#16243A">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<style>
+:root{
+  --navy:#16243A; --navy-2:#1f3150; --gold:#D9AB52; --gold-d:#9A6A00;
+  --bg:#F4F5F8; --card:#FFFFFF; --text:#14203A; --muted:#5B6678; --line:#E3E6EC;
+  --ok:#1F7A50; --ok-bg:#DFF3E9; --late:#9A6A00; --late-bg:#FFF1D6; --bad:#B42318; --bad-bg:#FDE2E1;
+  --blue:#2B59C3; --blue-bg:#E3ECFC; --grey-bg:#EEF0F4; --purple:#6D3FC0; --purple-bg:#EFE7FC;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'Barlow',system-ui,sans-serif;font-size:14px}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3{font-family:'Barlow Condensed',sans-serif;margin:0;letter-spacing:.2px}
+.hidden{display:none!important}
+/* top bar */
+.topbar{background:var(--navy);color:#fff;display:flex;align-items:center;gap:18px;padding:0 20px;min-height:58px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;letter-spacing:1px}
+.brand img{width:32px;height:32px;border-radius:8px}
+.brand small{color:var(--gold);font-size:13px;letter-spacing:2px}
+.tabs{display:flex;gap:2px;flex-wrap:wrap}
+.tab{background:none;border:0;color:#C9D1DE;padding:18px 14px;cursor:pointer;font-weight:600;border-bottom:3px solid transparent}
+.tab:hover{color:#fff}
+.tab.active{color:#fff;border-bottom-color:var(--gold)}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:13px;color:#C9D1DE}
+.who button{background:transparent;border:1px solid #42557a;color:#fff;border-radius:8px;padding:6px 10px;cursor:pointer}
+main{padding:20px;max-width:1500px;margin:0 auto}
+.card{background:var(--card);border-radius:12px;border:1px solid var(--line);padding:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+.btn{border:0;border-radius:8px;padding:9px 14px;cursor:pointer;font-weight:600;background:var(--grey-bg);color:var(--text);display:inline-flex;align-items:center;gap:6px;min-height:38px}
+.btn:hover{filter:brightness(.97)}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.danger{background:var(--bad-bg);color:var(--bad)}
+.btn.small{padding:5px 10px;min-height:30px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=tel],input[type=date],input[type=time],input[type=month],input[type=number],input[type=email],input[type=password],select,textarea{border:1px solid #CDD3DD;border-radius:8px;padding:8px 10px;background:#fff;min-height:38px;width:100%}
+textarea{min-height:70px;resize:vertical}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:600}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr} main{padding:12px} .tab{padding:14px 10px}}
+.muted{color:var(--muted)}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
+.pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.grey{background:var(--grey-bg);color:var(--muted)} .pill.gold{background:var(--late-bg);color:var(--late)}
+/* tables */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--line);background:#FAFBFC;position:sticky;top:0}
+.tbl td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr.click{cursor:pointer} .tbl tr.click:hover td{background:#FAFBFD}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow:auto;-webkit-overflow-scrolling:touch}
+/* register grid */
+.reg{border-collapse:separate;border-spacing:0;font-size:11.5px}
+.reg th,.reg td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;padding:0}
+.reg th{background:#FAFBFC;position:sticky;top:0;z-index:2;padding:4px 2px;font-weight:600;color:var(--muted);min-width:46px}
+.reg th.sun{background:#EDEFF3}
+.reg .name{position:sticky;left:0;z-index:3;background:#fff;text-align:left;padding:6px 10px;min-width:150px;font-weight:600;font-size:13px;border-left:1px solid var(--line)}
+.reg th.name{z-index:4;background:#FAFBFC}
+.reg td.c{cursor:pointer;height:44px;min-width:46px;line-height:1.15}
+.reg td.c:hover{outline:2px solid var(--gold);outline-offset:-2px}
+.reg td.c b{display:block;font-size:11px}
+.reg td.c span{display:block;font-size:10.5px;opacity:.85}
+.reg td.tot{font-weight:700;padding:0 6px;background:#FAFBFC;min-width:38px}
+.k-P{background:var(--ok-bg);color:var(--ok)} .k-L{background:var(--late-bg);color:var(--late)} .k-A{background:var(--bad-bg);color:var(--bad)}
+.k-WO{background:#EDEFF3;color:#6B7586} .k-H{background:var(--blue-bg);color:var(--blue)} .k-PL{background:var(--purple-bg);color:var(--purple)}
+.k-UL{background:#FBE7D6;color:#9A3D0B} .k-HD{background:#FFF7E0;color:#8A6200} .k-MP{background:#D8F0E4;color:#14603E} .k-OD{background:#E0F2F7;color:#11607A}
+.k-F{box-shadow:inset 0 -3px 0 #D64545}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+/* drawer */
+.backdrop{position:fixed;inset:0;background:rgba(10,18,32,.45);z-index:40}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(520px,100%);background:#fff;z-index:41;display:flex;flex-direction:column;box-shadow:-8px 0 30px rgba(0,0,0,.15)}
+.drawer header{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.drawer header h2{font-size:22px}
+.drawer .body{padding:16px 18px;overflow:auto;flex:1;display:flex;flex-direction:column;gap:14px}
+.x{margin-left:auto;background:var(--grey-bg);border:0;border-radius:50%;width:34px;height:34px;cursor:pointer;font-size:16px}
+.sec{border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.sec h3{font-size:15px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #CDD3DD;background:#fff;border-radius:999px;padding:6px 11px;cursor:pointer;font-size:12.5px;font-weight:600}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.subtabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.subtab{background:none;border:0;padding:10px 12px;cursor:pointer;font-weight:600;color:var(--muted);border-bottom:3px solid transparent}
+.subtab.on{color:var(--text);border-bottom-color:var(--gold)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:10px;z-index:60;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.err{background:var(--bad)}
+/* login */
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--navy);padding:20px}
+.login .card{width:min(380px,100%);display:flex;flex-direction:column;gap:12px;padding:26px}
+.login h1{font-size:30px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;border-top:3px solid var(--gold)}
+.kpi b{font-family:'Barlow Condensed',sans-serif;font-size:26px;display:block;line-height:1}
+.kpi span{font-size:12px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div class="login" id="login">
+  <div class="card">
+    <div class="row"><img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:10px"><div><h1>EAGLES HR</h1><div class="muted" style="font-size:12.5px">Cameo Constructions &amp; Infrastructure</div></div></div>
+    <label class="f">Mobile number<input type="tel" id="lg-phone" maxlength="10" inputmode="numeric" autocomplete="username" placeholder="10-digit mobile"></label>
+    <label class="f">PIN<input type="password" id="lg-pin" maxlength="6" inputmode="numeric" autocomplete="current-password" placeholder="6-digit PIN"></label>
+    <button class="btn gold" id="lg-go" style="justify-content:center">Sign in</button>
+    <div id="lg-msg" class="muted" style="font-size:12.5px;min-height:18px"></div>
+    <div class="muted" style="font-size:11.5px">Same number and PIN as the EAGLES app. Only the owner and HR staff can open this.</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hidden">
+  <div class="topbar">
+    <div class="brand"><img src="icon-192.png" alt="">EAGLES <small>HR</small></div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="att">Attendance</button>
+      <button class="tab" data-tab="staff">Staff</button>
+      <button class="tab" data-tab="pay">Payroll summary</button>
+      <button class="tab" data-tab="hol">Holidays</button>
+    </nav>
+    <div class="who"><span id="who-name"></span><button id="btn-signout">Sign out</button></div>
+  </div>
+  <main>
+    <!-- ATTENDANCE -->
+    <section id="tab-att">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="font-size:26px">Attendance register</h2>
+        <div class="spacer"></div>
+        <input type="month" id="att-month" style="width:170px">
+        <button class="btn" id="att-reload"><i class="ti ti-refresh"></i> Refresh</button>
+        <button class="btn navy" id="att-csv"><i class="ti ti-download"></i> Download (Excel)</button>
+      </div>
+      <div class="kpis" id="att-kpis"></div>
+      <div class="legend" style="margin-bottom:10px">
+        <span><i class="k-P"></i>P on time</span><span><i class="k-L"></i>L late</span><span><i class="k-A"></i>A absent</span>
+        <span><i class="k-PL"></i>PL paid leave</span><span><i class="k-UL"></i>UL unpaid leave</span><span><i class="k-HD"></i>HD half day</span>
+        <span><i class="k-MP"></i>MP present (by HR)</span><span><i class="k-OD"></i>OD on duty</span><span><i class="k-WO"></i>WO week off</span><span><i class="k-H"></i>H holiday</span>
+        <span><i style="background:#fff;box-shadow:inset 0 -3px 0 #D64545"></i>red line = flag (away from site / no GPS / missed Mark Out)</span>
+      </div>
+      <div class="card scroll" style="padding:0;max-height:calc(100vh - 290px)"><table class="reg" id="att-grid"></table></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Click any day to correct times, mark leave, week off, holiday, manual present or on duty. Attendance went live on 24 Nov 2026; days before that are not marked absent.</div>
+    </section>
+
+    <!-- STAFF -->
+    <section id="tab-staff" class="hidden">
+      <div id="staff-list-view">
+        <div class="row" style="margin-bottom:12px">
+          <h2 style="font-size:26px">Staff</h2>
+          <div class="spacer"></div>
+          <input type="text" id="staff-search" placeholder="Search name or phone" style="width:220px">
+          <label class="row" style="font-size:13px;gap:6px"><input type="checkbox" id="staff-show-inactive"> Show inactive</label>
+          <button class="btn gold" id="btn-add-staff"><i class="ti ti-user-plus"></i> Add staff</button>
+        </div>
+        <div class="card scroll" style="padding:0"><table class="tbl" id="staff-table"></table></div>
+      </div>
+      <div id="staff-detail-view" class="hidden"></div>
+    </section>
+
+    <!-- PAYROLL SUMMARY -->
+    <section id="tab-pay" class="hidden">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="font-size:26px">Payroll summary</h2>
+        <div class="spacer"></div>
+        <input type="month" id="pay-month" style="width:170px">
+        <button class="btn navy" id="pay-csv"><i class="ti ti-download"></i> Download (Excel)</button>
+      </div>
+      <div class="card scroll" style="padding:0"><table class="tbl" id="pay-table"></table></div>
+      <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">
+        Paid days = present (incl. manual present and on duty) + paid leave + week offs + holidays + ½ of half days + "not tracked" days. Not tracked = working days before attendance went live on 24 Nov 2026, paid in full. Days before a staff member's date of joining are not paid.
+        LOP days = absent + unpaid leave + ½ of half days. Earned gross = monthly gross × paid days ÷ days in month. This is the base for payslips, which come next; PF, ESI and PT deductions are not calculated yet.
+      </div>
+    </section>
+
+    <!-- HOLIDAYS -->
+    <section id="tab-hol" class="hidden">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="font-size:26px">Company holidays</h2>
+        <div class="spacer"></div>
+        <input type="date" id="hol-date" style="width:170px">
+        <input type="text" id="hol-name" placeholder="Holiday name, e.g. Pongal" style="width:240px">
+        <button class="btn gold" id="hol-add"><i class="ti ti-plus"></i> Add</button>
+      </div>
+      <div class="card scroll" style="padding:0;max-width:720px"><table class="tbl" id="hol-table"></table></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Holidays apply to all staff and show as H in the register. Sundays are week offs automatically.</div>
+    </section>
+  </main>
+</div>
+
+<div id="drawer-root"></div>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL = 'https://cnvxmpnudgjwdoccvqbk.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_BiUGP07QC3_JKITcHSqqDg_gDq3lrUQ';
+const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'eagles-auth' } });
+
+const LIVE = '2026-11-24';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => (s ?? '').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => iso(new Date());
+const istTime = (ts) => ts ? new Date(ts).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit', timeZone:'Asia/Kolkata' }) : '';
+const fmtDate = (ds, o) => new Date(ds + 'T00:00:00').toLocaleDateString('en-GB', o || { day:'2-digit', month:'short', year:'numeric' });
+const dow = (ds) => new Date(ds + 'T00:00:00').getDay();
+const money = (n) => n == null || isNaN(n) ? '' : '₹' + Math.round(n).toLocaleString('en-IN');
+const toTs = (ds, hhmm) => hhmm ? `${ds}T${hhmm}:00+05:30` : null;
+function toast(msg, err){ const t = document.createElement('div'); t.className = 'toast' + (err ? ' err' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), err ? 4500 : 2500); }
+async function rpc(fn, args){ const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
+
+let me = null, isOwner = false, staff = [], projects = [];
+const KIND = {
+  leave_paid:{code:'PL',label:'Paid leave'}, leave_unpaid:{code:'UL',label:'Unpaid leave'}, half_day:{code:'HD',label:'Half day'},
+  week_off:{code:'WO',label:'Week off'}, holiday:{code:'H',label:'Holiday'}, present_manual:{code:'MP',label:'Present (by HR)'}, on_duty:{code:'OD',label:'On duty elsewhere'},
+};
+
+/* ---------- login ---------- */
+async function boot(){
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) { $('login').classList.remove('hidden'); $('app').classList.add('hidden'); return; }
+  const { data: u } = await sb.from('ea_users').select('id, name, role, active, can_view_attendance').eq('id', session.user.id).maybeSingle();
+  if (!u || u.active === false || !(u.role === 'owner' || u.can_view_attendance)) {
+    $('lg-msg').textContent = 'This account does not have HR access. Ask the owner to enable it.';
+    await sb.auth.signOut(); $('login').classList.remove('hidden'); $('app').classList.add('hidden'); return;
+  }
+  me = u; isOwner = u.role === 'owner';
+  $('who-name').textContent = u.name + (isOwner ? ' · Owner' : ' · HR');
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  const m = new Date(); const mv = `${m.getFullYear()}-${pad(m.getMonth()+1)}`;
+  $('att-month').value = mv; $('pay-month').value = mv; $('hol-date').value = today();
+  try { projects = await rpc('ea_hr_projects'); } catch { projects = []; }
+  await loadStaff();
+  showTab('att');
+}
+$('lg-go').onclick = async () => {
+  const phone = $('lg-phone').value.trim(), pin = $('lg-pin').value.trim();
+  if (!/^[0-9]{10}$/.test(phone)) { $('lg-msg').textContent = 'Enter your 10-digit mobile number'; return; }
+  if (!/^[0-9]{6}$/.test(pin)) { $('lg-msg').textContent = 'PIN must be 6 digits'; return; }
+  $('lg-msg').textContent = 'Signing in…'; $('lg-go').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: phone + '@eagles.cci.local', password: pin });
+  $('lg-go').disabled = false;
+  if (error) { $('lg-msg').textContent = 'Wrong number or PIN.'; return; }
+  $('lg-msg').textContent = ''; boot();
+};
+$('lg-pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('lg-go').click(); });
+$('btn-signout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+/* ---------- tabs ---------- */
+function showTab(t){
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
+  ['att','staff','pay','hol'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+  if (t === 'att') loadAttendance();
+  if (t === 'staff') { $('staff-detail-view').classList.add('hidden'); $('staff-list-view').classList.remove('hidden'); renderStaffList(); }
+  if (t === 'pay') loadPayroll();
+  if (t === 'hol') loadHolidays();
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+async function loadStaff(){ staff = await rpc('ea_hr_staff'); }
+
+/* ---------- month data + day classification ---------- */
+async function loadMonth(mv){
+  const [y, m] = mv.split('-').map(Number);
+  const from = iso(new Date(y, m-1, 1)), to = iso(new Date(y, m, 0));
+  const dates = []; for (let d = new Date(y, m-1, 1); d.getMonth() === m-1; d.setDate(d.getDate()+1)) dates.push(iso(d));
+  const [entries, ds, hol, prof] = await Promise.all([
+    rpc('ea_hr_attendance', { p_from: from, p_to: to }),
+    sb.from('hr_day_status').select('*').gte('day', from).lte('day', to).then(r => { if (r.error) throw r.error; return r.data; }),
+    sb.from('hr_holidays').select('*').gte('day', from).lte('day', to).then(r => { if (r.error) throw r.error; return r.data; }),
+    sb.from('hr_staff_profiles').select('user_id, date_of_joining, exit_date, employment_status').then(r => r.data || []),
+  ]);
+  const byE = {}; (entries||[]).forEach(e => (byE[e.user_id + '|' + e.entry_date] = byE[e.user_id + '|' + e.entry_date] || []).push(e));
+  const byS = {}; (ds||[]).forEach(s => byS[s.user_id + '|' + s.day] = s);
+  const holMap = {}; (hol||[]).forEach(h => holMap[h.day] = h.name);
+  const profMap = {}; prof.forEach(p => profMap[p.user_id] = p);
+  return { y, m, from, to, dates, byE, byS, holMap, profMap, label: new Date(y, m-1, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' }) };
+}
+function classify(M, st, ds){
+  const ents = M.byE[st.id + '|' + ds] || [], s = M.byS[st.id + '|' + ds], p = M.profMap[st.id] || {};
+  const inT = String(st.in_time || '09:00').slice(0,5);
+  const first = ents[0];
+  const flag = ents.some(e => ['outside','no_gps'].includes(e.mark_in_flag) || ['outside','no_gps'].includes(e.mark_out_flag) || e.auto_closed);
+  const tIn = first ? istTime(first.mark_in_at) : '', tOut = first ? istTime(first.mark_out_at) : '';
+  if (s) return { code: KIND[s.kind].code, kind: s.kind, ents, s, flag, tIn: s.in_time ? s.in_time.slice(0,5) : tIn, tOut: s.out_time ? s.out_time.slice(0,5) : tOut };
+  if (ents.length) return { code: tIn > inT ? 'L' : 'P', ents, flag, tIn, tOut, sunday: dow(ds) === 0 };
+  if (M.holMap[ds]) return { code: 'H', holiday: M.holMap[ds] };
+  if (dow(ds) === 0) return { code: 'WO' };
+  const joined = !p.date_of_joining || p.date_of_joining <= ds;
+  const left = p.exit_date && p.exit_date < ds;
+  if (ds >= LIVE && ds <= today() && joined && !left && st.active !== false) return { code: 'A' };
+  if (ds < LIVE && joined && !left) return { code: '', nt: true };
+  return { code: '' };
+}
+function counts(M, st){
+  const c = { P:0, L:0, A:0, PL:0, UL:0, HD:0, MP:0, OD:0, WO:0, H:0, SunW:0, NT:0, flags:0, hours:0 };
+  M.dates.forEach(ds => {
+    const x = classify(M, st, ds);
+    if (x.sunday) { c.SunW++; } else if (x.code && c[x.code] !== undefined) c[x.code]++; else if (x.nt) c.NT++;
+    if (x.flag) c.flags++;
+    (x.ents||[]).forEach(e => { if (e.mark_out_at) c.hours += Math.max(0, (new Date(e.mark_out_at) - new Date(e.mark_in_at))/3600000 - (e.break_min||0)/60); });
+  });
+  return c;
+}
+
+/* ---------- attendance register ---------- */
+let M = null;
+async function loadAttendance(){
+  $('att-grid').innerHTML = '<tr><td style="padding:20px">Loading…</td></tr>';
+  try { M = await loadMonth($('att-month').value); renderGrid(); }
+  catch (e) { $('att-grid').innerHTML = `<tr><td style="padding:20px;color:var(--bad)">Could not load: ${esc(e.message)}</td></tr>`; }
+}
+function renderGrid(){
+  const list = staff.filter(s => s.active !== false);
+  const th = M.dates.map(ds => `<th class="${dow(ds)===0?'sun':''}">${Number(ds.slice(8))}<br><span style="font-weight:400">${fmtDate(ds,{weekday:'short'}).slice(0,2)}</span></th>`).join('');
+  const rows = list.map(st => {
+    const c = counts(M, st);
+    const cells = M.dates.map(ds => {
+      const x = classify(M, st, ds);
+      if (!x.code) return `<td class="c" data-u="${st.id}" data-d="${ds}"></td>`;
+      const cls = 'k-' + (x.code === 'P' || x.code === 'L' || x.code === 'A' ? x.code : x.code) + (x.flag ? ' k-F' : '');
+      const sub = x.tIn ? `<span>${x.tIn}</span><span>${x.tOut || '—'}</span>` : (x.holiday ? `<span title="${esc(x.holiday)}">${esc(x.holiday.slice(0,6))}</span>` : '');
+      return `<td class="c ${cls}" data-u="${st.id}" data-d="${ds}"><b>${x.code}${x.sunday ? '*' : ''}</b>${sub}</td>`;
+    }).join('');
+    return `<tr><td class="name">${esc(st.name)}<div class="muted" style="font-weight:400;font-size:11px">${esc(st.projects || '')}</div></td>${cells}
+      <td class="tot" style="color:var(--ok)">${c.P + c.L + c.MP + c.OD}</td><td class="tot" style="color:var(--late)">${c.L}</td><td class="tot" style="color:var(--bad)">${c.A}</td><td class="tot" style="color:var(--purple)">${c.PL + c.UL + c.HD}</td></tr>`;
+  }).join('');
+  $('att-grid').innerHTML = `<thead><tr><th class="name">Staff</th>${th}<th>Pres</th><th>Late</th><th>Abs</th><th>Leave</th></tr></thead><tbody>${rows}</tbody>`;
+  $('att-grid').querySelectorAll('td.c').forEach(td => td.onclick = () => openDay(td.dataset.u, td.dataset.d));
+  // KPIs for today (or last day of month if viewing a past month)
+  const ref = today() >= M.from && today() <= M.to ? today() : M.to;
+  let inn = 0, late = 0, abs = 0, leave = 0, flags = 0;
+  list.forEach(st => { const x = classify(M, st, ref); if (['P','L','MP','OD'].includes(x.code)) inn++; if (x.code === 'L') late++; if (x.code === 'A') abs++; if (['PL','UL','HD'].includes(x.code)) leave++; if (x.flag) flags++; });
+  $('att-kpis').innerHTML = [[inn,'Present on ' + fmtDate(ref,{day:'2-digit',month:'short'})],[late,'Late'],[abs,'Absent'],[leave,'On leave'],[flags,'Flagged marks'],[list.length,'Active staff']]
+    .map(([v,l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
+}
+$('att-month').onchange = loadAttendance;
+$('att-reload').onclick = async () => { await loadStaff(); loadAttendance(); };
+
+/* ---------- day editor ---------- */
+function drawer(title, html){
+  $('drawer-root').innerHTML = `<div class="backdrop" id="dr-bg"></div><div class="drawer" role="dialog" aria-label="${esc(title)}"><header><h2>${title}</h2><button class="x" id="dr-x" aria-label="Close">✕</button></header><div class="body">${html}</div></div>`;
+  $('dr-bg').onclick = closeDrawer; $('dr-x').onclick = closeDrawer;
+}
+function closeDrawer(){ $('drawer-root').innerHTML = ''; }
+
+function openDay(uid, ds){
+  const st = staff.find(s => s.id === uid); const x = classify(M, st, ds);
+  const selfBlock = uid === me.id && !isOwner;
+  const entHtml = (x.ents||[]).map(e => {
+    const fl = [e.mark_in_flag === 'outside' ? `In ${e.mark_in_distance_m} m from site` : '', e.mark_in_flag === 'no_gps' ? 'In: no GPS' : '',
+                e.mark_out_flag === 'outside' ? `Out ${e.mark_out_distance_m} m from site` : '', e.mark_out_flag === 'no_gps' ? 'Out: no GPS' : '', e.auto_closed ? 'Missed Mark Out (auto-closed)' : ''].filter(Boolean);
+    return `<div class="sec">
+      <div class="row"><b>${esc(e.project)}</b><span class="spacer"></span><span class="muted">In <b>${istTime(e.mark_in_at)}</b> · Out <b>${istTime(e.mark_out_at) || '—'}</b></span></div>
+      ${fl.length ? `<div style="color:var(--bad);font-size:12.5px;font-weight:600">⚠ ${fl.map(esc).join(' · ')}</div>` : ''}
+      ${e.edit_reason ? `<div class="muted" style="font-size:12.5px">Corrected — originally In ${istTime(e.original_mark_in_at)} / Out ${istTime(e.original_mark_out_at) || '—'}. Reason: ${esc(e.edit_reason)}</div>` : ''}
+      ${selfBlock ? '<div class="muted" style="font-size:12.5px">You cannot correct your own attendance.</div>' : `
+      <div class="grid3"><label class="f">Mark In<input type="time" data-in="${e.id}" value="${istTime(e.mark_in_at)}"></label>
+        <label class="f">Mark Out<input type="time" data-out="${e.id}" value="${istTime(e.mark_out_at)}"></label>
+        <label class="f">Reason<input type="text" data-why="${e.id}" placeholder="e.g. phone off"></label></div>
+      <div><button class="btn small navy" data-fix="${e.id}">Save corrected times</button></div>`}
+    </div>`;
+  }).join('') || `<div class="muted">No Mark In from the app on this day.</div>`;
+  const cur = x.s ? x.s.kind : '';
+  drawer(`${esc(st.name)} · ${fmtDate(ds, { weekday:'short', day:'2-digit', month:'short', year:'numeric' })}`, `
+    <div class="row"><span class="pill ${x.code==='A'?'bad':x.code==='P'||x.code==='MP'?'ok':x.code==='L'?'gold':'grey'}">${x.code || 'Not marked'}</span>
+      ${x.s ? `<span class="muted" style="font-size:12.5px">${esc(KIND[x.s.kind].label)}${x.s.note ? ' — ' + esc(x.s.note) : ''}</span>` : ''}
+      ${x.holiday ? `<span class="muted">Holiday: ${esc(x.holiday)}</span>` : ''}</div>
+    <h3 style="font-size:16px">App attendance</h3>${entHtml}
+    <h3 style="font-size:16px">Set the day</h3>
+    <div class="sec">
+      ${selfBlock ? '<div class="muted" style="font-size:12.5px">You cannot change your own attendance.</div>' : `
+      <div class="chips" id="dk">${Object.entries(KIND).map(([k,v]) => `<button class="chip ${k===cur?'on':''}" data-k="${k}">${v.code} · ${v.label}</button>`).join('')}</div>
+      <div class="grid2" id="dk-times" style="${['present_manual','on_duty','half_day'].includes(cur)?'':'display:none'}">
+        <label class="f">In time (optional)<input type="time" id="dk-in" value="${x.s && x.s.in_time ? x.s.in_time.slice(0,5) : ''}"></label>
+        <label class="f">Out time (optional)<input type="time" id="dk-out" value="${x.s && x.s.out_time ? x.s.out_time.slice(0,5) : ''}"></label></div>
+      <label class="f">Note / reason<input type="text" id="dk-note" value="${esc(x.s ? x.s.note || '' : '')}" placeholder="e.g. Sick leave, client office visit"></label>
+      <div class="row"><button class="btn gold" id="dk-save">Save</button>${x.s ? '<button class="btn danger" id="dk-clear">Clear status</button>' : ''}</div>`}
+    </div>`);
+  let kind = cur;
+  document.querySelectorAll('#dk .chip').forEach(b => b.onclick = () => {
+    kind = b.dataset.k; document.querySelectorAll('#dk .chip').forEach(z => z.classList.toggle('on', z === b));
+    $('dk-times').style.display = ['present_manual','on_duty','half_day'].includes(kind) ? '' : 'none';
+  });
+  document.querySelectorAll('[data-fix]').forEach(b => b.onclick = async () => {
+    const id = b.dataset.fix;
+    const tin = document.querySelector(`[data-in="${id}"]`).value, tout = document.querySelector(`[data-out="${id}"]`).value, why = document.querySelector(`[data-why="${id}"]`).value.trim();
+    if (!tin) return toast('Mark In time is required', true);
+    if (!why) return toast('Give a reason for the correction', true);
+    b.disabled = true;
+    try { await rpc('ea_hr_correct_attendance', { p_entry: id, p_in: toTs(ds, tin), p_out: toTs(ds, tout), p_reason: why }); toast('Times corrected'); closeDrawer(); loadAttendance(); }
+    catch (e) { toast(e.message, true); b.disabled = false; }
+  });
+  if ($('dk-save')) $('dk-save').onclick = async () => {
+    if (!kind) return toast('Choose what the day is', true);
+    const row = { user_id: uid, day: ds, kind, note: $('dk-note').value.trim() || null, set_by: me.id, set_at: new Date().toISOString(),
+                  in_time: ['present_manual','on_duty','half_day'].includes(kind) ? ($('dk-in').value || null) : null,
+                  out_time: ['present_manual','on_duty','half_day'].includes(kind) ? ($('dk-out').value || null) : null };
+    const { error } = await sb.from('hr_day_status').upsert(row, { onConflict: 'user_id,day' });
+    if (error) return toast(error.message, true);
+    toast('Saved'); closeDrawer(); loadAttendance();
+  };
+  if ($('dk-clear')) $('dk-clear').onclick = async () => {
+    const { error } = await sb.from('hr_day_status').delete().eq('user_id', uid).eq('day', ds);
+    if (error) return toast(error.message, true);
+    toast('Cleared'); closeDrawer(); loadAttendance();
+  };
+}
+
+/* ---------- CSV ---------- */
+function download(name, rows){
+  const csv = '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], { type:'text/csv;charset=utf-8;' }));
+  const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+$('att-csv').onclick = () => {
+  if (!M) return;
+  const head = ['Staff','Projects','Present','Late','Absent','Paid leave','Unpaid leave','Half day','Manual present','On duty','Week off','Holiday','Sunday worked','Hours','Flags']
+    .concat(M.dates.map(ds => fmtDate(ds, { day:'2-digit', month:'short' }) + ' ' + fmtDate(ds, { weekday:'short' })));
+  const out = [[`EAGLES attendance register — ${M.label}`], [], head];
+  staff.filter(s => s.active !== false).forEach(st => {
+    const c = counts(M, st);
+    out.push([st.name, st.projects || '', c.P + c.L, c.L, c.A, c.PL, c.UL, c.HD, c.MP, c.OD, c.WO, c.H, c.SunW, c.hours.toFixed(1), c.flags]
+      .concat(M.dates.map(ds => { const x = classify(M, st, ds); return x.code ? `${x.code}${x.tIn ? ' ' + x.tIn + '-' + (x.tOut || '') : ''}` : ''; })));
+  });
+  out.push([], ['P on time · L late · A absent · PL paid leave · UL unpaid leave · HD half day · MP present marked by HR · OD on duty · WO week off · H holiday']);
+  download(`EAGLES_HR_Attendance_${M.from.slice(0,7)}.csv`, out);
+};
+
+/* ---------- staff list + profile ---------- */
+function renderStaffList(){
+  const q = $('staff-search').value.trim().toLowerCase(), inact = $('staff-show-inactive').checked;
+  const list = staff.filter(s => (inact || s.active !== false) && (!q || s.name.toLowerCase().includes(q) || (s.phone||'').includes(q)));
+  $('staff-table').innerHTML = `<thead><tr><th>Name</th><th>Mobile</th><th>Role</th><th>Projects</th><th>Work hours</th><th>Status</th><th>HR access</th></tr></thead><tbody>` +
+    list.map(s => `<tr class="click" data-u="${s.id}"><td><b>${esc(s.name)}</b></td><td>${esc(s.phone||'')}</td><td>${esc(s.staff_role)}</td><td>${esc(s.projects||'—')}</td>
+      <td>${String(s.in_time).slice(0,5)}–${String(s.out_time).slice(0,5)}</td><td>${s.active !== false ? '<span class="pill ok">Active</span>' : '<span class="pill grey">Inactive</span>'}</td>
+      <td>${s.can_view_attendance ? '<span class="pill gold">HR</span>' : ''}</td></tr>`).join('') + '</tbody>';
+  $('staff-table').querySelectorAll('tr.click').forEach(tr => tr.onclick = () => openStaff(tr.dataset.u));
+}
+$('staff-search').oninput = renderStaffList; $('staff-show-inactive').onchange = renderStaffList;
+
+async function openStaff(uid, tab){
+  const st = staff.find(s => s.id === uid);
+  const [p, sal, bank] = await Promise.all([
+    sb.from('hr_staff_profiles').select('*').eq('user_id', uid).maybeSingle().then(r => r.data || {}),
+    sb.from('hr_salary').select('*').eq('user_id', uid).order('effective_from', { ascending:false }).then(r => r.data || []),
+    sb.from('hr_bank').select('*').eq('user_id', uid).maybeSingle().then(r => r.data || {}),
+  ]);
+  $('staff-list-view').classList.add('hidden'); const v = $('staff-detail-view'); v.classList.remove('hidden');
+  const optsUsers = staff.filter(s => s.id !== uid && s.active !== false).map(s => `<option value="${s.id}" ${p.reporting_to===s.id?'selected':''}>${esc(s.name)}</option>`).join('');
+  const optsProj = projects.map(c => `<option value="${c.id}" ${p.base_site===c.id?'selected':''}>${esc(c.name)}</option>`).join('');
+  const gross = (r) => ['basic','hra','conveyance','special_allowance','other_allowance'].reduce((t,k) => t + Number(r[k]||0), 0);
+  const curSal = sal[0];
+  v.innerHTML = `
+    <div class="row" style="margin-bottom:12px"><button class="btn" id="sd-back"><i class="ti ti-arrow-left"></i> All staff</button>
+      <h2 style="font-size:26px">${esc(st.name)}</h2>${st.active !== false ? '<span class="pill ok">Active</span>' : '<span class="pill grey">Inactive</span>'}
+      <span class="muted">${esc(st.phone||'')} · ${esc(st.projects||'')}</span></div>
+    <div class="subtabs">${[['job','Job'],['personal','Personal & emergency'],['salary','Salary'],['bank','Bank & ID'],['account','Login & work hours']].map(([k,l]) => `<button class="subtab ${k===(tab||'job')?'on':''}" data-st="${k}">${l}</button>`).join('')}</div>
+    <div class="card" id="sd-body"></div>`;
+  $('sd-back').onclick = () => { v.classList.add('hidden'); $('staff-list-view').classList.remove('hidden'); renderStaffList(); };
+  const body = $('sd-body');
+  const pane = (k) => {
+    v.querySelectorAll('.subtab').forEach(b => b.classList.toggle('on', b.dataset.st === k));
+    if (k === 'job') body.innerHTML = `<div class="grid3">
+        <label class="f">Employee code<input type="text" id="p-emp" value="${esc(p.emp_code||'')}"></label>
+        <label class="f">Designation<input type="text" id="p-des" value="${esc(p.designation||'')}" placeholder="e.g. Site Engineer"></label>
+        <label class="f">Department<input type="text" id="p-dep" value="${esc(p.department||'')}" placeholder="e.g. Projects, QS, Accounts"></label>
+        <label class="f">Base site<select id="p-site"><option value="">—</option>${optsProj}</select></label>
+        <label class="f">Date of joining<input type="date" id="p-doj" value="${p.date_of_joining||''}"></label>
+        <label class="f">Reports to<select id="p-rep"><option value="">—</option>${optsUsers}</select></label>
+        <label class="f">Employment status<select id="p-est">${['active','notice','resigned','terminated'].map(x => `<option ${p.employment_status===x?'selected':''}>${x}</option>`).join('')}</select></label>
+        <label class="f">Exit date<input type="date" id="p-exit" value="${p.exit_date||''}"></label>
+      </div><label class="f" style="margin-top:12px">Notes<textarea id="p-notes">${esc(p.notes||'')}</textarea></label>
+      <div style="margin-top:12px"><button class="btn gold" id="p-save">Save job details</button></div>`;
+    if (k === 'personal') body.innerHTML = `<div class="grid3">
+        <label class="f">Date of birth<input type="date" id="p-dob" value="${p.dob||''}"></label>
+        <label class="f">Blood group<select id="p-bg">${['','A+','A-','B+','B-','AB+','AB-','O+','O-'].map(x => `<option ${p.blood_group===x?'selected':''}>${x}</option>`).join('')}</select></label>
+        <label class="f">Personal email<input type="email" id="p-mail" value="${esc(p.personal_email||'')}"></label>
+      </div><label class="f" style="margin-top:12px">Address<textarea id="p-addr">${esc(p.address||'')}</textarea></label>
+      <h3 style="margin:14px 0 8px;font-size:16px">Emergency contact</h3>
+      <div class="grid3"><label class="f">Name<input type="text" id="p-en" value="${esc(p.emergency_name||'')}"></label>
+        <label class="f">Relation<input type="text" id="p-er" value="${esc(p.emergency_relation||'')}"></label>
+        <label class="f">Phone<input type="tel" id="p-ep" value="${esc(p.emergency_phone||'')}"></label></div>
+      <div style="margin-top:12px"><button class="btn gold" id="p-save">Save personal details</button></div>`;
+    if (k === 'salary') body.innerHTML = `
+      <div class="row" style="margin-bottom:10px"><h3 style="font-size:18px">Current monthly gross: ${curSal ? money(gross(curSal)) : '—'}</h3>
+        ${curSal ? `<span class="muted">from ${fmtDate(curSal.effective_from)}${curSal.pf_applicable?' · PF':''}${curSal.esi_applicable?' · ESI':''}</span>` : ''}</div>
+      <div class="sec"><h3>Add salary / revision</h3>
+        <div class="grid3"><label class="f">Effective from<input type="date" id="s-from" value="${today().slice(0,8)}01"></label>
+          <label class="f">Basic (₹/month)<input type="number" id="s-basic" min="0"></label><label class="f">HRA<input type="number" id="s-hra" min="0"></label>
+          <label class="f">Conveyance<input type="number" id="s-conv" min="0"></label><label class="f">Special allowance<input type="number" id="s-spl" min="0"></label>
+          <label class="f">Other allowance<input type="number" id="s-oth" min="0"></label></div>
+        <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="s-pf"> PF applicable</label><label class="row" style="gap:6px"><input type="checkbox" id="s-esi"> ESI applicable</label>
+          <input type="text" id="s-note" placeholder="Note, e.g. Annual increment" style="flex:1;min-width:200px"></div>
+        <div class="row"><b id="s-gross">Gross: ₹0</b><span class="spacer"></span><button class="btn gold" id="s-add">Save salary</button></div></div>
+      <h3 style="margin:14px 0 8px;font-size:16px">History</h3>
+      <div class="scroll"><table class="tbl"><thead><tr><th>From</th><th class="num">Basic</th><th class="num">HRA</th><th class="num">Conv.</th><th class="num">Special</th><th class="num">Other</th><th class="num">Gross</th><th>PF</th><th>ESI</th><th>Note</th></tr></thead><tbody>
+      ${sal.map(r => `<tr><td>${fmtDate(r.effective_from)}</td><td class="num">${money(r.basic)}</td><td class="num">${money(r.hra)}</td><td class="num">${money(r.conveyance)}</td><td class="num">${money(r.special_allowance)}</td><td class="num">${money(r.other_allowance)}</td><td class="num"><b>${money(gross(r))}</b></td><td>${r.pf_applicable?'Yes':''}</td><td>${r.esi_applicable?'Yes':''}</td><td>${esc(r.notes||'')}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">No salary recorded yet.</td></tr>'}
+      </tbody></table></div>`;
+    if (k === 'bank') body.innerHTML = `<div class="grid3">
+        <label class="f">Account holder name<input type="text" id="b-name" value="${esc(bank.account_name||'')}"></label>
+        <label class="f">Bank<input type="text" id="b-bank" value="${esc(bank.bank_name||'')}"></label>
+        <label class="f">Branch<input type="text" id="b-br" value="${esc(bank.branch||'')}"></label>
+        <label class="f">Account number<input type="text" id="b-acc" value="${esc(bank.account_no||'')}" autocomplete="off"></label>
+        <label class="f">IFSC<input type="text" id="b-ifsc" value="${esc(bank.ifsc||'')}" style="text-transform:uppercase"></label>
+        <label class="f">PAN<input type="text" id="b-pan" value="${esc(bank.pan||'')}" style="text-transform:uppercase"></label>
+        <label class="f">Aadhaar (last 4 digits only)<input type="text" id="b-aad" maxlength="4" inputmode="numeric" value="${esc(bank.aadhaar_last4||'')}"></label>
+        <label class="f">PF UAN<input type="text" id="b-uan" value="${esc(bank.uan||'')}"></label>
+        <label class="f">ESI number<input type="text" id="b-esi" value="${esc(bank.esi_no||'')}"></label></div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Visible only to the owner and HR. Store only the last 4 digits of Aadhaar.</div>
+      <div style="margin-top:12px"><button class="btn gold" id="b-save">Save bank &amp; ID</button></div>`;
+    if (k === 'account') body.innerHTML = `
+      <div class="grid2">
+        <div class="sec"><h3>Work hours</h3><div class="grid2"><label class="f">In time<input type="time" id="w-in" value="${String(st.in_time).slice(0,5)}"></label><label class="f">Out time<input type="time" id="w-out" value="${String(st.out_time).slice(0,5)}"></label></div>
+          <div class="muted" style="font-size:12px">Mark In after the In time counts as Late.</div><div><button class="btn gold" id="w-save">Save work hours</button></div></div>
+        <div class="sec"><h3>Reset EAGLES PIN</h3><label class="f">New 6-digit PIN<input type="text" id="r-pin" maxlength="6" inputmode="numeric" placeholder="e.g. 482915"></label>
+          <div class="muted" style="font-size:12px">Tell the staff member the new PIN; they sign in with it straight away.</div><div><button class="btn navy" id="r-go">Set new PIN</button></div></div>
+        <div class="sec"><h3>Account</h3><div class="muted" style="font-size:12.5px">${st.active !== false ? 'Deactivating stops sign-in to EAGLES and removes the person from task lists and the register. History is kept.' : 'This account is inactive.'}</div>
+          <div><button class="btn ${st.active !== false ? 'danger' : 'gold'}" id="a-toggle">${st.active !== false ? 'Deactivate account' : 'Reactivate account'}</button></div></div>
+        ${isOwner ? `<div class="sec"><h3>HR access</h3><div class="muted" style="font-size:12.5px">${st.can_view_attendance ? 'Has HR access: can open this HR app.' : 'No HR access.'}</div>
+          <div><button class="btn ${st.can_view_attendance ? 'danger' : 'navy'}" id="h-toggle">${st.can_view_attendance ? 'Remove HR access' : 'Give HR access'}</button></div></div>` : ''}
+      </div>`;
+    wire(k);
+  };
+  const saveProfile = async (patch) => {
+    const row = { user_id: uid, ...patch, updated_by: me.id, updated_at: new Date().toISOString() };
+    const { error } = await sb.from('hr_staff_profiles').upsert(row, { onConflict: 'user_id' });
+    if (error) return toast(error.message.includes('emp_code') ? 'That employee code is already used' : error.message, true);
+    Object.assign(p, patch); toast('Saved');
+  };
+  const val = (id) => { const x = $(id).value.trim(); return x === '' ? null : x; };
+  const wire = (k) => {
+    if (k === 'job') $('p-save').onclick = () => saveProfile({ emp_code: val('p-emp'), designation: val('p-des'), department: val('p-dep'), base_site: val('p-site'), date_of_joining: val('p-doj'), reporting_to: val('p-rep'), employment_status: $('p-est').value, exit_date: val('p-exit'), notes: val('p-notes') });
+    if (k === 'personal') $('p-save').onclick = () => saveProfile({ dob: val('p-dob'), blood_group: val('p-bg'), personal_email: val('p-mail'), address: val('p-addr'), emergency_name: val('p-en'), emergency_relation: val('p-er'), emergency_phone: val('p-ep') });
+    if (k === 'salary') {
+      const ids = ['s-basic','s-hra','s-conv','s-spl','s-oth'];
+      const upd = () => $('s-gross').textContent = 'Gross: ' + money(ids.reduce((t,i) => t + Number($(i).value||0), 0));
+      ids.forEach(i => $(i).oninput = upd);
+      $('s-add').onclick = async () => {
+        if (!$('s-from').value) return toast('Choose the effective date', true);
+        const row = { user_id: uid, effective_from: $('s-from').value, basic: +$('s-basic').value||0, hra: +$('s-hra').value||0, conveyance: +$('s-conv').value||0,
+          special_allowance: +$('s-spl').value||0, other_allowance: +$('s-oth').value||0, pf_applicable: $('s-pf').checked, esi_applicable: $('s-esi').checked, notes: val('s-note'), created_by: me.id };
+        if (!(row.basic + row.hra + row.conveyance + row.special_allowance + row.other_allowance)) return toast('Enter the salary amounts', true);
+        const { error } = await sb.from('hr_salary').upsert(row, { onConflict: 'user_id,effective_from' });
+        if (error) return toast(error.message, true);
+        toast('Salary saved'); openStaff(uid, 'salary');
+      };
+    }
+    if (k === 'bank') $('b-save').onclick = async () => {
+      const aad = val('b-aad'); if (aad && !/^[0-9]{4}$/.test(aad)) return toast('Aadhaar: enter only the last 4 digits', true);
+      const row = { user_id: uid, account_name: val('b-name'), bank_name: val('b-bank'), branch: val('b-br'), account_no: val('b-acc'), ifsc: (val('b-ifsc')||'').toUpperCase() || null,
+        pan: (val('b-pan')||'').toUpperCase() || null, aadhaar_last4: aad, uan: val('b-uan'), esi_no: val('b-esi'), updated_by: me.id, updated_at: new Date().toISOString() };
+      const { error } = await sb.from('hr_bank').upsert(row, { onConflict: 'user_id' });
+      if (error) return toast(error.message, true); Object.assign(bank, row); toast('Saved');
+    };
+    if (k === 'account') {
+      $('w-save').onclick = async () => {
+        const { error } = await sb.from('ea_staff_schedules').upsert({ user_id: uid, in_time: $('w-in').value + ':00', out_time: $('w-out').value + ':00', set_by: me.id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' });
+        if (error) return toast(error.message, true); toast('Work hours saved'); await loadStaff();
+      };
+      $('r-go').onclick = async () => {
+        const pin = $('r-pin').value.trim(); if (!/^[0-9]{6}$/.test(pin)) return toast('PIN must be 6 digits', true);
+        if (!confirm(`Set a new EAGLES PIN for ${st.name}?`)) return;
+        const { data, error } = await sb.functions.invoke('hr-reset-pin', { body: { user_id: uid, pin } });
+        if (error || (data && data.error)) return toast((data && data.error) || error.message, true);
+        $('r-pin').value = ''; toast(`New PIN set for ${st.name}`);
+      };
+      $('a-toggle').onclick = async () => {
+        const on = st.active === false;
+        if (!confirm(on ? `Reactivate ${st.name}?` : `Deactivate ${st.name}? They will not be able to sign in to EAGLES.`)) return;
+        try { await rpc('ea_hr_set_active', { p_user: uid, p_active: on }); toast(on ? 'Reactivated' : 'Deactivated'); await loadStaff(); openStaff(uid, 'account'); } catch (e) { toast(e.message, true); }
+      };
+      if ($('h-toggle')) $('h-toggle').onclick = async () => {
+        try { await rpc('ea_hr_set_hr_access', { p_user: uid, p_on: !st.can_view_attendance }); toast('Updated'); await loadStaff(); openStaff(uid, 'account'); } catch (e) { toast(e.message, true); }
+      };
+    }
+  };
+  v.querySelectorAll('.subtab').forEach(b => b.onclick = () => pane(b.dataset.st));
+  pane(tab || 'job');
+}
+
+$('btn-add-staff').onclick = () => {
+  drawer('Add staff', `
+    <div class="muted" style="font-size:13px;line-height:1.5">Add the mobile number here. The person then opens EAGLES, signs in with this number and sets their own 6-digit PIN.</div>
+    <label class="f">Full name<input type="text" id="ns-name" placeholder="e.g. Karthik R"></label>
+    <label class="f">Mobile number<input type="tel" id="ns-phone" maxlength="10" inputmode="numeric" placeholder="10-digit mobile"></label>
+    <div class="f" style="font-size:12px;color:var(--muted);font-weight:600">Projects in EAGLES
+      <div class="chips" id="ns-proj" style="margin-top:6px">${projects.map(c => `<button class="chip" data-c="${c.id}">${esc(c.name)}</button>`).join('')}</div></div>
+    <div><button class="btn gold" id="ns-go">Add staff</button></div>`);
+  document.querySelectorAll('#ns-proj .chip').forEach(b => b.onclick = () => b.classList.toggle('on'));
+  $('ns-go').onclick = async () => {
+    const name = $('ns-name').value.trim(), phone = $('ns-phone').value.trim();
+    const pr = [...document.querySelectorAll('#ns-proj .chip.on')].map(b => b.dataset.c);
+    if (!name) return toast('Enter the name', true);
+    try { await rpc('ea_hr_add_staff', { p_phone: phone, p_name: name, p_projects: pr }); toast(`${name} added — they can now sign in to EAGLES`); closeDrawer(); }
+    catch (e) { toast(e.message, true); }
+  };
+};
+
+/* ---------- payroll summary ---------- */
+let P = null;
+async function loadPayroll(){
+  $('pay-table').innerHTML = '<tr><td style="padding:20px">Loading…</td></tr>';
+  try {
+    P = await loadMonth($('pay-month').value);
+    const { data: sal } = await sb.from('hr_salary').select('*').lte('effective_from', P.to).order('effective_from', { ascending:false });
+    P.sal = {}; (sal||[]).forEach(r => { if (!P.sal[r.user_id]) P.sal[r.user_id] = r; });
+    renderPayroll();
+  } catch (e) { $('pay-table').innerHTML = `<tr><td style="padding:20px;color:var(--bad)">Could not load: ${esc(e.message)}</td></tr>`; }
+}
+function payRow(st){
+  const c = counts(P, st); const days = P.dates.length;
+  const present = c.P + c.L + c.MP + c.OD;
+  const paid = present + c.PL + c.WO + c.H + c.NT + c.HD * 0.5;
+  const lop = c.A + c.UL + c.HD * 0.5;
+  const s = P.sal[st.id]; const gross = s ? ['basic','hra','conveyance','special_allowance','other_allowance'].reduce((t,k) => t + Number(s[k]||0), 0) : null;
+  const earned = gross != null ? gross * Math.min(paid, days) / days : null;
+  return { st, c, days, present, paid, lop, gross, earned };
+}
+function renderPayroll(){
+  const rows = staff.filter(s => s.active !== false).map(payRow);
+  $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th><th class="num">Paid leave</th><th class="num">Unpaid leave</th><th class="num">Half day</th><th class="num">Absent</th><th class="num">Week off</th><th class="num">Holiday</th><th class="num">Sun worked</th><th class="num" title="Working days before attendance went live on 24 Nov 2026 — paid in full">Not tracked</th><th class="num">Paid days</th><th class="num">LOP days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td><b>${esc(r.st.name)}</b></td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td><td class="num">${r.c.PL}</td><td class="num">${r.c.UL}</td><td class="num">${r.c.HD}</td>
+      <td class="num" style="color:${r.c.A?'var(--bad)':'inherit'}">${r.c.A}</td><td class="num">${r.c.WO}</td><td class="num">${r.c.H}</td><td class="num">${r.c.SunW}</td><td class="num">${r.c.NT}</td>
+      <td class="num"><b>${r.paid}</b></td><td class="num">${r.lop}</td><td class="num">${r.gross != null ? money(r.gross) : '<span class="muted">not set</span>'}</td><td class="num"><b>${r.earned != null ? money(r.earned) : ''}</b></td></tr>`).join('') + '</tbody>';
+}
+$('pay-month').onchange = loadPayroll;
+$('pay-csv').onclick = () => {
+  if (!P) return;
+  const out = [[`EAGLES payroll summary — ${P.label}`], [], ['Staff','Days in month','Present','Late','Paid leave','Unpaid leave','Half day','Absent','Week off','Holiday','Sunday worked','Not tracked (before go-live)','Paid days','LOP days','Monthly gross','Earned gross']];
+  staff.filter(s => s.active !== false).map(payRow).forEach(r => out.push([r.st.name, r.days, r.present, r.c.L, r.c.PL, r.c.UL, r.c.HD, r.c.A, r.c.WO, r.c.H, r.c.SunW, r.c.NT, r.paid, r.lop, r.gross ?? '', r.earned != null ? Math.round(r.earned) : '']));
+  out.push([], ['Paid days = present + paid leave + week off + holiday + not tracked (before 24 Nov 2026 go-live) + half of half days. LOP = absent + unpaid leave + half of half days. Earned gross = monthly gross x paid days / days in month. PF/ESI/PT not deducted.']);
+  download(`EAGLES_HR_Payroll_Summary_${P.from.slice(0,7)}.csv`, out);
+};
+
+/* ---------- holidays ---------- */
+async function loadHolidays(){
+  const y = new Date().getFullYear();
+  const { data, error } = await sb.from('hr_holidays').select('*').gte('day', `${y-1}-01-01`).order('day');
+  if (error) { $('hol-table').innerHTML = `<tr><td style="color:var(--bad)">${esc(error.message)}</td></tr>`; return; }
+  $('hol-table').innerHTML = `<thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th></th></tr></thead><tbody>` +
+    ((data||[]).map(h => `<tr><td>${fmtDate(h.day)}</td><td>${fmtDate(h.day,{weekday:'long'})}</td><td><b>${esc(h.name)}</b></td><td><button class="btn small danger" data-del="${h.day}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No holidays added yet.</td></tr>') + '</tbody>';
+  $('hol-table').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+    if (!confirm('Remove this holiday?')) return;
+    const { error } = await sb.from('hr_holidays').delete().eq('day', b.dataset.del); if (error) return toast(error.message, true); loadHolidays();
+  });
+}
+$('hol-add').onclick = async () => {
+  const day = $('hol-date').value, name = $('hol-name').value.trim();
+  if (!day || !name) return toast('Enter the date and the holiday name', true);
+  const { error } = await sb.from('hr_holidays').upsert({ day, name }, { onConflict: 'day' });
+  if (error) return toast(error.message, true); $('hol-name').value = ''; toast('Holiday added'); loadHolidays();
+};
+
+boot();
+</script>
+</body>
+</html>

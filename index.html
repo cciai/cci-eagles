@@ -823,7 +823,7 @@
         </div>
         <div class="cs-card" id="hr-att-card" style="margin-top:10px;display:none;">
           <div style="font-family:var(--font-display);font-size:15px;font-weight:600;margin-bottom:2px;">Staff attendance (HR)</div>
-          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:10px;">All staff, all sites. Pick a month, view, and download for Excel.</div>
+          <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:10px;">All staff, all sites. Pick a month, view, and download for Excel. To correct times, mark leave or manage staff records, <a href="hr.html" target="_blank" rel="noopener" style="color:var(--gold);font-weight:600;">open the HR app</a>.</div>
           <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
             <input type="month" id="hr-att-month" style="flex:1;min-width:0;">
             <button class="btn gold" id="btn-hr-att-load" style="margin-top:0;width:auto;padding:0 18px;">View</button>
@@ -4256,7 +4256,7 @@ async function hrLoadAttendance(){
     const isSun = (ds) => new Date(ds + 'T00:00:00').getDay() === 0;
     const working = dates.filter(ds => ds >= ATT_LIVE_DATE && ds <= today && !isSun(ds));
     const byKey = {}; (rows||[]).forEach(r => { const k = r.user_id + '|' + r.entry_date; (byKey[k] = byKey[k] || []).push(r); });
-    const people = (staff||[]).map(st => {
+    const people = (staff||[]).filter(st => st.active !== false).map(st => {
       const inT = String(st.in_time||'09:00').slice(0,5);
       let present = 0, late = 0, absent = 0, sunday = 0, hours = 0, missed = 0, flags = 0;
       const days = {};
