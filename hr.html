@@ -140,6 +140,13 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
         <button class="btn" id="att-reload"><i class="ti ti-refresh"></i> Refresh</button>
         <button class="btn navy" id="att-csv"><i class="ti ti-download"></i> Download (Excel)</button>
       </div>
+      <div class="card row" style="margin-bottom:12px;padding:10px 14px">
+        <i class="ti ti-file-type-pdf" style="font-size:22px;color:var(--bad)"></i>
+        <b>Daily attendance (PDF)</b>
+        <input type="date" id="day-pdf-date" style="width:170px">
+        <button class="btn gold" id="day-pdf"><i class="ti ti-download"></i> Download PDF</button>
+        <span class="muted" style="font-size:12px">Everyone's status, Mark In / Out, hours and flags for one day.</span>
+      </div>
       <div class="kpis" id="att-kpis"></div>
       <div class="legend" style="margin-bottom:10px">
         <span><i class="k-P"></i>P on time</span><span><i class="k-L"></i>L late</span><span><i class="k-A"></i>A absent</span>
@@ -237,7 +244,7 @@ async function boot(){
   $('who-name').textContent = u.name + (isOwner ? ' · Owner' : ' · HR');
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   const m = new Date(); const mv = `${m.getFullYear()}-${pad(m.getMonth()+1)}`;
-  $('att-month').value = mv; $('pay-month').value = mv; $('hol-date').value = today();
+  $('att-month').value = mv; $('pay-month').value = mv; $('hol-date').value = today(); $('day-pdf-date').value = today(); $('day-pdf-date').max = today();
   try { projects = await rpc('ea_hr_projects'); } catch { projects = []; }
   await loadStaff();
   showTab('att');
@@ -307,7 +314,8 @@ function counts(M, st){
     const x = classify(M, st, ds);
     if (x.sunday) { c.SunW++; } else if (x.code && c[x.code] !== undefined) c[x.code]++; else if (x.nt) c.NT++;
     if (x.flag) c.flags++;
-    (x.ents||[]).forEach(e => { if (e.mark_out_at) c.hours += Math.max(0, (new Date(e.mark_out_at) - new Date(e.mark_in_at))/3600000 - (e.break_min||0)/60); });
+    const en = x.ents || []; const outs = en.filter(e => e.mark_out_at).map(e => +new Date(e.mark_out_at));
+    if (en.length && outs.length) c.hours += Math.max(0, (Math.max(...outs) - Math.min(...en.map(e => +new Date(e.mark_in_at))))/3600000 - Math.max(...en.map(e => e.break_min || 0))/60);
   });
   return c;
 }
@@ -434,6 +442,81 @@ $('att-csv').onclick = () => {
   });
   out.push([], ['P on time · L late · A absent · PL paid leave · UL unpaid leave · HD half day · MP present marked by HR · OD on duty · WO week off · H holiday']);
   download(`EAGLES_HR_Attendance_${M.from.slice(0,7)}.csv`, out);
+};
+
+/* ---------- daily attendance PDF ---------- */
+function loadScript(src){ return new Promise((ok, bad) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => bad(new Error('Could not load the PDF tool — check your internet connection')); document.head.appendChild(t); }); }
+async function imgData(url){ const b = await (await fetch(url)).blob(); return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }
+$('day-pdf').onclick = async () => {
+  const ds = $('day-pdf-date').value || today();
+  const btn = $('day-pdf'); btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = 'Preparing…';
+  try {
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
+    const D = (M && ds >= M.from && ds <= M.to) ? M : await loadMonth(ds.slice(0,7));
+    const list = staff.filter(s => s.active !== false);
+    const label = { P:'Present', L:'Late', A:'Absent', PL:'Paid leave', UL:'Unpaid leave', HD:'Half day', MP:'Present (by HR)', OD:'On duty', WO:'Week off', H:'Holiday', '':'—' };
+    const rows = list.map(st => {
+      const x = classify(D, st, ds);
+      const e = (x.ents || [])[0];
+      const ents = x.ents || [];
+      const firstIn = ents.length ? Math.min(...ents.map(en => +new Date(en.mark_in_at))) : null;
+      const outs = ents.filter(en => en.mark_out_at).map(en => +new Date(en.mark_out_at));
+      const brk = ents.length ? Math.max(...ents.map(en => en.break_min || 0)) : 0;
+      const hrs = firstIn && outs.length ? Math.max(0, (Math.max(...outs) - firstIn)/3600000 - brk/60) : 0;
+      const fl = []; (x.ents || []).forEach(en => {
+        if (en.mark_in_flag === 'outside') fl.push(`In ${en.mark_in_distance_m} m away`); if (en.mark_in_flag === 'no_gps') fl.push('In: no GPS');
+        if (en.mark_out_flag === 'outside') fl.push(`Out ${en.mark_out_distance_m} m away`); if (en.mark_out_flag === 'no_gps') fl.push('Out: no GPS');
+        if (en.auto_closed) fl.push('Missed Mark Out'); if (en.edit_reason) fl.push('Corrected: ' + en.edit_reason); });
+      if (x.s && x.s.note) fl.push(x.s.note);
+      if (x.holiday) fl.push(x.holiday);
+      const stillIn = e && !e.mark_out_at;
+      return { st, x, code: x.code || '', status: (x.sunday ? 'Worked on Sunday' : label[x.code || '']) + (stillIn ? ' (on site)' : ''),
+        site: [...new Set((x.ents || []).map(en => en.project))].join(' + ') || '', tin: x.tIn || '', tout: x.tOut || (stillIn ? 'on site' : ''), hrs: hrs ? hrs.toFixed(1) : '', remarks: fl.join('; ') };
+    });
+    const n = (f) => rows.filter(f).length;
+    const pres = n(r => ['P','L','MP','OD'].includes(r.code) || r.x.sunday), late = n(r => r.code === 'L'), abs = n(r => r.code === 'A'),
+          leave = n(r => ['PL','UL','HD'].includes(r.code)), onsite = n(r => r.tout === 'on site'), flags = n(r => r.x.flag);
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'pt', format: 'a4' });
+    const W = doc.internal.pageSize.getWidth();
+    doc.setFillColor(22, 36, 58); doc.rect(0, 0, W, 78, 'F');
+    try { doc.addImage(await imgData('icon-192.png'), 'PNG', 36, 17, 44, 44); } catch (e) {}
+    doc.setTextColor(217, 171, 82); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('CAMEO CONSTRUCTIONS & INFRASTRUCTURE', 92, 33);
+    doc.setTextColor(255, 255, 255); doc.setFontSize(18); doc.text('Daily Staff Attendance', 92, 55);
+    doc.setFontSize(11); doc.text(fmtDate(ds, { weekday:'long', day:'2-digit', month:'long', year:'numeric' }), W - 36, 40, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(200, 208, 222);
+    doc.text('Generated ' + new Date().toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Kolkata' }) + ' IST', W - 36, 56, { align: 'right' });
+    const boxes = [['Staff', list.length], ['Present', pres], ['Late', late], ['Absent', abs], ['On leave', leave], ['Flagged', flags]];
+    const bw = (W - 72 - 5 * 8) / 6;
+    boxes.forEach(([t, v], i) => {
+      const x = 36 + i * (bw + 8);
+      doc.setDrawColor(227, 230, 236); doc.setFillColor(250, 251, 252); doc.roundedRect(x, 94, bw, 50, 5, 5, 'FD');
+      doc.setFillColor(217, 171, 82); doc.rect(x, 94, bw, 3, 'F');
+      doc.setTextColor(20, 32, 58); doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text(String(v), x + 10, 124);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(91, 102, 120); doc.text(t, x + 10, 137);
+    });
+    const tint = { P:[223,243,233], L:[255,241,214], A:[253,226,225], PL:[239,231,252], UL:[251,231,214], HD:[255,247,224], MP:[216,240,228], OD:[224,242,247], WO:[237,239,243], H:[227,236,252] };
+    doc.autoTable({
+      startY: 158, margin: { left: 36, right: 36 },
+      head: [['#', 'Staff', 'Site', 'Status', 'Mark In', 'Mark Out', 'Hours', 'Remarks / flags']],
+      body: rows.map((r, i) => [i + 1, r.st.name, r.site, r.status, r.tin, r.tout, r.hrs, r.remarks]),
+      styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 4, lineColor: [227, 230, 236], lineWidth: 0.5, textColor: [20, 32, 58], valign: 'middle' },
+      headStyles: { fillColor: [22, 36, 58], textColor: 255, fontStyle: 'bold' },
+      columnStyles: { 0: { cellWidth: 20, halign: 'center' }, 1: { cellWidth: 92, fontStyle: 'bold' }, 2: { cellWidth: 72 }, 3: { cellWidth: 70 }, 4: { cellWidth: 44, halign: 'center' }, 5: { cellWidth: 46, halign: 'center' }, 6: { cellWidth: 34, halign: 'right' } },
+      didParseCell: (h) => { if (h.section === 'body' && h.column.index === 3) { const r = rows[h.row.index]; const c = r.x.sunday ? tint.P : tint[r.code]; if (c) h.cell.styles.fillColor = c; }
+                            if (h.section === 'body' && h.column.index === 7 && rows[h.row.index].x.flag) h.cell.styles.textColor = [180, 35, 24]; },
+    });
+    let y = doc.lastAutoTable.finalY + 16;
+    doc.setFontSize(8); doc.setTextColor(91, 102, 120);
+    const notes = [`Late = Mark In after the staff member's set work time (default 9:00 am). ${onsite ? onsite + ' still marked in at the time of download.' : ''}`,
+      'Flags: marked away from the site, location (GPS) off, missed Mark Out, or times corrected by HR (with reason). Source: EAGLES app.'];
+    notes.forEach(t => { doc.text(doc.splitTextToSize(t, W - 72), 36, y); y += 12; });
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140, 147, 163); doc.text(`EAGLES HR · Page ${i} of ${pages}`, W - 36, doc.internal.pageSize.getHeight() - 20, { align: 'right' }); }
+    doc.save(`CCI_Attendance_${ds}.pdf`);
+    toast('PDF downloaded');
+  } catch (e) { toast(e.message || String(e), true); }
+  finally { btn.disabled = false; btn.innerHTML = old; }
 };
 
 /* ---------- staff list + profile ---------- */
