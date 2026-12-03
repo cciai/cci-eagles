@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=2">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=63">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -340,6 +340,58 @@
     .brandbar,.thread-header,.dlr-total-banner,.subtabs{padding-left:max(16px, calc((100% - 1100px) / 2));padding-right:max(16px, calc((100% - 1100px) / 2));}
   }
 
+
+  /* ---------- Desktop dashboard (owner + Head Office) ---------- */
+  .sidebar-nav-item.dash-only{display:none;}
+  @media (min-width:860px){ body.dash-user .sidebar-nav-item.dash-only{display:flex;} }
+  #screen-dashboard{background:var(--bg-app);overflow-y:auto;}
+  .db-wrap{max-width:1180px;margin:0 auto;padding:22px 26px 40px;width:100%;}
+  .db-hero{display:grid;grid-template-columns:1fr 1.25fr;gap:18px;background:linear-gradient(135deg,var(--navy) 0%,#1E3354 100%);color:#fff;border-radius:16px;padding:26px 28px;position:relative;overflow:hidden;}
+  .db-hero:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border:22px solid rgba(217,171,82,.12);border-radius:50%;}
+  .db-hello .d{font-size:12.5px;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.6);font-weight:600;}
+  .db-hello h1{font-family:var(--font-display);font-size:38px;line-height:1.05;margin:8px 0 6px;font-weight:700;}
+  .db-hello h1 span{color:var(--accent);}
+  .db-hello .s{font-size:14px;color:rgba(255,255,255,.75);}
+  .db-verse{background:rgba(255,255,255,.06);border:1px solid rgba(217,171,82,.35);border-radius:12px;padding:18px 20px 16px;position:relative;z-index:1;}
+  .db-verse .lbl{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--accent);font-weight:700;}
+  .db-verse .txt{font-family:Georgia,'Times New Roman',serif;font-size:17px;line-height:1.55;margin:10px 0 8px;font-style:italic;color:#fff;}
+  .db-verse .ref{font-size:13px;font-weight:700;color:var(--accent);}
+  .db-verse .ref small{font-weight:500;color:rgba(255,255,255,.55);margin-left:6px;}
+  .db-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0;}
+  .db-kpi{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;cursor:pointer;transition:transform .12s,box-shadow .12s;}
+  .db-kpi:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.08);}
+  .db-kpi .k{font-size:12px;color:var(--text-muted);font-weight:600;display:flex;align-items:center;gap:6px;}
+  .db-kpi .v{font-family:var(--font-display);font-size:36px;font-weight:700;margin-top:4px;color:var(--text-primary);}
+  .db-kpi.warn .v{color:var(--danger);} .db-kpi.gold .v{color:var(--accent-dark);} .db-kpi.ok .v{color:var(--success);}
+  .db-grid{display:grid;grid-template-columns:1.45fr 1fr;gap:16px;align-items:start;}
+  .db-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:16px;}
+  .db-card h3{font-size:15px;font-weight:700;margin:0 0 12px;display:flex;align-items:center;gap:8px;}
+  .db-card h3 .more{margin-left:auto;font-size:12px;font-weight:600;color:var(--accent-dark);cursor:pointer;}
+  .db-tbl{width:100%;border-collapse:collapse;font-size:13.5px;}
+  .db-tbl th{text-align:left;font-size:11.5px;color:var(--text-muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--border);}
+  .db-tbl td{padding:10px 8px;border-bottom:1px solid var(--border);}
+  .db-tbl tr.click{cursor:pointer;} .db-tbl tr.click:hover td{background:var(--bg-card-2);}
+  .db-tbl .num{text-align:right;font-variant-numeric:tabular-nums;}
+  .db-bar{height:6px;background:var(--bg-raised);border-radius:3px;overflow:hidden;width:90px;display:inline-block;vertical-align:middle;margin-right:8px;}
+  .db-bar i{display:block;height:100%;background:var(--accent);}
+  .db-item{display:flex;gap:10px;align-items:flex-start;padding:10px 4px;border-bottom:1px solid var(--border);cursor:pointer;}
+  .db-item:last-child{border-bottom:none;} .db-item:hover{background:var(--bg-card-2);}
+  .db-item .t{font-size:13.5px;font-weight:600;color:var(--text-primary);}
+  .db-item .m{font-size:12px;color:var(--text-muted);margin-top:2px;}
+  .db-pill{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;white-space:nowrap;margin-left:auto;flex-shrink:0;}
+  .db-pill.red{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger);}
+  .db-pill.gold{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent-dark);}
+  .db-pill.grey{background:var(--bg-raised);color:var(--text-muted);}
+  .db-att{display:flex;align-items:center;gap:18px;margin-bottom:10px;}
+  .db-ring{width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .db-ring div{width:68px;height:68px;border-radius:50%;background:var(--bg-card);display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--font-display);font-size:22px;font-weight:700;}
+  .db-ring div small{font-family:inherit;font-size:10px;color:var(--text-muted);font-weight:600;}
+  .db-chips{display:flex;flex-wrap:wrap;gap:6px;}
+  .db-chip{font-size:12px;padding:4px 9px;border-radius:12px;background:var(--bg-card-2);border:1px solid var(--border);}
+  .db-chip.late{border-color:color-mix(in srgb,var(--accent) 60%,transparent);}
+  .db-empty{font-size:13px;color:var(--text-muted);padding:6px 0;}
+  @media (max-width:1100px){ .db-hero,.db-grid{grid-template-columns:1fr;} .db-kpis{grid-template-columns:repeat(2,1fr);} }
+
   /* ---------- Quick add ---------- */
   .quick-add-card{background:var(--bg-card);border:1px solid var(--border);border-radius:4px;margin:10px 12px 4px;padding:12px 14px 10px;flex-shrink:0;}
   .quick-add-card textarea{width:100%;background:transparent;border:none;color:var(--text-primary);font-size:14.5px;resize:none;outline:none;font-family:inherit;max-height:60px;}
@@ -495,6 +547,7 @@
   <!-- DESKTOP SIDEBAR -->
   <div id="sidebar">
     <div class="sidebar-brand"><div class="logo" style="width:30px;height:30px;border-radius:7px;overflow:hidden;"><img src="icon-192.png" style="width:100%;height:100%;object-fit:cover;"></div><div><div style="font-size:15px;font-weight:700;letter-spacing:2px;font-family:'Barlow Condensed',sans-serif;">EAGLES</div><div class="sub" id="sidebar-user-name" style="font-size:10.5px;color:rgba(255,255,255,0.55);">—</div></div></div>
+    <div class="sidebar-nav-item dash-only" data-nav="dashboard"><span class="ic"><i class="ti ti-layout-dashboard"></i></span>Dashboard</div>
     <div class="sidebar-nav-item active" data-nav="tasks"><span class="ic"><i class="ti ti-checklist"></i></span>Tasks</div>
     <div class="sidebar-nav-item" data-nav="projects"><span class="ic"><i class="ti ti-folder"></i></span>Projects</div>
     <div class="sidebar-nav-item" data-nav="chatlist"><span class="ic"><i class="ti ti-message-circle"></i></span>Chat</div>
@@ -511,6 +564,31 @@
   <div id="main-col">
 
   <!-- TASKS HOME -->
+  <div class="screen" id="screen-dashboard">
+    <div class="db-wrap">
+      <div class="db-hero">
+        <div class="db-hello"><div class="d" id="db-date">—</div><h1 id="db-greet">Welcome</h1><div class="s" id="db-sub">Loading your day…</div></div>
+        <div class="db-verse"><div class="lbl"><i class="ti ti-sparkles"></i> Word for today</div><div class="txt" id="db-verse-txt">—</div><div class="ref" id="db-verse-ref">—</div></div>
+      </div>
+      <div class="db-kpis">
+        <div class="db-kpi" data-go="today"><div class="k"><i class="ti ti-calendar-event"></i> Due today<span class="db-scope"></span></div><div class="v" id="db-k-today">–</div></div>
+        <div class="db-kpi warn" data-go="overdue"><div class="k"><i class="ti ti-alert-triangle"></i> Overdue<span class="db-scope"></span></div><div class="v" id="db-k-overdue">–</div></div>
+        <div class="db-kpi gold" data-go="all"><div class="k"><i class="ti ti-checklist"></i> <span id="db-k-open-lbl">My open tasks</span><span class="db-scope"></span></div><div class="v" id="db-k-open">–</div></div>
+        <div class="db-kpi ok" data-go="ho"><div class="k"><i class="ti ti-building"></i> Site requests to HO</div><div class="v" id="db-k-ho">–</div></div>
+      </div>
+      <div class="db-grid">
+        <div>
+          <div class="db-card"><h3><i class="ti ti-building-skyscraper"></i> Projects at a glance <span class="more" data-go="projects">All projects →</span></h3><div id="db-projects" class="db-empty">Loading…</div></div>
+          <div class="db-card"><h3><i class="ti ti-target-arrow"></i> <span id="db-mine-h">My priorities</span> <span class="more" data-go="all">All tasks →</span></h3><div id="db-mine" class="db-empty">Loading…</div></div>
+        </div>
+        <div>
+          <div class="db-card" id="db-att-card" style="display:none;"><h3><i class="ti ti-fingerprint"></i> Attendance today <a class="more" href="hr.html" style="text-decoration:none;">HR app →</a></h3><div id="db-att"></div></div>
+          <div class="db-card"><h3><i class="ti ti-inbox"></i> Requests to Head Office</h3><div id="db-ho" class="db-empty">Loading…</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="screen" id="screen-tasks">
     <div class="brandbar">
       <div class="logo"><img src="icon-192.png" alt="EAGLES"></div>
@@ -1425,7 +1503,8 @@ async function loadMe(phoneEntered){
     document.body.classList.add('authed');
     await loadConversations();
     checkMonthlyReminders();
-    goNav('tasks');
+    if (isDashUser()) document.body.classList.add('dash-user');
+    goNav(isDashUser() && window.matchMedia('(min-width:860px)').matches ? 'dashboard' : 'tasks');
     initPush();
     handleDeepLink();
   } catch (e) {
@@ -1441,12 +1520,166 @@ $('btn-open-console-from-me').onclick = () => { show('screen-console'); initCons
 function goNav(target){
   document.querySelectorAll('.navbtn, .sidebar-nav-item').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll(`[data-nav="${target}"]`).forEach(x=>x.classList.add('active'));
+  if (target==='dashboard') { show('screen-dashboard'); renderDashboard(); }
   if (target==='tasks') { show('screen-tasks'); renderTasksHome(); }
   if (target==='projects') { show('screen-projects'); renderProjectsList(); }
   if (target==='chatlist') { show('screen-chatlist'); renderChatList(); }
   if (target==='me') { show('screen-settings'); renderSettings(); }
 }
 document.querySelectorAll('[data-nav]').forEach(el=>{ el.onclick = () => goNav(el.getAttribute('data-nav')); });
+
+
+/* ================= DESKTOP DASHBOARD (owner + Head Office team) ================= */
+// King James Version (public domain). One verse per day, rotating.
+const DAILY_VERSES = [
+  ['Commit thy works unto the LORD, and thy thoughts shall be established.', 'Proverbs 16:3'],
+  ['And whatsoever ye do, do it heartily, as to the Lord, and not unto men;', 'Colossians 3:23'],
+  ['But they that wait upon the LORD shall renew their strength; they shall mount up with wings as eagles; they shall run, and not be weary; and they shall walk, and not faint.', 'Isaiah 40:31'],
+  ['The thoughts of the diligent tend only to plenteousness; but of every one that is hasty only to want.', 'Proverbs 21:5'],
+  ['For which of you, intending to build a tower, sitteth not down first, and counteth the cost, whether he have sufficient to finish it?', 'Luke 14:28'],
+  ['He that is faithful in that which is least is faithful also in much: and he that is unjust in the least is unjust also in much.', 'Luke 16:10'],
+  ['Seest thou a man diligent in his business? he shall stand before kings; he shall not stand before mean men.', 'Proverbs 22:29'],
+  ['Through wisdom is an house builded; and by understanding it is established: And by knowledge shall the chambers be filled with all precious and pleasant riches.', 'Proverbs 24:3-4'],
+  ['The integrity of the upright shall guide them: but the perverseness of transgressors shall destroy them.', 'Proverbs 11:3'],
+  ['And let us not be weary in well doing: for in due season we shall reap, if we faint not.', 'Galatians 6:9'],
+  ['Except the LORD build the house, they labour in vain that build it:', 'Psalm 127:1'],
+  ['Be thou diligent to know the state of thy flocks, and look well to thy herds.', 'Proverbs 27:23'],
+  ['Without counsel purposes are disappointed: but in the multitude of counsellors they are established.', 'Proverbs 15:22'],
+  ['In all labour there is profit: but the talk of the lips tendeth only to penury.', 'Proverbs 14:23'],
+  ['Let us rise up and build. So they strengthened their hands for this good work.', 'Nehemiah 2:18'],
+  ['And let the beauty of the LORD our God be upon us: and establish thou the work of our hands upon us; yea, the work of our hands establish thou it.', 'Psalm 90:17'],
+  ['If any of you lack wisdom, let him ask of God, that giveth to all men liberally, and upbraideth not; and it shall be given him.', 'James 1:5'],
+  ['Therefore, my beloved brethren, be ye stedfast, unmoveable, always abounding in the work of the Lord, forasmuch as ye know that your labour is not in vain in the Lord.', '1 Corinthians 15:58'],
+  ['He becometh poor that dealeth with a slack hand: but the hand of the diligent maketh rich.', 'Proverbs 10:4'],
+  ['Whatsoever thy hand findeth to do, do it with thy might;', 'Ecclesiastes 9:10'],
+  ['He hath shewed thee, O man, what is good; and what doth the LORD require of thee, but to do justly, and to love mercy, and to walk humbly with thy God?', 'Micah 6:8'],
+  ["A man's heart deviseth his way: but the LORD directeth his steps.", 'Proverbs 16:9'],
+  ['Wealth gotten by vanity shall be diminished: but he that gathereth by labour shall increase.', 'Proverbs 13:11'],
+  ['Iron sharpeneth iron; so a man sharpeneth the countenance of his friend.', 'Proverbs 27:17'],
+  ['Have not I commanded thee? Be strong and of a good courage; be not afraid, neither be thou dismayed: for the LORD thy God is with thee whithersoever thou goest.', 'Joshua 1:9'],
+  ['I can do all things through Christ which strengtheneth me.', 'Philippians 4:13'],
+  ['Trust in the LORD with all thine heart; and lean not unto thine own understanding. In all thy ways acknowledge him, and he shall direct thy paths.', 'Proverbs 3:5-6'],
+  ['Therefore whosoever heareth these sayings of mine, and doeth them, I will liken him unto a wise man, which built his house upon a rock:', 'Matthew 7:24'],
+  ['According to the grace of God which is given unto me, as a wise masterbuilder, I have laid the foundation, and another buildeth thereon. But let every man take heed how he buildeth thereupon.', '1 Corinthians 3:10'],
+  ['The hand of the diligent shall bear rule: but the slothful shall be under tribute.', 'Proverbs 12:24'],
+  ['Two are better than one; because they have a good reward for their labour.', 'Ecclesiastes 4:9'],
+  ['Study to shew thyself approved unto God, a workman that needeth not to be ashamed, rightly dividing the word of truth.', '2 Timothy 2:15'],
+  ['Lying lips are abomination to the LORD: but they that deal truly are his delight.', 'Proverbs 12:22'],
+  ['Commit thy way unto the LORD; trust also in him; and he shall bring it to pass.', 'Psalm 37:5'],
+  ['Keep thy heart with all diligence; for out of it are the issues of life.', 'Proverbs 4:23'],
+  ['Not slothful in business; fervent in spirit; serving the Lord;', 'Romans 12:11'],
+  ['A faithful man shall abound with blessings: but he that maketh haste to be rich shall not be innocent.', 'Proverbs 28:20'],
+  ['This is the day which the LORD hath made; we will rejoice and be glad in it.', 'Psalm 118:24'],
+  ["It is of the LORD's mercies that we are not consumed, because his compassions fail not. They are new every morning: great is thy faithfulness.", 'Lamentations 3:22-23'],
+  ['Write the vision, and make it plain upon tables, that he may run that readeth it.', 'Habakkuk 2:2'],
+  ['For who hath despised the day of small things?', 'Zechariah 4:10'],
+  ['He also that is slothful in his work is brother to him that is a great waster.', 'Proverbs 18:9'],
+  ['Go to the ant, thou sluggard; consider her ways, and be wise:', 'Proverbs 6:6'],
+  ['Be strong and of good courage, and do it: fear not, nor be dismayed: for the LORD God, even my God, will be with thee; he will not fail thee, nor forsake thee.', '1 Chronicles 28:20'],
+];
+function verseOfDay(){
+  const d = new Date(); const start = new Date(d.getFullYear(), 0, 0);
+  const day = Math.floor((d - start) / 86400000) + d.getFullYear() * 7;
+  return DAILY_VERSES[day % DAILY_VERSES.length];
+}
+function isDashUser(){
+  if (!me) return false;
+  if (me.role === 'owner') return true;
+  return conversations.some(c => /head\s*office/i.test(c.name || ''));
+}
+let dashTimer = null;
+async function renderDashboard(){
+  const now = new Date();
+  const h = now.getHours();
+  const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  $('db-date').textContent = now.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  $('db-greet').innerHTML = `${part}, <span>${esc(String(me.name||'').split(' ')[0])}</span>`;
+  const [vt, vr] = verseOfDay();
+  $('db-verse-txt').textContent = '“' + vt + '”';
+  $('db-verse-ref').innerHTML = `${esc(vr)} <small>KJV</small>`;
+  clearInterval(dashTimer);
+  dashTimer = setInterval(() => { if ($('screen-dashboard').classList.contains('active') && !document.hidden) renderDashboard(); }, 5 * 60 * 1000);
+
+  const today = todayISO();
+  const hoConv = conversations.find(c => /head\s*office/i.test(c.name || ''));
+  const siteConvs = conversations.filter(c => !hoConv || c.id !== hoConv.id);
+  const canHR = me.role === 'owner' || me.can_view_attendance;
+
+  const [tasks, usersRes, progs, dlrs, att] = await Promise.all([
+    fetchAllMyTasks(),
+    sb.from('ea_users').select('id, name'),
+    Promise.all(siteConvs.map(c => computeProjectProgress(c.id).catch(() => ({ currentPct: null, weekAgoPct: null })))),
+    Promise.all(siteConvs.map(c => computeProjectDLR(c.id).catch(() => ({ todayTotal: 0, hasToday: false })))),
+    canHR ? Promise.all([sb.rpc('ea_hr_attendance', { p_from: today, p_to: today }), sb.rpc('ea_hr_staff'), sb.from('hr_holidays').select('name').eq('day', today)]) : Promise.resolve(null),
+  ]);
+  const uname = {}; (usersRes.data || []).forEach(u => uname[u.id] = u.name);
+  const open = tasks.filter(t => !taskClosed(t));
+  const isOwner = me.role === 'owner';
+  // Owner oversees every site: figures cover all open site tasks. Others: tasks assigned to them.
+  const mineOpen = isOwner ? open : open.filter(t => (t.ea_task_assignees || []).some(a => a.user_id === me.id && a.status !== 'completed'));
+  document.querySelectorAll('#screen-dashboard .db-scope').forEach(el => el.textContent = isOwner ? ' · all sites' : '');
+  $('db-k-open-lbl').textContent = isOwner ? 'Open tasks' : 'My open tasks';
+  $('db-mine-h').textContent = isOwner ? 'Needs attention' : 'My priorities';
+  const dueToday = mineOpen.filter(t => t.due_date === today);
+  const overdue = mineOpen.filter(t => t.due_date && t.due_date < today);
+  const hoReq = hoConv ? open.filter(t => t.conversation_id === hoConv.id).sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))) : [];
+  $('db-k-today').textContent = dueToday.length;
+  $('db-k-overdue').textContent = overdue.length;
+  $('db-k-open').textContent = mineOpen.length;
+  $('db-k-ho').textContent = hoReq.length;
+  $('db-sub').textContent = overdue.length ? `${overdue.length} overdue and ${dueToday.length} due today ${isOwner ? 'across sites' : 'need your attention'}.` : dueToday.length ? `${dueToday.length} task${dueToday.length > 1 ? 's' : ''} due today. You're on track.` : `Nothing overdue. A good day to plan ahead.`;
+
+  // Projects at a glance
+  if (!siteConvs.length) $('db-projects').innerHTML = '<div class="db-empty">No site projects.</div>';
+  else $('db-projects').innerHTML = `<table class="db-tbl"><thead><tr><th>Project</th><th>Progress</th><th class="num">Open</th><th class="num">Overdue</th><th class="num">Manpower today</th></tr></thead><tbody>${siteConvs.map((c, i) => {
+    const ct = open.filter(t => t.conversation_id === c.id); const od = ct.filter(t => t.due_date && t.due_date < today).length;
+    const p = progs[i] || {}; const pct = p.currentPct; const dl = p.currentPct != null && p.weekAgoPct != null ? p.currentPct - p.weekAgoPct : null;
+    const d = dlrs[i] || {};
+    return `<tr class="click" data-conv="${c.id}"><td><strong>${esc(c.name)}</strong><div style="font-size:11.5px;color:var(--text-muted);">${esc(c.site || '')}</div></td>
+      <td>${pct != null ? `<span class="db-bar"><i style="width:${Math.min(100, Math.max(0, pct))}%"></i></span>${pct.toFixed(1)}%${dl ? ` <span style="font-size:11px;color:${dl >= 0 ? 'var(--success)' : 'var(--danger)'};">${dl >= 0 ? '+' : ''}${dl.toFixed(1)}</span>` : ''}` : '<span style="color:var(--text-muted)">—</span>'}</td>
+      <td class="num">${ct.length}</td><td class="num" style="${od ? 'color:var(--danger);font-weight:700;' : ''}">${od}</td>
+      <td class="num">${d.hasToday ? d.todayTotal : '<span class="db-pill grey">No DLR yet</span>'}</td></tr>`;
+  }).join('')}</tbody></table>`;
+  $('db-projects').querySelectorAll('[data-conv]').forEach(r => r.onclick = () => openProject(r.dataset.conv));
+
+  // My priorities: overdue first, then today, then soonest
+  const pri = mineOpen.slice().sort((a, b) => (a.due_date || '9999').localeCompare(b.due_date || '9999')).slice(0, 8);
+  const dueLabel = (t) => !t.due_date ? '<span class="db-pill grey">No date</span>' : t.due_date < today ? `<span class="db-pill red">Overdue · ${fmtShort(t.due_date)}</span>` : t.due_date === today ? '<span class="db-pill gold">Today</span>' : `<span class="db-pill grey">${fmtShort(t.due_date)}</span>`;
+  $('db-mine').innerHTML = pri.length ? pri.map(t => `<div class="db-item" data-tid="${t.id}"><i class="ti ti-circle-dashed" style="color:var(--accent-dark);margin-top:2px;"></i><div style="min-width:0;"><div class="t">${esc(t.title)}</div><div class="m">${esc(t.ea_conversations?.name || '')}${isOwner ? ' · ' + esc((t.ea_task_assignees || []).filter(a => a.status !== 'completed').map(a => String(a.ea_users?.name || '').split(' ')[0]).slice(0, 3).join(', ')) : ''}</div></div>${dueLabel(t)}</div>`).join('') : (isOwner ? '<div class="db-empty">No open tasks on any site.</div>' : '<div class="db-empty">No open tasks assigned to you. 🎉</div>');
+  $('db-mine').querySelectorAll('[data-tid]').forEach(r => r.onclick = () => openTaskDetail(tasks.find(t => t.id === r.dataset.tid)));
+
+  // Requests to Head Office
+  $('db-ho').innerHTML = !hoConv ? '<div class="db-empty">No Head Office project.</div>' : hoReq.length ? hoReq.slice(0, 8).map(t => {
+    const days = Math.floor((Date.now() - new Date(t.created_at)) / 86400000);
+    return `<div class="db-item" data-tid="${t.id}"><i class="ti ti-message-forward" style="color:var(--accent-dark);margin-top:2px;"></i><div style="min-width:0;"><div class="t">${esc(t.title)}</div><div class="m">${esc(uname[t.created_by] || '')} · ${days === 0 ? 'today' : days === 1 ? 'yesterday' : days + ' days ago'}</div></div>${dueLabel(t)}</div>`;
+  }).join('') + (hoReq.length > 8 ? `<div class="db-empty">+${hoReq.length - 8} more in Head Office tasks</div>` : '') : '<div class="db-empty">No open requests. Sites can raise one by typing @Head Office in chat.</div>';
+  $('db-ho').querySelectorAll('[data-tid]').forEach(r => r.onclick = () => openTaskDetail(tasks.find(t => t.id === r.dataset.tid)));
+
+  // Attendance today (owner / HR)
+  $('db-att-card').style.display = canHR ? 'block' : 'none';
+  if (canHR && att) {
+    const [{ data: rows }, { data: staff }, { data: hol }] = att;
+    const people = (staff || []).filter(s => s.active !== false);
+    const byU = {}; (rows || []).forEach(r => { if (!byU[r.user_id]) byU[r.user_id] = r; });
+    const present = people.filter(s => byU[s.id]);
+    const late = present.filter(s => { const r = byU[s.id]; return istTime(r.mark_in_at) > String(r.sched_in || s.in_time || '09:00').slice(0, 5); });
+    const missing = people.filter(s => !byU[s.id]);
+    const off = new Date().getDay() === 0 ? 'Sunday — week off' : (hol && hol.length ? 'Holiday — ' + hol[0].name : '');
+    const pct = people.length ? Math.round(present.length * 100 / people.length) : 0;
+    $('db-att').innerHTML = `<div class="db-att"><div class="db-ring" style="background:conic-gradient(var(--success) ${pct * 3.6}deg, var(--bg-raised) 0)"><div>${present.length}<small>of ${people.length}</small></div></div>
+      <div style="font-size:13px;line-height:1.7;">${off ? `<div class="db-pill gold" style="display:inline-block;margin-bottom:4px;">${esc(off)}</div><br>` : ''}<strong>${present.length}</strong> marked in · <strong style="color:var(--accent-dark);">${late.length}</strong> late · <strong style="color:${missing.length && !off ? 'var(--danger)' : 'inherit'};">${missing.length}</strong> not marked</div></div>
+      ${missing.length ? `<div style="font-size:12px;color:var(--text-muted);margin:6px 0;">Not marked in yet</div><div class="db-chips">${missing.map(s => `<span class="db-chip">${esc(s.name)}</span>`).join('')}</div>` : ''}
+      ${late.length ? `<div style="font-size:12px;color:var(--text-muted);margin:10px 0 6px;">Late today</div><div class="db-chips">${late.map(s => `<span class="db-chip late">${esc(s.name)} · ${istTime(byU[s.id].mark_in_at)}</span>`).join('')}</div>` : ''}`;
+  }
+}
+function fmtShort(ds){ return new Date(ds + 'T00:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'short' }); }
+document.querySelectorAll('#screen-dashboard [data-go]').forEach(el => el.onclick = () => {
+  const g = el.dataset.go;
+  if (g === 'projects') return goNav('projects');
+  if (g === 'ho') { const ho = conversations.find(c => /head\s*office/i.test(c.name || '')); if (ho) return openProject(ho.id); return; }
+  goNav('tasks');
+  const tab = document.querySelector(`#smart-view-tabs [data-smart="${g}"]`); if (tab) tab.click();
+});
 
 /* ---------------- CONVERSATIONS ---------------- */
 async function loadConversations(){
