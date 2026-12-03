@@ -594,7 +594,7 @@
     <div class="db-wrap">
       <div class="db-hero">
         <div class="db-hello"><div class="d" id="db-date">—</div><h1 id="db-greet">Welcome</h1><div class="s" id="db-sub">Loading your day…</div></div>
-        <div class="db-verse"><div class="lbl"><i class="ti ti-sparkles"></i> Word for today</div><div class="txt" id="db-verse-txt">—</div><div class="ref" id="db-verse-ref">—</div></div>
+        <div class="db-verse"><div class="lbl"><i class="ti ti-sparkles"></i> <span id="db-verse-lbl">Word for today</span></div><div class="txt" id="db-verse-txt">—</div><div class="ref" id="db-verse-ref">—</div></div>
       </div>
       <div class="db-kpis">
         <div class="db-kpi" data-go="today"><div class="k"><i class="ti ti-calendar-event"></i> Due today<span class="db-scope"></span></div><div class="v" id="db-k-today">–</div></div>
@@ -1604,6 +1604,52 @@ const DAILY_VERSES = [
   ['Go to the ant, thou sluggard; consider her ways, and be wise:', 'Proverbs 6:6'],
   ['Be strong and of good courage, and do it: fear not, nor be dismayed: for the LORD God, even my God, will be with thee; he will not fail thee, nor forsake thee.', '1 Chronicles 28:20'],
 ];
+// Original lines for the team (not scripture)
+const DAILY_THOUGHTS = [
+  'Quality is never an accident. It is planned, checked and signed off.',
+  'A site that is clean by evening starts fast in the morning.',
+  'Measure twice, pour once.',
+  'Every safe day is built one careful decision at a time.',
+  'Report problems early. A small issue told today is cheaper than a big one found tomorrow.',
+  'Plan the day before the day begins.',
+  'Good work done on time is the best reference we can give a client.',
+  'When the drawing is unclear, ask. Guessing costs more than asking.',
+  'Teams that update each other finish together.',
+  'Finish what you start today; tomorrow brings its own work.',
+  'Accuracy in the small entries makes the big reports right.',
+  'Respect every worker on site. Strong teams build strong buildings.',
+  'The DLR you submit today is the record that protects us tomorrow.',
+  'Check the formwork, then check it again before the concrete arrives.',
+  'Progress is made of steady days, not rare heroic ones.',
+  'Own your task until it is closed, not just until it is started.',
+  'Keep promises small and keep them always.',
+  'A photo of the work is worth a page of explanation.',
+  'Safety gear on means everyone goes home.',
+  'Solve the problem first; find the reason after.',
+  'Leave every floor better than you found it.',
+  'Materials ordered on time keep the crew working on time.',
+  'Clear communication is half the construction.',
+  'Do the hard task first while your energy is high.',
+  'Our name is on every wall we build. Make it worth signing.',
+  'Discipline is doing the right thing even when no one is checking.',
+  'A minute spent on cleanup saves an hour of searching.',
+  'Listen to the site. It tells you what it needs before it fails.',
+  'Help the next trade succeed; handovers decide the schedule.',
+  'Today’s effort is tomorrow’s handover.',
+  'Ask what is blocking the crew, then remove it.',
+  'Consistency beats speed that cannot be repeated.',
+  'Be the person others can rely on without reminding.',
+  'Hindrances recorded today become extensions we can claim tomorrow.',
+  'Celebrate every milestone. Then plan the next one.',
+  'Integrity is building it right where no one will ever see.',
+  'Small improvements every day add up to a great company.',
+  'Start strong, finish clean, report honestly.',
+];
+function thoughtOfDay(){
+  const d = new Date(); const start = new Date(d.getFullYear(), 0, 0);
+  const day = Math.floor((d - start) / 86400000) + d.getFullYear() * 5;
+  return DAILY_THOUGHTS[day % DAILY_THOUGHTS.length];
+}
 function verseOfDay(){
   const d = new Date(); const start = new Date(d.getFullYear(), 0, 0);
   const day = Math.floor((d - start) / 86400000) + d.getFullYear() * 7;
@@ -1621,9 +1667,16 @@ async function renderDashboard(){
   const part = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
   $('db-date').textContent = now.toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
   $('db-greet').innerHTML = `${part}, <span>${esc(String(me.name||'').split(' ')[0])}</span>`;
-  const [vt, vr] = verseOfDay();
-  $('db-verse-txt').textContent = '“' + vt + '”';
-  $('db-verse-ref').innerHTML = `${esc(vr)} <small>KJV</small>`;
+  if (me.role === 'owner') {
+    const [vt, vr] = verseOfDay();
+    $('db-verse-lbl').textContent = 'Word for today';
+    $('db-verse-txt').textContent = '“' + vt + '”';
+    $('db-verse-ref').innerHTML = `${esc(vr)} <small>KJV</small> <a href="https://www.biblegateway.com/passage/?search=${encodeURIComponent(vr)}&version=NIV" target="_blank" rel="noopener" style="margin-left:10px;color:#fff;font-size:12px;font-weight:600;text-decoration:none;border:1px solid rgba(217,171,82,.6);border-radius:12px;padding:2px 10px;">Read in NIV ↗</a>`;
+  } else {
+    $('db-verse-lbl').textContent = 'Thought for today';
+    $('db-verse-txt').textContent = thoughtOfDay();
+    $('db-verse-ref').innerHTML = '<small style="margin-left:0">Team CCI</small>';
+  }
   clearInterval(dashTimer);
   dashTimer = setInterval(() => { if ($('screen-dashboard').classList.contains('active') && !document.hidden) renderDashboard(); }, 5 * 60 * 1000);
 
