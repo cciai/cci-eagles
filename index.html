@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -235,7 +235,15 @@
   .msg.system{align-self:center;max-width:90%;}
   .msg.system .bubble{background:var(--bg-raised);border:none;color:var(--text-secondary);font-size:12px;text-align:center;padding:6px 12px;font-weight:600;}
 
-  .composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px;background:var(--bg-card);border-top:1px solid var(--border);flex-shrink:0;padding-bottom:calc(8px + env(safe-area-inset-bottom));}
+  .mention-pop{position:absolute;left:10px;right:10px;bottom:100%;margin-bottom:6px;background:var(--bg-card);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);max-height:240px;overflow-y:auto;z-index:30;}
+  .mention-pop .mi{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--border);}
+  .mention-pop .mi:last-child{border-bottom:none;}
+  .mention-pop .mi:hover,.mention-pop .mi.on{background:var(--bg-app);}
+  .mention-pop .mi .sub{font-size:11.5px;color:var(--text-muted);}
+  .mention-pop .mi.ho{color:var(--accent-dark);font-weight:600;}
+  .bubble .at{font-weight:600;color:var(--accent-dark);}
+  .msg.mine .bubble .at{color:inherit;text-decoration:underline;}
+  .composer{position:relative;display:flex;align-items:flex-end;gap:8px;padding:8px 10px;background:var(--bg-card);border-top:1px solid var(--border);flex-shrink:0;padding-bottom:calc(8px + env(safe-area-inset-bottom));}
   .composer-pill{flex:1;display:flex;align-items:flex-end;background:var(--bg-app);border:1px solid var(--border);border-radius:8px;padding:4px 6px 4px 14px;}
   .composer-pill textarea{flex:1;background:transparent;border:none;padding:9px 4px;color:var(--text-primary);font-size:14.5px;resize:none;max-height:90px;outline:none;font-family:inherit;}
   .composer-pill .icon-btn{width:34px;height:34px;background:transparent;border:none;font-size:17px;}
@@ -626,9 +634,10 @@
         <div class="pp-remove" id="btn-remove-photo">Remove</div>
       </div>
       <div class="composer">
+        <div class="mention-pop" id="mention-pop" style="display:none;"></div>
         <div class="composer-pill">
           <div class="icon-btn" id="btn-attach-photo"><i class="ti ti-camera"></i></div>
-          <textarea id="input-message" rows="1" placeholder="Message the site team…"></textarea>
+          <textarea id="input-message" rows="1" placeholder="Message… type @ to tag someone or Head Office"></textarea>
         </div>
         <input type="file" id="chat-photo-input" accept="image/*" capture="environment" style="display:none;">
         <div class="icon-btn send" id="btn-send-message"><i class="ti ti-send"></i></div>
@@ -2272,13 +2281,67 @@ function renderMessage(m){
     wrap.innerHTML = `<div class="bubble">${esc(m.content)}</div>`;
   } else if (m.msg_type === 'image') {
     wrap.className = 'msg' + (m.sender_id===me.id ? ' mine':'');
-    wrap.innerHTML = `${m.sender_id!==me.id?`<div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>`:''}<div class="bubble"><img src="${m.image_url}" alt="Site photo">${m.content?`<div>${esc(m.content)}</div>`:''}<div class="time">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}${m.sender_id===me.id?' <i class="ti ti-check"></i>':''}</div></div>`;
+    wrap.innerHTML = `${m.sender_id!==me.id?`<div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>`:''}<div class="bubble"><img src="${m.image_url}" alt="Site photo">${m.content?`<div>${atHighlight(m.content)}</div>`:''}<div class="time">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}${m.sender_id===me.id?' <i class="ti ti-check"></i>':''}</div></div>`;
     wrap.querySelector('img').onclick = () => openImageViewer(m.image_url);
   } else {
     wrap.className = 'msg' + (m.sender_id===me.id ? ' mine':'');
-    wrap.innerHTML = `${m.sender_id!==me.id?`<div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>`:''}<div class="bubble">${esc(m.content||'')}<div class="time">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}${m.sender_id===me.id?' <i class="ti ti-check"></i>':''}</div></div>`;
+    wrap.innerHTML = `${m.sender_id!==me.id?`<div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>`:''}<div class="bubble">${atHighlight(m.content||'')}<div class="time">${new Date(m.created_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}${m.sender_id===me.id?' <i class="ti ti-check"></i>':''}</div></div>`;
   }
   $('messages-list').appendChild(wrap);
+}
+
+function atHighlight(t){ return esc(t).replace(/(^|\s)(@(?:Head\s*Office|[A-Za-z][\w.]*))/gi, '$1<span class="at">$2</span>'); }
+
+/* ---------- @ tagging (people + Head Office) ---------- */
+const HO_RE = /@\s*head\s*office\b/i;
+const mentionCache = {};
+async function chatMembers(convId){
+  if (mentionCache[convId]) return mentionCache[convId];
+  const { data } = await sb.from('ea_conversation_members').select('user_id, ea_users!user_id(name, role, active)').eq('conversation_id', convId);
+  return (mentionCache[convId] = (data || []).filter(m => m.ea_users && m.ea_users.active !== false && m.user_id !== me.id)
+    .map(m => ({ id: m.user_id, name: m.ea_users.name, first: String(m.ea_users.name).split(' ')[0], role: m.ea_users.role })));
+}
+function isHeadOfficeConv(c){ return /head\s*office/i.test((c && c.name) || ''); }
+let mentionSel = 0;
+async function updateMentionPop(){
+  const ta = $('input-message'), pop = $('mention-pop');
+  const before = ta.value.slice(0, ta.selectionStart);
+  const m = before.match(/(^|\s)@([\w. ]{0,20})$/);
+  if (!m || !activeConversation) { pop.style.display = 'none'; return; }
+  const q = m[2].toLowerCase().trim();
+  const opts = [];
+  if (!isHeadOfficeConv(activeConversation) && 'head office'.startsWith(q.replace(/\s+/g,' '))) opts.push({ ho: true, label: 'Head Office', sub: 'Creates a task for Head Office' });
+  (await chatMembers(activeConversation.id)).filter(u => !q || u.name.toLowerCase().startsWith(q) || u.name.toLowerCase().includes(' ' + q))
+    .slice(0, 8).forEach(u => opts.push({ label: u.name, ins: u.first, sub: u.role === 'owner' ? 'Owner' : 'Project member' }));
+  if (!opts.length) { pop.style.display = 'none'; return; }
+  mentionSel = Math.min(mentionSel, opts.length - 1);
+  pop.innerHTML = opts.map((o, i) => `<div class="mi${o.ho ? ' ho' : ''}${i === mentionSel ? ' on' : ''}" data-i="${i}"><i class="ti ${o.ho ? 'ti-building' : 'ti-user'}"></i><div><div>${esc(o.label)}</div><div class="sub">${esc(o.sub)}</div></div></div>`).join('');
+  pop.style.display = 'block';
+  pop.querySelectorAll('.mi').forEach(el => el.onmousedown = (e) => { e.preventDefault(); pickMention(opts[+el.dataset.i], m); });
+  pop._opts = opts; pop._m = m;
+}
+function pickMention(o, m){
+  const ta = $('input-message'); const pos = ta.selectionStart;
+  const start = pos - m[0].length + m[1].length;
+  const tag = '@' + (o.ho ? 'Head Office' : o.ins) + ' ';
+  ta.value = ta.value.slice(0, start) + tag + ta.value.slice(pos);
+  const c = start + tag.length; ta.setSelectionRange(c, c); ta.focus();
+  $('mention-pop').style.display = 'none';
+}
+$('input-message').addEventListener('input', () => { mentionSel = 0; updateMentionPop(); });
+$('input-message').addEventListener('blur', () => setTimeout(() => { $('mention-pop').style.display = 'none'; }, 150));
+async function mentionIdsFor(text){
+  if (!activeConversation || !/@/.test(text)) return null;
+  const ids = (await chatMembers(activeConversation.id)).filter(u => new RegExp('(^|\\s)@' + u.first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(text)).map(u => u.id);
+  return ids.length ? ids : null;
+}
+async function raiseHeadOfficeTask(text, imageUrl){
+  if (!HO_RE.test(text || '') || isHeadOfficeConv(activeConversation)) return;
+  const { data: taskId, error } = await sb.rpc('ea_raise_ho_task', { p_from: activeConversation.id, p_text: text, p_image: imageUrl || null });
+  if (error) { alert('Message sent, but the Head Office task could not be created: ' + error.message); return; }
+  const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type: 'system', content: '📌 Task raised for Head Office — now in the Head Office team’s Tasks', task_id: taskId }).select('*, ea_users(name, role)').single();
+  if (row) { renderMessage(row); scrollMessagesToBottom(); }
+  try { renderTasksHome(); } catch (e) {}
 }
 
 function openImageViewer(url){ $('image-viewer-img').src = url; $('image-viewer').classList.add('open'); }
@@ -2327,18 +2390,28 @@ $('btn-send-message').onclick = async () => {
   try {
     if (pendingPhotoFile) {
       const url = await uploadPhoto(pendingPhotoFile, activeConversation.id);
-      const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'image', image_url: url, content: text || null }).select('*, ea_users(name, role)').single();
+      const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'image', image_url: url, content: text || null, mentions: await mentionIdsFor(text) }).select('*, ea_users(name, role)').single();
       if (row) { renderMessage(row); scrollMessagesToBottom(); }
       pendingPhotoFile = null; $('chat-photo-input').value = ''; $('photo-preview-strip').style.display = 'none';
+      $('input-message').value = '';
+      await raiseHeadOfficeTask(text, url);
     } else {
-      const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'text', content: text }).select('*, ea_users(name, role)').single();
+      const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'text', content: text, mentions: await mentionIdsFor(text) }).select('*, ea_users(name, role)').single();
       if (row) { renderMessage(row); scrollMessagesToBottom(); }
+      $('input-message').value = '';
+      await raiseHeadOfficeTask(text, null);
     }
-    $('input-message').value = '';
+    $('mention-pop').style.display = 'none';
   } catch (e) { alert('Could not send: ' + (e.message || e)); }
   finally { $('btn-send-message').style.opacity = '1'; }
 };
 $('input-message').addEventListener('keydown', (e) => {
+  const pop = $('mention-pop');
+  if (pop.style.display === 'block' && pop._opts) {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); mentionSel = (mentionSel + (e.key === 'ArrowDown' ? 1 : -1) + pop._opts.length) % pop._opts.length; updateMentionPop(); return; }
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickMention(pop._opts[mentionSel], pop._m); return; }
+    if (e.key === 'Escape') { pop.style.display = 'none'; return; }
+  }
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
     $('btn-send-message').click();
