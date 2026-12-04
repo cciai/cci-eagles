@@ -2740,9 +2740,9 @@ function renderMessage(m, target){
   const head = !mine ? `<div class="av">${esc(initials(m.ea_users?.name))}</div><div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>` : '';
   if (m.msg_type === 'material' && m.image_url && /^\u{1F4C4} PO /u.test(m.content || '')) {
     // PO issued to the supplier: card with the PO PDF (posted by CAMELS)
-    wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
+    wrap.className = 'msg';   // never 'mine' / grouped: it is posted by the Purchase Desk, not by the person it is filed under
     const pl = String(m.content).split('\n');
-    wrap.innerHTML = `${head}<div class="bubble indent-card"><div class="ih"><i class="ti ti-file-text"></i> PURCHASE ORDER <small>${esc(pl[0].replace(/^\u{1F4C4} PO /u, ''))}</small></div><div style="padding:6px 2px;font-size:13px;line-height:1.5">${pl.slice(1).map(x => esc(x)).join('<br>')}</div><a href="${esc(m.image_url)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:9px 14px;border-radius:6px;background:var(--navy,#16243A);color:#fff;font-size:13px;font-weight:700;text-decoration:none"><i class="ti ti-file-download"></i> Open PO (PDF)</a><div class="time">${time}</div></div>`;
+    wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-file-text"></i> PURCHASE ORDER <small>${esc(pl[0].replace(/^\u{1F4C4} PO /u, ''))}</small></div><div style="padding:6px 2px;font-size:13px;line-height:1.5">${pl.slice(1).map(x => esc(x)).join('<br>')}</div><a href="${esc(m.image_url)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:9px 14px;border-radius:6px;background:var(--navy,#16243A);color:#fff;font-size:13px;font-weight:700;text-decoration:none"><i class="ti ti-file-download"></i> Open PO (PDF)</a><div class="time">${time}</div></div>`;
   } else if (m.msg_type === 'material') {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     const lines = String(m.content || '').split('\n');
