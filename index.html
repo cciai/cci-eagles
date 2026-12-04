@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=66">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=69">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2.120.0">
@@ -244,6 +244,18 @@
   .chat-unread{min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-text);font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;padding:0 6px;margin-top:4px;}
   .chat-list-row .pc-right{display:flex;flex-direction:column;align-items:flex-end;flex-shrink:0;}
   .chat-list-row.has-unread .name{color:var(--text-primary);} .chat-list-row.has-unread .preview{color:var(--text-primary);font-weight:600;}
+  .chat-actions{display:flex;gap:8px;padding:6px 12px 0;background:var(--bg-card);}
+  .chat-action{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--accent-dark);border:1px solid color-mix(in srgb,var(--accent) 55%,transparent);background:color-mix(in srgb,var(--accent) 10%,transparent);border-radius:16px;padding:6px 12px;cursor:pointer;}
+  .chat-action:active{transform:scale(.97);}
+  .indent-card{min-width:240px;}
+  .indent-card .ih{display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;letter-spacing:.3px;margin-bottom:6px;}
+  .indent-card .ih small{font-weight:600;opacity:.75;letter-spacing:0;}
+  .indent-card ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5;}
+  .indent-card .inote{font-size:12.5px;margin-top:6px;opacity:.85;}
+  .indent-card .istat{margin-top:8px;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.06);display:inline-block;}
+  .ind-row{display:grid;grid-template-columns:1fr 76px 88px 30px;gap:6px;margin-bottom:8px;align-items:center;}
+  .ind-row input,.ind-row select{width:100%;padding:10px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-primary);font-size:14px;}
+  .ind-row .rm{color:var(--text-muted);text-align:center;cursor:pointer;font-size:18px;}
   .new-msg-pill{position:absolute;left:50%;transform:translateX(-50%);bottom:78px;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:7px 14px;border-radius:16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:5;display:none;}
   .msg.mine{align-self:flex-end;}
   .msg .sender{font-size:11.5px;color:var(--accent-dark);font-weight:700;margin-bottom:3px;}
@@ -738,6 +750,7 @@
         <div class="pp-label">Photo ready to send</div>
         <div class="pp-remove" id="btn-remove-photo">Remove</div>
       </div>
+      <div class="chat-actions" id="chat-actions"><div class="chat-action" id="btn-raise-indent"><i class="ti ti-clipboard-list"></i> Raise indent</div></div>
       <div class="composer">
         <div class="mention-pop" id="mention-pop" style="display:none;"></div>
         <div class="composer-pill">
@@ -1257,6 +1270,29 @@
       <div id="moc-list"></div>
       <button class="btn gold" id="btn-moc-markout" style="margin-top:14px;"><i class="ti ti-logout"></i> Mark Out now</button>
       <button class="btn secondary" id="btn-moc-back" style="margin-top:8px;">Not yet — go back</button>
+    </div>
+  </div>
+
+  <!-- SHEET: raise indent -->
+  <div class="sheet-backdrop" id="indent-sheet-backdrop"></div>
+  <div class="sheet" id="indent-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Raise indent · <span id="ind-site">—</span></span><span class="sheet-close" data-close="indent-sheet">✕</span></div>
+    <div class="sheet-body">
+      <p style="font-size:12.5px;color:var(--text-secondary);margin:0 0 10px;line-height:1.45;">Goes to Head Office as a task and to the CAMELS purchase desk. The QS matches items and raises the PO.</p>
+      <div class="field"><label>Needed by</label><input type="date" id="ind-needed"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px;"><label style="font-size:12px;font-weight:700;color:var(--text-secondary);">Items</label><span class="chat-action" id="ind-paste-toggle" style="padding:4px 10px;font-size:11.5px;"><i class="ti ti-clipboard-text"></i> Paste WhatsApp list</span></div>
+      <div id="ind-paste-wrap" style="display:none;margin-bottom:10px;">
+        <textarea id="ind-paste" rows="5" placeholder="One item per line, e.g.&#10;Cement OPC 53 - 20 bags&#10;Binding wire - 2 rolls&#10;6mm rod - 1.5 MT" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--bg-card);color:var(--text-primary);"></textarea>
+        <button class="btn secondary" id="ind-paste-go" style="margin-top:6px;">Add these items</button>
+      </div>
+      <div class="ind-row" style="margin-bottom:4px;font-size:11px;color:var(--text-muted);font-weight:700;"><span>Material</span><span>Qty</span><span>Unit</span><span></span></div>
+      <div id="ind-rows"></div>
+      <datalist id="ind-materials"></datalist>
+      <div class="chat-action" id="ind-add" style="margin:2px 0 12px;"><i class="ti ti-plus"></i> Add item</div>
+      <div class="field"><label>Note for purchase (optional)</label><textarea id="ind-note" rows="2" placeholder="e.g. Urgent for B1 slab pour; deliver before 9 AM" style="width:100%;"></textarea></div>
+      <button class="btn gold" id="ind-submit"><i class="ti ti-send"></i> Send indent</button>
+      <div id="ind-err" style="color:var(--danger);font-size:13px;margin-top:8px;"></div>
     </div>
   </div>
 
@@ -2453,7 +2489,7 @@ document.querySelectorAll('.subtab').forEach(el=>{
     $('pane-project-hindrance').style.display = sub==='hindrance' ? 'flex' : 'none';
     if (sub==='tasks') await renderProjectTasks();
     if (sub!=='chat') stopChat();
-    if (sub==='chat') { subscribeMessages(activeConversation.id); await loadMessages(activeConversation.id); }
+    if (sub==='chat') { $('chat-actions').style.display = isHeadOfficeConv(activeConversation) ? 'none' : 'flex'; subscribeMessages(activeConversation.id); await loadMessages(activeConversation.id); }
     if (sub==='progress') await renderWBS(activeConversation.id);
     if (sub==='dlr') await initDLR(activeConversation.id);
     if (sub==='pm') await renderPM(activeConversation.id);
@@ -2660,6 +2696,10 @@ function subscribeMessages(convId){
       const m = payload.new; if (renderedMessageIds.has(m.id)) return;
       if (!m.ea_users) { const u = (window.__chatUsers || {})[m.sender_id]; if (u) m.ea_users = u; else { const { data } = await sb.from('ea_users').select('name, role').eq('id', m.sender_id).single(); m.ea_users = data; (window.__chatUsers = window.__chatUsers || {})[m.sender_id] = data; } }
       appendLive(m);
+    })
+    .on('postgres_changes', { event:'UPDATE', schema:'public', table:'ea_messages', filter:`conversation_id=eq.${convId}` }, payload => {
+      const m = payload.new; if (m.msg_type !== 'material') return;
+      const el = document.querySelector(`#messages-list [data-mid="${m.id}"] [data-istat]`); if (el) el.textContent = String(m.content || '').split('\n').pop();
     }).subscribe(status => { chatLive = status === 'SUBSCRIBED'; });
   // safety net: if live updates are blocked on the network, check every 12 s while the chat is open
   chatPoll = setInterval(async () => {
@@ -2698,7 +2738,15 @@ function renderMessage(m, target){
   const time = m.created_at ? new Date(m.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
   const tick = mine ? (m._pending ? ' <i class="ti ti-clock"></i>' : m._failed ? ' <i class="ti ti-alert-circle"></i> Not sent' : ' <i class="ti ti-check"></i>') : '';
   const head = !mine ? `<div class="av">${esc(initials(m.ea_users?.name))}</div><div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>` : '';
-  if (m.msg_type === 'system') {
+  if (m.msg_type === 'material') {
+    wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
+    const lines = String(m.content || '').split('\n');
+    const head = lines.shift() || '';
+    const stat = lines.length && /^CAMELS:/.test(lines[lines.length - 1]) ? lines.pop() : '';
+    const note = lines.length && /^Note:/.test(lines[lines.length - 1]) ? lines.pop() : '';
+    const items = lines.filter(Boolean);
+    wrap.innerHTML = `${!mine ? `<div class="av">${esc(initials(m.ea_users?.name))}</div><div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>` : ''}<div class="bubble indent-card"><div class="ih"><i class="ti ti-clipboard-list"></i> INDENT <small>${esc(head.replace(/^🧾 INDENT ?·? ?/, ''))}</small></div><ol>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${note ? `<div class="inote">${esc(note)}</div>` : ''}${stat ? `<div class="istat" data-istat>${esc(stat)}</div>` : ''}<div class="time">${time}</div></div>`;
+  } else if (m.msg_type === 'system') {
     wrap.className = 'msg system';
     wrap.innerHTML = `<div class="bubble">${esc(m.content)} · ${time}</div>`;
   } else if (m.msg_type === 'image') {
@@ -2709,6 +2757,7 @@ function renderMessage(m, target){
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     wrap.innerHTML = `${head}<div class="bubble">${atHighlight(m.content||'')}<div class="time">${time}${tick}</div></div>`;
   }
+  if (m.id) wrap.dataset.mid = m.id;
   if (m._pending) { wrap.classList.add('pending'); wrap.dataset.tempText = m.content || ''; }
   if (m._failed) wrap.classList.add('failed');
   target.appendChild(wrap);
@@ -2717,6 +2766,66 @@ function renderMessage(m, target){
 }
 
 function atHighlight(t){ return esc(t).replace(/(^|\s)(@(?:Head\s*Office|[A-Za-z][\w.]*))/gi, '$1<span class="at">$2</span>'); }
+
+
+function showToast(msg){
+  let t = document.getElementById('ea-toast');
+  if (!t) { t = document.createElement('div'); t.id = 'ea-toast'; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw;text-align:center;transition:opacity .3s;'; document.body.appendChild(t); }
+  t.textContent = msg; t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = '0'; }, 3500);
+}
+/* ---------- Raise indent (site chat -> Head Office task + CAMELS purchase desk) ---------- */
+const IND_UNITS = ['nos','bags','kg','MT','cum','sqft','sqm','rft','rmt','ltr','rolls','bundles','sets','boxes','loads','trips','pairs'];
+const IND_COMMON = ['Cement OPC 53','Cement PPC','M-Sand','P-Sand','20mm aggregate','12mm aggregate','40mm aggregate','Fly ash bricks','Solid blocks 6"','Solid blocks 4"','AAC blocks','TMT 8mm','TMT 10mm','TMT 12mm','TMT 16mm','TMT 20mm','TMT 25mm','Binding wire','Cover blocks','Plywood 12mm','Plywood 18mm','Shuttering oil','Nails 3"','Nails 2"','Wire mesh','PVC conduit 25mm','Waterproofing compound','Curing compound','Hollow blocks','Scaffolding pipes','Couplers','Props','Safety helmets','Safety shoes','Gloves'];
+function indRow(v){
+  const d = document.createElement('div'); d.className = 'ind-row';
+  d.innerHTML = `<input type="text" list="ind-materials" placeholder="Material" value="${esc(v?.item||'')}"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Qty" value="${v?.qty ?? ''}"><select>${IND_UNITS.map(u => `<option${(v?.unit||'nos').toLowerCase()===u.toLowerCase()?' selected':''}>${u}</option>`).join('')}</select><span class="rm" title="Remove"><i class="ti ti-x"></i></span>`;
+  d.querySelector('.rm').onclick = () => { d.remove(); if (!$('ind-rows').children.length) $('ind-rows').appendChild(indRow()); };
+  return d;
+}
+function parseIndentText(t){
+  return String(t||'').split(/\n+/).map(l => l.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim()).filter(Boolean).map(l => {
+    const m = l.match(/^(.*?)[\s\-–:=x×]+(\d+(?:\.\d+)?)\s*([A-Za-z.]*)\s*$/);
+    if (!m) return /\d/.test(l) ? { item: l, qty: '', unit: 'nos' } : null;
+    const u = (m[3]||'').replace(/\.$/,'').toLowerCase(); const map = { bag:'bags', no:'nos', nos:'nos', num:'nos', pcs:'nos', pc:'nos', mt:'MT', ton:'MT', tons:'MT', tonne:'MT', kgs:'kg', kg:'kg', cum:'cum', cft:'cum', sqft:'sqft', sft:'sqft', sqm:'sqm', rft:'rft', rmt:'rmt', m:'rmt', ltr:'ltr', ltrs:'ltr', litre:'ltr', litres:'ltr', roll:'rolls', rolls:'rolls', bundle:'bundles', bundles:'bundles', set:'sets', sets:'sets', box:'boxes', boxes:'boxes', load:'loads', loads:'loads', trip:'trips', trips:'trips', bags:'bags', pair:'pairs', pairs:'pairs' };
+    return { item: m[1].trim().replace(/[\-–:]+$/,'').trim(), qty: m[2], unit: map[u] || (u ? m[3] : 'nos') };
+  }).filter(Boolean);
+}
+$('btn-raise-indent').onclick = () => {
+  if (!activeConversation) return;
+  $('ind-site').textContent = activeConversation.name;
+  const t = new Date(); t.setDate(t.getDate() + 1); $('ind-needed').value = localISO(t); $('ind-needed').min = todayISO();
+  $('ind-rows').innerHTML = ''; $('ind-rows').appendChild(indRow());
+  $('ind-note').value = ''; $('ind-err').textContent = ''; $('ind-paste').value = ''; $('ind-paste-wrap').style.display = 'none';
+  $('ind-materials').innerHTML = IND_COMMON.map(x => `<option value="${esc(x)}">`).join('');
+  toggleSheet('indent-sheet', true);
+};
+$('ind-add').onclick = () => { const r = indRow(); $('ind-rows').appendChild(r); r.querySelector('input').focus(); };
+$('ind-paste-toggle').onclick = () => { const w = $('ind-paste-wrap'); w.style.display = w.style.display === 'none' ? 'block' : 'none'; if (w.style.display === 'block') $('ind-paste').focus(); };
+$('ind-paste-go').onclick = () => {
+  const items = parseIndentText($('ind-paste').value); if (!items.length) return;
+  [...$('ind-rows').children].forEach(r => { if (!r.querySelector('input').value.trim()) r.remove(); });
+  items.forEach(v => $('ind-rows').appendChild(indRow(v)));
+  $('ind-paste').value = ''; $('ind-paste-wrap').style.display = 'none';
+};
+$('ind-submit').onclick = async () => {
+  const items = [...$('ind-rows').children].map(r => { const [a, b] = r.querySelectorAll('input'); return { item: a.value.trim(), qty: b.value, unit: r.querySelector('select').value }; }).filter(x => x.item);
+  $('ind-err').textContent = '';
+  if (!items.length) { $('ind-err').textContent = 'Add at least one item.'; return; }
+  const bad = items.find(x => !(Number(x.qty) > 0)); if (bad) { $('ind-err').textContent = `Enter a quantity for "${bad.item}".`; return; }
+  const btn = $('ind-submit'); btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2"></i> Sending…';
+  try {
+    const { data, error } = await sb.functions.invoke('raise-indent', { body: { conv: activeConversation.id, items, needed_by: $('ind-needed').value || null, note: $('ind-note').value } });
+    if (error) { let msg = error.message; try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {} throw new Error(msg); }
+    if (data?.error) throw new Error(data.error);
+    toggleSheet('indent-sheet', false);
+    // show the card now; live updates bring the rest
+    const { data: row } = await sb.from('ea_messages').select('*, ea_users(name, role)').eq('id', data.message_id).single();
+    if (row && !renderedMessageIds.has(row.id)) { renderMessage(row); scrollMessagesToBottom(); }
+    else if (row) { const card = [...document.querySelectorAll('#messages-list [data-istat]')].pop(); if (card) card.textContent = String(row.content).split('\n').pop(); }
+    showToast(data.camels?.ok ? `Indent sent · ${data.camels.indent_no}` : 'Indent sent to Head Office. CAMELS will get it automatically shortly.');
+  } catch (e) { $('ind-err').textContent = e.message || String(e); }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="ti ti-send"></i> Send indent'; }
+};
 
 /* ---------- @ tagging (people + Head Office) ---------- */
 const HO_RE = /@\s*head\s*office\b/i;
