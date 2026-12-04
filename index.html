@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=69">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=75">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2.120.0">
@@ -293,6 +293,16 @@
   #image-viewer{display:none;position:fixed;inset:0;background:rgba(6,9,14,0.95);z-index:60;align-items:center;justify-content:center;flex-direction:column;}
   #image-viewer.open{display:flex;}
   #image-viewer img{max-width:92%;max-height:80%;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,0.5);}
+  #image-viewer .iv-actions{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:12px;}
+  #image-viewer .iv-btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-text,#14203A);font-weight:700;font-size:14px;padding:12px 20px;border-radius:24px;cursor:pointer;border:none;}
+  #image-viewer .iv-btn.ghost{background:rgba(255,255,255,0.14);color:#fff;}
+  #image-viewer .iv-meta{position:absolute;top:calc(22px + env(safe-area-inset-top));left:18px;right:70px;color:rgba(255,255,255,.75);font-size:12.5px;}
+  .bubble .img-save{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;}
+  .bubble.has-img{position:relative;}
+  .photo-choice{position:absolute;left:10px;bottom:100%;margin-bottom:6px;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);overflow:hidden;z-index:30;min-width:200px;}
+  .photo-choice div{display:flex;align-items:center;gap:10px;padding:13px 16px;font-size:14.5px;cursor:pointer;border-bottom:1px solid var(--border);}
+  .photo-choice div:last-child{border-bottom:none;} .photo-choice div:active{background:var(--bg-app);}
+  .photo-choice i{font-size:20px;color:var(--accent-dark);}
   #image-viewer .iv-close{position:absolute;top:calc(16px + env(safe-area-inset-top));right:18px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,0.12);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;}
 
   /* ---------- Sheets ---------- */
@@ -753,11 +763,13 @@
       <div class="chat-actions" id="chat-actions"><div class="chat-action" id="btn-raise-indent"><i class="ti ti-clipboard-list"></i> Raise indent</div></div>
       <div class="composer">
         <div class="mention-pop" id="mention-pop" style="display:none;"></div>
+        <div class="photo-choice" id="photo-choice" style="display:none;"><div id="pc-camera"><i class="ti ti-camera"></i> Take photo</div><div id="pc-gallery"><i class="ti ti-photo"></i> Choose from gallery</div></div>
         <div class="composer-pill">
           <div class="icon-btn" id="btn-attach-photo"><i class="ti ti-camera"></i></div>
           <textarea id="input-message" rows="1" placeholder="Message… type @ to tag someone or Head Office"></textarea>
         </div>
         <input type="file" id="chat-photo-input" accept="image/*" capture="environment" style="display:none;">
+        <input type="file" id="chat-gallery-input" accept="image/*" style="display:none;">
         <div class="icon-btn send" id="btn-send-message"><i class="ti ti-send"></i></div>
       </div>
     </div>
@@ -1433,7 +1445,9 @@
   <!-- FULLSCREEN IMAGE VIEWER -->
   <div id="image-viewer">
     <div class="iv-close" id="btn-close-viewer">✕</div>
+    <div class="iv-meta" id="image-viewer-meta"></div>
     <img id="image-viewer-img" src="">
+    <div class="iv-actions"><button class="iv-btn" id="btn-save-photo"><i class="ti ti-download"></i> Save to phone</button><button class="iv-btn ghost" id="btn-share-photo"><i class="ti ti-share"></i> Share</button></div>
   </div>
 
 </div>
@@ -2763,8 +2777,9 @@ function renderMessage(m, target){
     wrap.innerHTML = `<div class="bubble">${esc(m.content)} · ${time}</div>`;
   } else if (m.msg_type === 'image') {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
-    wrap.innerHTML = `${head}<div class="bubble"><img src="${m.image_url}" alt="Site photo" loading="lazy">${m.content?`<div>${atHighlight(m.content)}</div>`:''}<div class="time">${time}${tick}</div></div>`;
-    wrap.querySelector('img').onclick = () => openImageViewer(m.image_url);
+    wrap.innerHTML = `${head}<div class="bubble has-img"><img src="${m.image_url}" alt="Site photo" loading="lazy"><span class="img-save" title="Save to phone"><i class="ti ti-download"></i></span>${m.content?`<div>${atHighlight(m.content)}</div>`:''}<div class="time">${time}${tick}</div></div>`;
+    wrap.querySelector('img').onclick = () => openImageViewer(m.image_url, m);
+    wrap.querySelector('.img-save').onclick = (e) => { e.stopPropagation(); savePhoto(m.image_url, m); };
   } else {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     wrap.innerHTML = `${head}<div class="bubble">${atHighlight(m.content||'')}<div class="time">${time}${tick}</div></div>`;
@@ -2892,12 +2907,46 @@ async function raiseHeadOfficeTask(text, imageUrl){
   try { renderTasksHome(); } catch (e) {}
 }
 
-function openImageViewer(url){ $('image-viewer-img').src = url; $('image-viewer').classList.add('open'); }
+let viewerMsg = null;
+function openImageViewer(url, m){ viewerMsg = m || null; $('image-viewer-img').src = url; $('image-viewer-meta').textContent = m ? `${m.ea_users?.name || ''} · ${activeConversation?.name || ''} · ${localISO(new Date(m.created_at)).split('-').reverse().join('-')} ${new Date(m.created_at).toLocaleTimeString('en-IN', { hour:'numeric', minute:'2-digit' })}` : ''; $('image-viewer').classList.add('open'); }
+function photoFileName(m){
+  const site = String(activeConversation?.name || 'EAGLES').replace(/[^A-Za-z0-9]+/g, '_');
+  const d = m?.created_at ? new Date(m.created_at) : new Date();
+  const p = n => String(n).padStart(2, '0');
+  return `CCI_${site}_${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}_${p(d.getHours())}${p(d.getMinutes())}.jpg`;
+}
+async function photoFile(url, m){
+  const r = await fetch(url, { mode: 'cors' }); if (!r.ok) throw new Error('Could not download the photo');
+  const b = await r.blob(); return new File([b], photoFileName(m), { type: b.type || 'image/jpeg' });
+}
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+async function savePhoto(url, m, shareOnly){
+  try {
+    showToast('Preparing photo…');
+    const f = await photoFile(url, m);
+    // iPhone: the share sheet has "Save Image" (goes to Photos). Android/desktop: download to the phone's gallery / Downloads.
+    if ((isIOS || shareOnly) && navigator.canShare && navigator.canShare({ files: [f] })) {
+      await navigator.share({ files: [f], title: f.name });
+      if (isIOS && !shareOnly) showToast('Tap “Save Image” to keep it in Photos');
+      return;
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    showToast('Photo saved to your phone');
+  } catch (e) { if (e && e.name === 'AbortError') return; showToast(e.message || 'Could not save the photo'); }
+}
+$('btn-save-photo').onclick = (e) => { e.stopPropagation(); savePhoto($('image-viewer-img').src, viewerMsg); };
+$('btn-share-photo').onclick = (e) => { e.stopPropagation(); savePhoto($('image-viewer-img').src, viewerMsg, true); };
+if (!navigator.share) $('btn-share-photo').style.display = 'none';
 $('btn-close-viewer').onclick = () => $('image-viewer').classList.remove('open');
 $('image-viewer').onclick = (e) => { if (e.target.id === 'image-viewer') $('image-viewer').classList.remove('open'); };
 
 let pendingPhotoFile = null;
-$('btn-attach-photo').onclick = () => $('chat-photo-input').click();
+$('btn-attach-photo').onclick = (e) => { e.stopPropagation(); const pc = $('photo-choice'); pc.style.display = pc.style.display === 'none' ? 'block' : 'none'; };
+document.addEventListener('click', (e) => { if (!e.target.closest('#photo-choice') && !e.target.closest('#btn-attach-photo')) $('photo-choice').style.display = 'none'; });
+$('pc-camera').onclick = () => { $('photo-choice').style.display = 'none'; $('chat-photo-input').click(); };
+$('pc-gallery').onclick = () => { $('photo-choice').style.display = 'none'; $('chat-gallery-input').click(); };
+$('chat-gallery-input').onchange = (e) => { $('chat-photo-input').onchange(e); e.target.value = ''; };
 $('chat-photo-input').onchange = (e) => {
   const file = e.target.files[0]; if (!file) return;
   pendingPhotoFile = file;
