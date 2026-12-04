@@ -2745,6 +2745,11 @@ function renderMessage(m, target){
     const pci = pl.findIndex(x => /^Supplier phone:/.test(x)), pc = pci >= 0 ? pl.splice(pci, 1)[0] : '', pnum = (pc.match(/[+\d][\d\s\-+]{6,}/) || [''])[0].replace(/[^\d+]/g, '');
     const pwho = (pc.match(/\(([^)]*)\)\s*$/) || ['', ''])[1], pshow = pnum ? (pwho ? pwho + ' \u00B7 ' : '') + pc.replace(/^Supplier phone:\s*/, '').replace(/\s*\([^)]*\)\s*$/, '') : '';
     wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-file-text"></i> PURCHASE ORDER <small>${esc(ph.replace(/^\u{1F4C4} PO /u, ''))}</small></div><div style="font-size:14px;line-height:1.45;margin:6px 0 8px">The following materials have been ordered. Please follow up with the supplier for delivery.</div>${pnum ? `<a href="tel:${esc(pnum)}" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:8px 12px;border-radius:6px;background:var(--navy,#16243A);color:#fff;font-size:13px;font-weight:700;text-decoration:none"><i class="ti ti-phone"></i> Call supplier \u00B7 ${esc(pshow)}</a>` : ''}<ol>${pl.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${pf ? `<div class="meta" style="margin-top:4px;font-size:12px;opacity:.75">${esc(pf)}</div>` : ''}<div class="time">${time}</div></div>`;
+  } else if (m.msg_type === 'material' && /^\u{1F6D2} PURCHASE DESK/u.test(m.content || '')) {
+    // standing note from the Purchase Desk after an indent is raised (lead-time reminder)
+    wrap.className = 'msg';
+    const nl = String(m.content).split('\n'); nl.shift();
+    wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-clock-hour-4"></i> LEAD TIME NOTE</div><div style="font-size:14px;line-height:1.5;margin:6px 0 4px">${nl.filter(Boolean).map(x => esc(x)).join('<br><br>')}</div><div class="time">${time}</div></div>`;
   } else if (m.msg_type === 'material') {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     const lines = String(m.content || '').split('\n');
