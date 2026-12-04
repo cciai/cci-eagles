@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=77">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=78">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2.120.0">
@@ -272,6 +272,17 @@
   .msg.flash .bubble{animation:msgflash 1.6s ease;}
   @keyframes msgflash{0%,40%{box-shadow:0 0 0 3px var(--accent);}100%{box-shadow:none;}}
   .msg .bubble{transition:transform .15s ease;}
+  .task-offer{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px;padding:8px 10px;border-radius:10px;background:var(--bg-card);border:1px dashed color-mix(in srgb,var(--accent) 70%,transparent);font-size:12.5px;color:var(--text-secondary);max-width:min(80%,560px);align-self:flex-end;}
+  .task-offer b{color:var(--text-primary);}
+  .task-offer .to-chip{padding:5px 10px;border-radius:14px;background:var(--accent);color:var(--accent-text,#14203A);font-weight:800;cursor:pointer;}
+  .task-offer .to-chip.alt{background:var(--bg-app);color:var(--text-primary);border:1px solid var(--border);font-weight:700;}
+  .task-offer .to-x{margin-left:auto;cursor:pointer;color:var(--text-muted);font-size:16px;}
+  .msg-menu{position:fixed;z-index:80;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.22);overflow:hidden;min-width:190px;}
+  .msg-menu div{display:flex;align-items:center;gap:10px;padding:13px 16px;font-size:14.5px;cursor:pointer;border-bottom:1px solid var(--border);}
+  .msg-menu div:last-child{border-bottom:none;} .msg-menu div:active{background:var(--bg-app);}
+  .msg-menu i{font-size:19px;color:var(--accent-dark);}
+  .mt-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:16px;border:1px solid var(--border);background:var(--bg-card);font-size:13px;cursor:pointer;margin:0 6px 6px 0;}
+  .mt-chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-text,#14203A);font-weight:700;}
   .new-msg-pill{position:absolute;left:50%;transform:translateX(-50%);bottom:78px;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:7px 14px;border-radius:16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:5;display:none;}
   .msg.mine{align-self:flex-end;}
   .msg .sender{font-size:11.5px;color:var(--accent-dark);font-weight:700;margin-bottom:3px;}
@@ -1299,6 +1310,22 @@
       <div id="moc-list"></div>
       <button class="btn gold" id="btn-moc-markout" style="margin-top:14px;"><i class="ti ti-logout"></i> Mark Out now</button>
       <button class="btn secondary" id="btn-moc-back" style="margin-top:8px;">Not yet — go back</button>
+    </div>
+  </div>
+
+  <!-- SHEET: make task from a chat message -->
+  <div class="sheet-backdrop" id="msgtask-sheet-backdrop"></div>
+  <div class="sheet" id="msgtask-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span>Make task from message</span><span class="sheet-close" data-close="msgtask-sheet">✕</span></div>
+    <div class="sheet-body">
+      <div class="field"><label>Task</label><textarea id="mt-title" rows="3" style="width:100%;font:inherit;font-size:14px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-primary);"></textarea></div>
+      <label style="font-size:12px;font-weight:700;color:var(--text-secondary);">Assign to</label>
+      <div id="mt-people" style="margin:6px 0 10px;"></div>
+      <label style="font-size:12px;font-weight:700;color:var(--text-secondary);">Due</label>
+      <div id="mt-due" style="margin:6px 0 10px;"><span class="mt-chip" data-d="today">Today</span><span class="mt-chip on" data-d="tomorrow">Tomorrow</span><span class="mt-chip" data-d="pick"><i class="ti ti-calendar"></i> <span id="mt-pick-label">Pick date</span></span><input type="date" id="mt-date" style="display:none;"></div>
+      <button class="btn gold" id="mt-create"><i class="ti ti-checklist"></i> Create task</button>
+      <div id="mt-err" style="color:var(--danger);font-size:13px;margin-top:8px;"></div>
     </div>
   </div>
 
@@ -2924,14 +2951,119 @@ function attachReply(wrap, m){
   // phone: swipe right on the bubble, or long-press
   let x0 = null, y0 = null, dx = 0, lp = null, moved = false;
   b.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; moved = false;
-    lp = setTimeout(() => { if (!moved) { startReply(msgById[m.id] || m); x0 = null; } }, 550); }, { passive: true });
+    lp = setTimeout(() => { if (!moved) { if (navigator.vibrate) navigator.vibrate(15); openMsgMenu(msgById[m.id] || m, b); x0 = null; } }, 550); }, { passive: true });
   b.addEventListener('touchmove', (e) => { if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
     if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { moved = true; clearTimeout(lp); }
     if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) { x0 = null; b.style.transform = ''; return; }
     if (dx > 0) b.style.transform = `translateX(${Math.min(dx, 70)}px)`; }, { passive: true });
   const end = () => { clearTimeout(lp); if (x0 != null && dx > 55) startReply(msgById[m.id] || m); x0 = null; b.style.transform = ''; };
   b.addEventListener('touchend', end); b.addEventListener('touchcancel', end);
-  b.addEventListener('contextmenu', (e) => { if (e.pointerType === 'touch' || matchMedia('(hover:none)').matches) e.preventDefault(); });
+  b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!matchMedia('(hover:none)').matches) openMsgMenu(msgById[m.id] || m, b); });
+  const more = document.createElement('div'); more.className = 'reply-btn'; more.title = 'More'; more.style.marginTop = '32px'; more.innerHTML = '<i class="ti ti-dots"></i>';
+  more.onclick = (e) => { e.stopPropagation(); openMsgMenu(msgById[m.id] || m, b); };
+  wrap.appendChild(more);
+}
+
+
+/* ---------- turn a chat message into a task (PM / owner) ---------- */
+const manageCache = {};
+async function canManageChat(convId){
+  if (!convId) return false;
+  if (me.role === 'owner') return true;
+  if (manageCache[convId] === undefined) { const { data } = await sb.rpc('ea_can_manage_project', { conv_id: convId }); manageCache[convId] = !!data; }
+  return manageCache[convId];
+}
+function taskTitleFrom(text){
+  let t = String(text || '').replace(/@\s*head\s*office\b/ig, '').replace(/(^|\s)@[A-Za-z][\w.]*/g, ' ').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^[,.:;\-–\s]+/, '');
+  if (!t) t = 'Follow up';
+  t = t.charAt(0).toUpperCase() + t.slice(1);
+  return t.length > 120 ? t.slice(0, 117) + '…' : t;
+}
+function dueFrom(key, picked){ return key === 'today' ? todayISO() : key === 'tomorrow' ? tomorrowISO() : (picked || tomorrowISO()); }
+const dmyStr = iso => iso ? iso.split('-').reverse().join('-') : '';
+async function createTaskFromMessage(m, title, ids, due){
+  const convId = m.conversation_id || activeConversation.id;
+  const { data: task, error } = await sb.from('ea_tasks').insert({
+    conversation_id: convId, title, task_type: ids.length === 1 ? 'individual' : 'group', required_completions: ids.length === 1 ? 1 : null,
+    priority: 'medium', due_date: due, created_by: me.id,
+    description: `From chat (${dmyStr(localISO(new Date(m.created_at || Date.now())))}): ${m.content || ''}`.slice(0, 2000)
+  }).select().single();
+  if (error) throw error;
+  await assignTaskTo(task, convId, ids);
+  const names = (await chatMembers(convId)).filter(u => ids.includes(u.id)).map(u => u.first);
+  const { data: note } = await sb.from('ea_messages').insert({ conversation_id: convId, sender_id: me.id, msg_type: 'system', task_id: task.id, reply_to: m.id || null,
+    content: `📋 ${me.name} made a task for ${names.join(', ') || 'the team'}: "${title}" · due ${dmyStr(due)}` }).select('*, ea_users(name, role)').single();
+  if (note && activeConversation && activeConversation.id === convId && !renderedMessageIds.has(note.id)) { renderMessage(note); scrollMessagesToBottom(); }
+  showToast(`Task created for ${names.join(', ')}`);
+  try { renderTasksHome(); } catch (e) {}
+  return task;
+}
+// Inline offer right after a PM tags someone
+async function offerTaskFor(row, wrap){
+  if (!row || row.msg_type !== 'text' || !(row.mentions || []).length) return;
+  if (!(await canManageChat(row.conversation_id))) return;
+  const people = (await chatMembers(row.conversation_id)).filter(u => row.mentions.includes(u.id));
+  if (!people.length) return;
+  const box = document.createElement('div'); box.className = 'task-offer';
+  box.innerHTML = `<i class="ti ti-checklist" style="color:var(--accent-dark);font-size:16px;"></i> Make this a task for <b>${esc(people.map(u => u.first).join(', '))}</b>? <span class="to-chip" data-d="today">Today</span><span class="to-chip" data-d="tomorrow">Tomorrow</span><span class="to-chip alt" data-d="more">More…</span><span class="to-x" title="No"><i class="ti ti-x"></i></span>`;
+  wrap.after(box); scrollMessagesToBottom();
+  let t = setTimeout(() => box.remove(), 12000);
+  box.addEventListener('pointerdown', () => { clearTimeout(t); t = setTimeout(() => box.remove(), 20000); });
+  box.querySelector('.to-x').onclick = () => { clearTimeout(t); box.remove(); };
+  box.querySelectorAll('[data-d]').forEach(ch => ch.onclick = async () => {
+    clearTimeout(t);
+    if (ch.dataset.d === 'more') { box.remove(); return openMsgTask(row); }
+    box.innerHTML = '<span>Creating task…</span>';
+    try { await createTaskFromMessage(row, taskTitleFrom(row.content), people.map(u => u.id), dueFrom(ch.dataset.d)); box.remove(); }
+    catch (e) { box.innerHTML = `<span style="color:var(--danger)">Could not create task: ${esc(e.message || e)}</span>`; setTimeout(() => box.remove(), 5000); }
+  });
+}
+// Full form: any message, choose people and date
+let mtMsg = null, mtSel = new Set(), mtDue = 'tomorrow';
+async function openMsgTask(m){
+  mtMsg = m; mtSel = new Set((m.mentions || []).filter(id => id !== me.id)); mtDue = 'tomorrow';
+  $('mt-title').value = taskTitleFrom(m.content || (m.msg_type === 'image' ? 'Check photo' : ''));
+  $('mt-err').textContent = ''; $('mt-date').value = ''; $('mt-pick-label').textContent = 'Pick date';
+  if (!mtSel.size && m.sender_id && m.sender_id !== me.id) mtSel.add(m.sender_id);
+  const people = (await chatMembers(m.conversation_id || activeConversation.id)).filter(u => u.role !== 'owner' || mtSel.has(u.id));
+  $('mt-people').innerHTML = people.map(u => `<span class="mt-chip${mtSel.has(u.id) ? ' on' : ''}" data-u="${u.id}">${esc(u.name)}</span>`).join('') || '<span class="muted">No members</span>';
+  $('mt-people').querySelectorAll('[data-u]').forEach(c => c.onclick = () => { const id = c.dataset.u; mtSel.has(id) ? mtSel.delete(id) : mtSel.add(id); c.classList.toggle('on'); });
+  $('mt-due').querySelectorAll('[data-d]').forEach(c => c.classList.toggle('on', c.dataset.d === mtDue));
+  toggleSheet('msgtask-sheet', true);
+}
+$('mt-due').querySelectorAll('[data-d]').forEach(c => c.onclick = () => {
+  if (c.dataset.d === 'pick') { const i = $('mt-date'); i.min = todayISO(); if (i.showPicker) i.showPicker(); else { i.style.display = 'inline-block'; i.focus(); } return; }
+  mtDue = c.dataset.d; $('mt-due').querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x === c));
+});
+$('mt-date').onchange = () => { if (!$('mt-date').value) return; mtDue = 'pick'; $('mt-pick-label').textContent = dmyStr($('mt-date').value); $('mt-due').querySelectorAll('[data-d]').forEach(x => x.classList.toggle('on', x.dataset.d === 'pick')); };
+$('mt-create').onclick = async () => {
+  const title = $('mt-title').value.trim(); $('mt-err').textContent = '';
+  if (!title) { $('mt-err').textContent = 'Enter the task.'; return; }
+  if (!mtSel.size) { $('mt-err').textContent = 'Pick at least one person.'; return; }
+  const btn = $('mt-create'); btn.disabled = true;
+  try { await createTaskFromMessage(mtMsg, title.slice(0, 200), [...mtSel], dueFrom(mtDue, $('mt-date').value)); toggleSheet('msgtask-sheet', false); }
+  catch (e) { $('mt-err').textContent = 'Could not create task: ' + (e.message || e); }
+  finally { btn.disabled = false; }
+};
+// Long-press menu: Reply / Make task / Copy
+function closeMsgMenu(){ document.querySelectorAll('.msg-menu').forEach(x => x.remove()); }
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.msg-menu')) closeMsgMenu(); }, true);
+async function openMsgMenu(m, anchor){
+  closeMsgMenu();
+  const can = await canManageChat(m.conversation_id || activeConversation?.id);
+  const menu = document.createElement('div'); menu.className = 'msg-menu';
+  menu.innerHTML = `<div data-a="reply"><i class="ti ti-arrow-back-up"></i> Reply</div>${can ? '<div data-a="task"><i class="ti ti-checklist"></i> Make task</div>' : ''}${m.content ? '<div data-a="copy"><i class="ti ti-copy"></i> Copy text</div>' : ''}`;
+  document.body.appendChild(menu);
+  const r = anchor.getBoundingClientRect(), mh = menu.offsetHeight, mw = menu.offsetWidth;
+  menu.style.top = Math.max(10, Math.min(window.innerHeight - mh - 10, r.bottom + 6 + mh > window.innerHeight ? r.top - mh - 6 : r.bottom + 6)) + 'px';
+  menu.style.left = Math.max(10, Math.min(window.innerWidth - mw - 10, r.left)) + 'px';
+  menu.querySelectorAll('[data-a]').forEach(x => x.onclick = async () => {
+    closeMsgMenu();
+    if (x.dataset.a === 'reply') startReply(m);
+    if (x.dataset.a === 'task') openMsgTask(m);
+    if (x.dataset.a === 'copy') { try { await navigator.clipboard.writeText(m.content); showToast('Copied'); } catch (e) {} }
+  });
 }
 
 /* ---------- @ tagging (people + Head Office) ---------- */
@@ -3083,6 +3215,7 @@ $('btn-send-message').onclick = async () => {
       if (error) { tmp.classList.remove('pending'); tmp.classList.add('failed'); tmp.querySelector('.time').innerHTML = '<i class="ti ti-alert-circle"></i> Not sent — tap to retry'; tmp.onclick = () => { tmp.remove(); $('input-message').value = text; if (rid && msgById[rid]) startReply(msgById[rid]); $('btn-send-message').click(); }; return; }
       if (tmp.isConnected) { const pv = tmp.previousElementSibling; if (pv && pv !== lastEl && pv.classList.contains('day-sep')) pv.remove(); tmp.remove(); lastRendered = before; }
       if (row && !renderedMessageIds.has(row.id)) { renderMessage(row); chatNewest = row.created_at; scrollMessagesToBottom(); markChatSeen(activeConversation.id, row.created_at); }
+      if (row && (row.mentions || []).length) { const w = document.querySelector(`#messages-list [data-mid="${row.id}"]`); if (w) offerTaskFor(row, w); }
       await raiseHeadOfficeTask(text, null);
     }
     $('mention-pop').style.display = 'none';
