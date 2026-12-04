@@ -2758,9 +2758,9 @@ function autoGrow(){ const ta = $('input-message'); ta.style.height = 'auto'; ta
 $('input-message').addEventListener('input', () => { autoGrow(); mentionSel = 0; updateMentionPop(); });
 $('input-message').addEventListener('blur', () => setTimeout(() => { $('mention-pop').style.display = 'none'; }, 150));
 async function mentionIdsFor(text){
-  if (!activeConversation || !/@/.test(text)) return null;
+  if (!activeConversation || !/@/.test(text || '')) return [];
   const ids = (await chatMembers(activeConversation.id)).filter(u => new RegExp('(^|\\s)@' + u.first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(text)).map(u => u.id);
-  return ids.length ? ids : null;
+  return ids;
 }
 async function raiseHeadOfficeTask(text, imageUrl){
   if (!HO_RE.test(text || '') || isHeadOfficeConv(activeConversation)) return;
