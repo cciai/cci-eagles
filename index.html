@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=76">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=77">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2.120.0">
@@ -256,6 +256,22 @@
   .ind-row{display:grid;grid-template-columns:1fr 76px 88px 30px;gap:6px;margin-bottom:8px;align-items:center;}
   .ind-row input,.ind-row select{width:100%;padding:10px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-primary);font-size:14px;}
   .ind-row .rm{color:var(--text-muted);text-align:center;cursor:pointer;font-size:18px;}
+  .reply-bar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--bg-card);border-top:1px solid var(--border);}
+  .reply-bar .rb-q{flex:1;min-width:0;border-left:3px solid var(--accent);padding:2px 0 2px 10px;}
+  .reply-bar .rb-n{font-size:12px;font-weight:800;color:var(--accent-dark);}
+  .reply-bar .rb-t{font-size:12.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .reply-bar .rb-x{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--text-muted);cursor:pointer;font-size:18px;}
+  .bubble .quote{display:block;border-left:3px solid var(--accent);background:rgba(0,0,0,.05);border-radius:6px;padding:5px 8px;margin:0 0 6px;cursor:pointer;max-width:100%;}
+  .msg.mine .bubble .quote{background:rgba(0,0,0,.08);border-left-color:var(--navy,#16243A);}
+  .bubble .quote .qn{font-size:11.5px;font-weight:800;color:var(--accent-dark);}
+  .msg.mine .bubble .quote .qn{color:var(--navy,#16243A);}
+  .bubble .quote .qt{font-size:12.5px;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .msg .reply-btn{position:absolute;top:50%;transform:translateY(-50%);right:-34px;width:28px;height:28px;border-radius:50%;background:var(--bg-card);border:1px solid var(--border);display:none;align-items:center;justify-content:center;color:var(--text-secondary);cursor:pointer;font-size:15px;}
+  .msg.mine .reply-btn{right:auto;left:-34px;}
+  @media (hover:hover){ .msg:hover .reply-btn{display:flex;} }
+  .msg.flash .bubble{animation:msgflash 1.6s ease;}
+  @keyframes msgflash{0%,40%{box-shadow:0 0 0 3px var(--accent);}100%{box-shadow:none;}}
+  .msg .bubble{transition:transform .15s ease;}
   .new-msg-pill{position:absolute;left:50%;transform:translateX(-50%);bottom:78px;background:var(--navy);color:#fff;font-size:12px;font-weight:700;padding:7px 14px;border-radius:16px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2);z-index:5;display:none;}
   .msg.mine{align-self:flex-end;}
   .msg .sender{font-size:11.5px;color:var(--accent-dark);font-weight:700;margin-bottom:3px;}
@@ -755,6 +771,7 @@
     <div id="pane-project-chat" style="flex:1;display:none;flex-direction:column;min-height:0;position:relative;">
       <div class="new-msg-pill" id="new-msg-pill"><i class="ti ti-arrow-down"></i> New messages</div>
       <div class="messages" id="messages-list"></div>
+      <div class="reply-bar" id="reply-bar" style="display:none;"><i class="ti ti-arrow-back-up" style="color:var(--accent-dark);font-size:18px;"></i><div class="rb-q"><div class="rb-n" id="rb-name"></div><div class="rb-t" id="rb-text"></div></div><div class="rb-x" id="rb-close"><i class="ti ti-x"></i></div></div>
       <div class="photo-preview-strip" id="photo-preview-strip" style="display:none;">
         <img id="photo-preview-img" src="">
         <div class="pp-label">Photo ready to send</div>
@@ -2641,7 +2658,7 @@ async function fetchMessages(convId, before){
   return { rows: (data || []).slice(0, CHAT_PAGE).reverse(), more };
 }
 async function loadMessages(convId){
-  renderedMessageIds = new Set(); lastRendered = null; chatConvId = convId;
+  renderedMessageIds = new Set(); lastRendered = null; chatConvId = convId; clearReply();
   const box = $('messages-list');
   box.innerHTML = '<div class="day-sep">Loading…</div>';
   try {
@@ -2725,7 +2742,7 @@ function subscribeMessages(convId){
 function appendLive(m){
   if (renderedMessageIds.has(m.id)) return;
   // replace my own optimistic bubble if it is still pending
-  if (m.sender_id === me.id) { const p = document.querySelector(`#messages-list .msg.pending[data-temp-text="${CSS.escape(m.content || '')}"]`); if (p) { p.remove(); lastRendered = p._before || lastRendered; } }
+  if (m.sender_id === me.id) { const p = document.querySelector(`#messages-list .msg.pending[data-temp-text="${CSS.escape(m.content || '')}"]`); if (p) { const pv = p.previousElementSibling; if (pv && pv !== p._lastEl && pv.classList.contains('day-sep')) pv.remove(); p.remove(); lastRendered = p._before || lastRendered; } }
   const box = $('messages-list'); const atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   renderMessage(m);
   chatNewest = m.created_at;
@@ -2785,7 +2802,11 @@ function renderMessage(m, target){
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     wrap.innerHTML = `${head}<div class="bubble">${atHighlight(m.content||'')}<div class="time">${time}${tick}</div></div>`;
   }
-  if (m.id) wrap.dataset.mid = m.id;
+  if (m.id) { wrap.dataset.mid = m.id; msgById[m.id] = m; }
+  if (m.msg_type === 'text' || m.msg_type === 'image') {
+    if (m.reply_to) addQuote(wrap, m.reply_to);
+    if (m.id || m._pending) attachReply(wrap, m);
+  }
   if (m._pending) { wrap.classList.add('pending'); wrap.dataset.tempText = m.content || ''; }
   if (m._failed) wrap.classList.add('failed');
   target.appendChild(wrap);
@@ -2855,6 +2876,63 @@ $('ind-submit').onclick = async () => {
   } catch (e) { $('ind-err').textContent = e.message || String(e); }
   finally { btn.disabled = false; btn.innerHTML = '<i class="ti ti-send"></i> Send indent'; }
 };
+
+
+/* ---------- reply to a message (WhatsApp style) ---------- */
+const msgById = {};
+let replyTo = null;
+function quoteText(q){ return q.msg_type === 'image' ? '📷 Photo' + (q.content ? ' · ' + q.content : '') : String(q.content || '').replace(/^🧾 /, ''); }
+function quoteName(q){ return q.sender_id === me.id ? 'You' : (q.ea_users?.name || 'Message'); }
+function fillQuote(el, q){ el.innerHTML = `<div class="qn">${esc(quoteName(q))}</div><div class="qt">${esc(quoteText(q))}</div>`; }
+function addQuote(wrap, id){
+  const b = wrap.querySelector('.bubble'); if (!b) return;
+  const el = document.createElement('div'); el.className = 'quote'; el.dataset.qid = id;
+  const q = msgById[id];
+  if (q) fillQuote(el, q); else { el.innerHTML = '<div class="qt">…</div>'; fetchQuote(id).then(x => { if (x) fillQuote(el, x); else el.innerHTML = '<div class="qt"><i>Message deleted</i></div>'; }); }
+  el.onclick = (e) => { e.stopPropagation(); jumpTo(id); };
+  b.insertBefore(el, b.firstChild);
+}
+async function fetchQuote(id){
+  if (msgById[id]) return msgById[id];
+  const { data } = await sb.from('ea_messages').select('id, content, msg_type, sender_id, created_at, ea_users(name)').eq('id', id).maybeSingle();
+  if (data) msgById[id] = Object.assign({ _quoteOnly: true }, data);
+  return data;
+}
+function jumpTo(id){
+  const el = document.querySelector(`#messages-list [data-mid="${id}"]`);
+  if (!el) { showToast('That message is further up — tap “Load earlier messages”.'); return; }
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+function startReply(m){
+  if (!m || !m.id) return;
+  replyTo = m;
+  $('rb-name').textContent = 'Replying to ' + quoteName(m);
+  $('rb-text').textContent = quoteText(m);
+  $('reply-bar').style.display = 'flex';
+  $('input-message').focus();
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+function clearReply(){ replyTo = null; $('reply-bar').style.display = 'none'; }
+$('rb-close').onclick = clearReply;
+function attachReply(wrap, m){
+  const b = wrap.querySelector('.bubble'); if (!b) return;
+  // desktop: hover button
+  const btn = document.createElement('div'); btn.className = 'reply-btn'; btn.title = 'Reply'; btn.innerHTML = '<i class="ti ti-arrow-back-up"></i>';
+  btn.onclick = (e) => { e.stopPropagation(); startReply(msgById[m.id] || m); };
+  wrap.appendChild(btn);
+  // phone: swipe right on the bubble, or long-press
+  let x0 = null, y0 = null, dx = 0, lp = null, moved = false;
+  b.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; moved = false;
+    lp = setTimeout(() => { if (!moved) { startReply(msgById[m.id] || m); x0 = null; } }, 550); }, { passive: true });
+  b.addEventListener('touchmove', (e) => { if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
+    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { moved = true; clearTimeout(lp); }
+    if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) { x0 = null; b.style.transform = ''; return; }
+    if (dx > 0) b.style.transform = `translateX(${Math.min(dx, 70)}px)`; }, { passive: true });
+  const end = () => { clearTimeout(lp); if (x0 != null && dx > 55) startReply(msgById[m.id] || m); x0 = null; b.style.transform = ''; };
+  b.addEventListener('touchend', end); b.addEventListener('touchcancel', end);
+  b.addEventListener('contextmenu', (e) => { if (e.pointerType === 'touch' || matchMedia('(hover:none)').matches) e.preventDefault(); });
+}
 
 /* ---------- @ tagging (people + Head Office) ---------- */
 const HO_RE = /@\s*head\s*office\b/i;
@@ -2989,20 +3067,21 @@ $('btn-send-message').onclick = async () => {
   try {
     if (pendingPhotoFile) {
       const url = await uploadPhoto(pendingPhotoFile, activeConversation.id);
-      const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'image', image_url: url, content: text || null, mentions: await mentionIdsFor(text) }).select('*, ea_users(name, role)').single();
+      const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'image', image_url: url, content: text || null, mentions: await mentionIdsFor(text), reply_to: replyTo?.id || null }).select('*, ea_users(name, role)').single();
       if (row) { renderMessage(row); scrollMessagesToBottom(); }
       pendingPhotoFile = null; $('chat-photo-input').value = ''; $('photo-preview-strip').style.display = 'none';
-      $('input-message').value = '';
+      $('input-message').value = ''; clearReply();
       await raiseHeadOfficeTask(text, url);
     } else {
       $('input-message').value = ''; autoGrow();
-      const before = lastRendered;
-      const tmp = renderMessage({ msg_type: 'text', content: text, sender_id: me.id, created_at: new Date().toISOString(), _pending: true });
-      tmp._before = before;
+      const before = lastRendered, lastEl = $('messages-list').lastElementChild;
+      const rid = replyTo?.id || null; clearReply();
+      const tmp = renderMessage({ msg_type: 'text', content: text, sender_id: me.id, created_at: new Date().toISOString(), _pending: true, reply_to: rid });
+      tmp._before = before; tmp._lastEl = lastEl;
       scrollMessagesToBottom();
-      const { data: row, error } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'text', content: text, mentions: await mentionIdsFor(text) }).select('*, ea_users(name, role)').single();
-      if (error) { tmp.classList.remove('pending'); tmp.classList.add('failed'); tmp.querySelector('.time').innerHTML = '<i class="ti ti-alert-circle"></i> Not sent — tap to retry'; tmp.onclick = () => { tmp.remove(); $('input-message').value = text; $('btn-send-message').click(); }; return; }
-      if (tmp.isConnected) { tmp.remove(); lastRendered = before; }
+      const { data: row, error } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'text', content: text, mentions: await mentionIdsFor(text), reply_to: rid }).select('*, ea_users(name, role)').single();
+      if (error) { tmp.classList.remove('pending'); tmp.classList.add('failed'); tmp.querySelector('.time').innerHTML = '<i class="ti ti-alert-circle"></i> Not sent — tap to retry'; tmp.onclick = () => { tmp.remove(); $('input-message').value = text; if (rid && msgById[rid]) startReply(msgById[rid]); $('btn-send-message').click(); }; return; }
+      if (tmp.isConnected) { const pv = tmp.previousElementSibling; if (pv && pv !== lastEl && pv.classList.contains('day-sep')) pv.remove(); tmp.remove(); lastRendered = before; }
       if (row && !renderedMessageIds.has(row.id)) { renderMessage(row); chatNewest = row.created_at; scrollMessagesToBottom(); markChatSeen(activeConversation.id, row.created_at); }
       await raiseHeadOfficeTask(text, null);
     }
