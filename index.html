@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=75">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=76">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2.120.0">
@@ -2757,8 +2757,9 @@ function renderMessage(m, target){
     wrap.className = 'msg';   // never 'mine' / grouped: posted by the Purchase Desk, not by the person it is filed under
     const pl = String(m.content).split('\n'), ph = pl.shift() || '', pf = pl.length && /^Issued to supplier/.test(pl[pl.length - 1]) ? pl.pop() : '';
     const pci = pl.findIndex(x => /^Supplier phone:/.test(x)), pc = pci >= 0 ? pl.splice(pci, 1)[0] : '', pnum = (pc.match(/[+\d][\d\s\-+]{6,}/) || [''])[0].replace(/[^\d+]/g, '');
+    const pono = (ph.match(/PO\s+(\S+)/) || ['', ''])[1];
     const pwho = (pc.match(/\(([^)]*)\)\s*$/) || ['', ''])[1], pshow = pnum ? (pwho ? pwho + ' \u00B7 ' : '') + pc.replace(/^Supplier phone:\s*/, '').replace(/\s*\([^)]*\)\s*$/, '') : '';
-    wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-file-text"></i> PURCHASE ORDER <small>${esc(ph.replace(/^\u{1F4C4} PO /u, ''))}</small></div><div style="font-size:14px;line-height:1.45;margin:6px 0 8px">The following materials have been ordered. Please follow up with the supplier for delivery.</div>${pnum ? `<a href="tel:${esc(pnum)}" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:8px 12px;border-radius:6px;background:var(--navy,#16243A);color:#fff;font-size:13px;font-weight:700;text-decoration:none"><i class="ti ti-phone"></i> Call supplier \u00B7 ${esc(pshow)}</a>` : ''}<ol>${pl.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${pf ? `<div class="meta" style="margin-top:4px;font-size:12px;opacity:.75">${esc(pf)}</div>` : ''}<div class="time">${time}</div></div>`;
+    wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-file-text"></i> PURCHASE ORDER <small>${esc(ph.replace(/^\u{1F4C4} PO /u, ''))}</small></div><div style="font-size:14px;line-height:1.45;margin:6px 0 8px">The following materials have been ordered. Please follow up with the supplier for delivery.</div>${pnum ? `<a href="tel:${esc(pnum)}" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:8px 12px;border-radius:6px;background:var(--navy,#16243A);color:#fff;font-size:13px;font-weight:700;text-decoration:none"><i class="ti ti-phone"></i> Call supplier \u00B7 ${esc(pshow)}</a>` : ''}${pono ? `<a href="${CAMELS_SITE_URL}?grn=${encodeURIComponent(pono)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin:0 0 8px 6px;padding:8px 12px;border-radius:6px;background:var(--accent,#D9AB52);color:#14203A;font-size:13px;font-weight:800;text-decoration:none"><i class="ti ti-truck-delivery"></i> GRN</a>` : ''}<ol>${pl.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${pf ? `<div class="meta" style="margin-top:4px;font-size:12px;opacity:.75">${esc(pf)}</div>` : ''}<div class="time">${time}</div></div>`;
   } else if (m.msg_type === 'material' && /^\u{1F6D2} PURCHASE DESK/u.test(m.content || '')) {
     // standing note from the Purchase Desk after an indent is raised (lead-time reminder)
     wrap.className = 'msg';
@@ -2800,6 +2801,7 @@ function showToast(msg){
   if (!t) { t = document.createElement('div'); t.id = 'ea-toast'; t.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 16px;border-radius:20px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:90vw;text-align:center;transition:opacity .3s;'; document.body.appendChild(t); }
   t.textContent = msg; t.style.opacity = '1'; clearTimeout(t._h); t._h = setTimeout(() => { t.style.opacity = '0'; }, 3500);
 }
+const CAMELS_SITE_URL = 'https://cciai.github.io/CCI-PQS-ERP/site.html';
 /* ---------- Raise indent (site chat -> Head Office task + CAMELS purchase desk) ---------- */
 const IND_UNITS = ['nos','bags','kg','MT','cum','sqft','sqm','rft','rmt','ltr','rolls','bundles','sets','boxes','loads','trips','pairs'];
 const IND_COMMON = ['Cement OPC 53','Cement PPC','M-Sand','P-Sand','20mm aggregate','12mm aggregate','40mm aggregate','Fly ash bricks','Solid blocks 6"','Solid blocks 4"','AAC blocks','TMT 8mm','TMT 10mm','TMT 12mm','TMT 16mm','TMT 20mm','TMT 25mm','Binding wire','Cover blocks','Plywood 12mm','Plywood 18mm','Shuttering oil','Nails 3"','Nails 2"','Wire mesh','PVC conduit 25mm','Waterproofing compound','Curing compound','Hollow blocks','Scaffolding pipes','Couplers','Props','Safety helmets','Safety shoes','Gloves'];
