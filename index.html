@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=85">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=86">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2.120.0">
@@ -351,6 +351,26 @@
   .seen-sheet .ss{background:var(--bg-card);width:100%;max-width:480px;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:70vh;overflow-y:auto;}
   .seen-sheet h4{margin:0 0 4px;font-size:15px;} .seen-sheet .sh{font-size:12px;color:var(--text-muted);margin:12px 0 6px;font-weight:700;letter-spacing:.04em;}
   .seen-sheet .sp{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;} .seen-sheet .sp span{color:var(--text-muted);font-size:12px;}
+  #media-screen{position:fixed;inset:0;z-index:55;background:var(--bg-app);display:none;flex-direction:column;}
+  #media-screen.open{display:flex;}
+  .ms-head{display:flex;align-items:center;gap:10px;padding:12px 12px 10px;padding-top:calc(12px + env(safe-area-inset-top));background:var(--navy,#16243A);color:#fff;}
+  .ms-head .back{font-size:22px;cursor:pointer;padding:4px;} .ms-head .t{font-weight:800;font-size:15.5px;} .ms-head .st{font-size:12px;opacity:.75;}
+  .ms-tabs{display:flex;background:var(--bg-card);border-bottom:1px solid var(--border);}
+  .ms-tabs div{flex:1;text-align:center;padding:11px 4px;font-size:13px;font-weight:700;color:var(--text-muted);cursor:pointer;border-bottom:2px solid transparent;}
+  .ms-tabs div.on{color:var(--text-primary);border-bottom-color:var(--accent);}
+  .ms-search{padding:8px 12px;background:var(--bg-card);border-bottom:1px solid var(--border);display:flex;gap:8px;}
+  .ms-search input,.ms-search select{padding:9px 12px;border:1px solid var(--border);border-radius:18px;font-size:14px;background:var(--bg-app);color:var(--text-primary);}
+  .ms-search input{flex:1;min-width:0;} .ms-search select{max-width:38%;}
+  .ms-body{flex:1;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom);}
+  .ms-month{padding:12px 14px 6px;font-size:12px;font-weight:800;color:var(--text-muted);letter-spacing:.04em;}
+  .ms-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:0 2px;}
+  @media (min-width:700px){ .ms-grid{grid-template-columns:repeat(6,1fr);} }
+  .ms-grid img{width:100%;aspect-ratio:1;object-fit:cover;display:block;cursor:pointer;background:#ddd;}
+  .ms-row{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg-card);border-bottom:1px solid var(--border);}
+  .ms-row .file-card{flex:1;min-width:0;max-width:none;padding:0;}
+  .ms-row .meta{font-size:11.5px;color:var(--text-muted);margin-top:2px;}
+  .ms-row .go{font-size:12px;font-weight:700;color:var(--accent-dark);cursor:pointer;white-space:nowrap;padding:6px;}
+  .ms-empty{padding:40px 20px;text-align:center;color:var(--text-muted);font-size:14px;}
   .bubble.deleted{font-style:italic;opacity:.65;}
   .edited-tag{font-style:italic;opacity:.75;margin-right:4px;}
   .pp-thumbs{display:flex;gap:6px;overflow-x:auto;max-width:60vw;}
@@ -766,6 +786,12 @@
   </div>
 
   <!-- PROJECT DETAIL (Tasks + Chat + Progress + DLR) -->
+  <div id="media-screen">
+    <div class="ms-head"><span class="back" id="ms-back"><i class="ti ti-arrow-left"></i></span><div><div class="t" id="ms-title">Media &amp; documents</div><div class="st" id="ms-sub"></div></div></div>
+    <div class="ms-tabs"><div data-mt="image" class="on">Photos</div><div data-mt="file">Documents</div><div data-mt="audio">Voice</div></div>
+    <div class="ms-search"><input type="search" id="ms-q" placeholder="Search name, caption or sender"><select id="ms-who"><option value="">Everyone</option></select></div>
+    <div class="ms-body" id="ms-body"></div>
+  </div>
   <div class="screen" id="screen-project">
     <div class="thread-header">
       <div class="back" id="btn-back-to-projects"><i class="ti ti-chevron-left"></i></div>
@@ -778,6 +804,7 @@
         <div class="gname" id="thread-name">—</div>
         <div class="gmeta" id="thread-meta">—</div>
       </div>
+      <div class="icon-btn-hdr" id="btn-chat-media" title="Photos, documents & voice notes"><i class="ti ti-folders"></i></div>
       <div class="icon-btn-hdr" id="btn-chat-search" style="display:none;" title="Search chat"><i class="ti ti-search"></i></div>
       <div class="icon-btn-hdr" id="btn-project-settings" style="display:none;"><i class="ti ti-settings"></i></div>
       <div class="icon-btn-hdr" id="btn-manage-members" style="display:flex;margin-left:auto;gap:6px;width:auto;padding:0 10px;border-radius:16px;background:rgba(255,255,255,0.08);" title="See who's on this project"><i class="ti ti-users"></i><span id="team-count-badge" style="font-size:12px;font-weight:700;"></span></div>
@@ -2997,6 +3024,74 @@ async function sendVoice(){
     if (error) throw error;
     if (row && !renderedMessageIds.has(row.id)) { renderMessage(row); scrollMessagesToBottom(); }
   } catch (e) { showToast('Could not send voice note: ' + (e.message || e)); }
+}
+
+/* ---------- Media, documents & voice notes of a chat (WhatsApp "Media, links and docs") ---------- */
+const MS = { conv: null, rows: [], tab: 'image' };
+$('btn-chat-media').onclick = () => openMediaScreen(activeConversation);
+$('ms-back').onclick = () => { $('media-screen').classList.remove('open'); if (voicePlaying) voicePlaying.pause(); };
+document.querySelectorAll('[data-mt]').forEach(t => t.onclick = () => { MS.tab = t.dataset.mt; document.querySelectorAll('[data-mt]').forEach(x => x.classList.toggle('on', x === t)); renderMedia(); });
+$('ms-q').oninput = () => { clearTimeout(MS.t); MS.t = setTimeout(renderMedia, 200); };
+$('ms-who').onchange = renderMedia;
+async function openMediaScreen(conv){
+  if (!conv) return;
+  MS.conv = conv; $('ms-title').textContent = conv.name; $('ms-sub').textContent = 'Photos, documents & voice notes';
+  $('ms-q').value = ''; $('ms-who').value = ''; $('media-screen').classList.add('open');
+  $('ms-body').innerHTML = '<div class="ms-empty">Loading…</div>';
+  const rows = []; let from = 0;
+  // everything ever shared in this chat (newest first), 1000 at a time
+  while (true) {
+    const { data, error } = await sb.from('ea_messages').select('id, conversation_id, msg_type, image_url, file_url, file_name, file_size, duration_sec, content, sender_id, created_at, ea_users(name, role)').eq('conversation_id', conv.id).in('msg_type', ['image', 'file', 'audio']).is('deleted_at', null).order('created_at', { ascending: false }).range(from, from + 999);
+    if (error) { $('ms-body').innerHTML = `<div class="ms-empty">${esc(error.message)}</div>`; return; }
+    rows.push(...(data || [])); if (!data || data.length < 1000 || MS.conv !== conv) break; from += 1000;
+  }
+  if (MS.conv !== conv) return;
+  MS.rows = rows;
+  const people = [...new Map(rows.map(r => [r.sender_id, r.ea_users?.name || '—'])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  $('ms-who').innerHTML = '<option value="">Everyone</option>' + people.map(([id, n]) => `<option value="${id}">${esc(id === me.id ? 'Me' : n)}</option>`).join('');
+  const c = t => rows.filter(r => r.msg_type === t).length;
+  document.querySelector('[data-mt="image"]').textContent = `Photos (${c('image')})`;
+  document.querySelector('[data-mt="file"]').textContent = `Documents (${c('file')})`;
+  document.querySelector('[data-mt="audio"]').textContent = `Voice (${c('audio')})`;
+  renderMedia();
+}
+function dmyOf(ts){ return localISO(new Date(ts)).split('-').reverse().join('-'); }
+function renderMedia(){
+  const q = $('ms-q').value.trim().toLowerCase(), who = $('ms-who').value;
+  const list = MS.rows.filter(r => r.msg_type === MS.tab && (!who || r.sender_id === who) && (!q || [r.file_name, r.content, r.ea_users?.name, dmyOf(r.created_at)].some(x => String(x || '').toLowerCase().includes(q))));
+  const body = $('ms-body');
+  if (!list.length) { body.innerHTML = `<div class="ms-empty"><i class="ti ti-${MS.tab === 'image' ? 'photo' : MS.tab === 'file' ? 'file-text' : 'microphone'}" style="font-size:34px;display:block;margin-bottom:8px;opacity:.5"></i>${q || who ? 'Nothing matches your search' : MS.tab === 'image' ? 'No photos shared in this chat yet' : MS.tab === 'file' ? 'No documents shared in this chat yet' : 'No voice notes in this chat yet'}</div>`; return; }
+  // group by month, like WhatsApp
+  const groups = []; list.forEach(r => { const d = new Date(r.created_at); const k = d.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }); const g = groups[groups.length - 1]; if (g && g.k === k) g.rows.push(r); else groups.push({ k, rows: [r] }); });
+  body.innerHTML = ''; const imgs = MS.tab === 'image' ? list : null;
+  groups.forEach(g => {
+    body.insertAdjacentHTML('beforeend', `<div class="ms-month">${esc(g.k.toUpperCase())} · ${g.rows.length}</div>`);
+    if (MS.tab === 'image') {
+      const grid = document.createElement('div'); grid.className = 'ms-grid';
+      g.rows.forEach(r => { const im = document.createElement('img'); im.loading = 'lazy'; im.src = r.image_url; im.alt = r.content || 'Photo'; im.title = `${r.ea_users?.name || ''} · ${dmyOf(r.created_at)}${r.content ? ' · ' + r.content : ''}`;
+        im.onclick = () => { msgById[r.id] = msgById[r.id] || r; IV.list = imgs; $('image-viewer').classList.add('open'); ivShow(imgs.indexOf(r)); }; grid.appendChild(im); });
+      body.appendChild(grid);
+    } else {
+      g.rows.forEach(r => {
+        const row = document.createElement('div'); row.className = 'ms-row';
+        const who = esc(r.sender_id === me.id ? 'You' : (r.ea_users?.name || '')), when = dmyOf(r.created_at) + ' ' + new Date(r.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+        if (r.msg_type === 'file') {
+          row.innerHTML = `<div style="flex:1;min-width:0">${fileCard(r)}<div class="meta">${who} · ${when}${r.content ? ' · ' + esc(r.content) : ''}</div></div><span class="go">Show in chat</span>`;
+          row.querySelector('.file-card').onclick = () => openFile(r);
+        } else {
+          row.innerHTML = `<div style="flex:1;min-width:0"><div class="voice" style="max-width:none"><div class="vp"><i class="ti ti-player-play"></i></div><div class="vbar"><i></i><b></b></div><span class="vt">${fmtDur(r.duration_sec)}</span></div><div class="meta">${who} · ${when}</div></div><span class="go">Show in chat</span>`;
+          wireVoice(row.querySelector('.voice'), r);
+        }
+        row.querySelector('.go').onclick = () => showInChat(r);
+        body.appendChild(row);
+      });
+    }
+  });
+}
+async function showInChat(r){
+  $('media-screen').classList.remove('open'); if (voicePlaying) voicePlaying.pause();
+  if (activeConversation?.id !== r.conversation_id || $('pane-project-chat').style.display === 'none') { await openProject(r.conversation_id, 'chat'); await new Promise(x => setTimeout(x, 700)); }
+  jumpToSearched(r.id, r.created_at);
 }
 
 function delBubble(m, time){ return `<div class="bubble deleted"><i class="ti ti-ban"></i> ${m.sender_id === me.id ? 'You deleted this message' : 'This message was deleted'}<div class="time">${time}</div></div>`; }
