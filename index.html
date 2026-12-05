@@ -4584,23 +4584,29 @@ $('btn-view-wbs-report').onclick = async () => {
   const pctMonthAgo = weightedPctAsOfDate(flatItems, updatesByItem, monthAgo);
   const weekDelta = overallPct - pctWeekAgo;
   const monthDelta = overallPct - pctMonthAgo;
+  // only activities that have started: a block at 0% is left out, and so is any 0% activity inside a block
+  const shown = tree.filter(i => Number(i.effectivePct) > 0).map(i => Object.assign({}, i, { children: i.children.filter(c => Number(c.progress_pct) > 0) }));
+  const hiddenN = flatItems.length - shown.reduce((n, i) => n + 1 + i.children.length, 0);
+  const hiddenNote = hiddenN > 0 ? `${hiddenN} activit${hiddenN === 1 ? 'y' : 'ies'} not yet started (0%) not shown` : '';
+  const repDate = localISO(new Date()).split('-').reverse().join('-');
   const deltaChip = (d) => `<span style="font-weight:700;color:${d>=0?'var(--success)':'var(--danger)'};">${d>=0?'+':''}${d.toFixed(1)}%</span>`;
 
   $('wbs-report-body').innerHTML = `
     <div style="text-align:center;margin-bottom:14px;">
       <div style="font-size:11px;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;">${esc(activeConversation.name)}</div>
       <div style="font-size:44px;font-weight:700;font-family:var(--font-display);color:var(--accent-dark);margin-top:4px;">${overallPct.toFixed(1)}%</div>
-      <div style="font-size:12px;color:var(--text-muted);">Weighted completion · ${new Date().toLocaleDateString()}</div>
+      <div style="font-size:12px;color:var(--text-muted);">Weighted completion · ${repDate}</div>
     </div>
     <div class="stat-tile-row">
       <div class="stat-tile"><div class="n">${deltaChip(weekDelta)}</div><div class="l">vs 7 days ago</div></div>
       <div class="stat-tile"><div class="n">${deltaChip(monthDelta)}</div><div class="l">vs 30 days ago</div></div>
     </div>
-    ${tree.map(i=>`
+    ${shown.map(i=>`
       <div style="padding:9px 0;border-bottom:1px solid var(--border);font-size:13.5px;">
         <div style="display:flex;justify-content:space-between;"><span><b>${i.code}</b> ${esc(i.name)} <span style="color:var(--text-muted);font-size:11.5px;">(wt ${i.weight_pct}%)</span></span><strong>${i.effectivePct}%</strong></div>
         ${i.children.map(c=>`<div style="display:flex;justify-content:space-between;padding-left:16px;font-size:12.5px;color:var(--text-secondary);margin-top:4px;"><span>${c.code} ${esc(c.name)}</span><span>${c.progress_pct}%</span></div>`).join('')}
-      </div>`).join('') || '<p style="color:var(--text-muted);font-size:13px;">No WBS items yet.</p>'}
+      </div>`).join('') || `<p style="color:var(--text-muted);font-size:13px;">${flatItems.length ? 'No activity has started yet.' : 'No WBS items yet.'}</p>`}
+    ${hiddenNote && shown.length ? `<div style="font-size:11.5px;color:var(--text-muted);margin-top:8px;">${hiddenNote}</div>` : ''}
     <div style="display:flex;gap:8px;margin-top:16px;">
       <button class="btn secondary" id="btn-print-wbs-report" style="margin-top:0;"><i class="ti ti-printer"></i> Print / PDF</button>
       <button class="btn secondary" id="btn-whatsapp-wbs-report" style="margin-top:0;"><i class="ti ti-brand-whatsapp"></i> WhatsApp</button>
@@ -4608,20 +4614,21 @@ $('btn-view-wbs-report').onclick = async () => {
   `;
   $('btn-print-wbs-report').onclick = () => {
     const rows = [];
-    tree.forEach(i => {
+    shown.forEach(i => {
       rows.push([`<b>${i.code} ${esc(i.name)}</b>`, i.weight_pct+'%', i.effectivePct+'%']);
       i.children.forEach(c => rows.push([`&nbsp;&nbsp;${c.code} ${esc(c.name)}`, '—', c.progress_pct+'%']));
     });
     printBrandedReport(
       activeConversation.name + ' — Progress Report',
-      `Weighted completion: ${overallPct.toFixed(1)}% · This week: ${weekDelta>=0?'+':''}${weekDelta.toFixed(1)}% · This month: ${monthDelta>=0?'+':''}${monthDelta.toFixed(1)}% · ${new Date().toLocaleDateString()}`,
+      `Weighted completion: ${overallPct.toFixed(1)}% · This week: ${weekDelta>=0?'+':''}${weekDelta.toFixed(1)}% · This month: ${monthDelta>=0?'+':''}${monthDelta.toFixed(1)}% · ${repDate}${hiddenNote ? ' · ' + hiddenNote : ''}`,
       ['WBS Item', 'Weight', 'Progress'],
       rows
     );
   };
   $('btn-whatsapp-wbs-report').onclick = () => {
-    let text = `*${activeConversation.name} — Progress Report*\n${new Date().toLocaleDateString()}\n\nOverall: ${overallPct.toFixed(1)}%\nThis week: ${weekDelta>=0?'+':''}${weekDelta.toFixed(1)}%\nThis month: ${monthDelta>=0?'+':''}${monthDelta.toFixed(1)}%\n\n`;
-    tree.forEach(i => { text += `${i.code} ${i.name} (wt ${i.weight_pct}%): ${i.effectivePct}%\n`; i.children.forEach(c => { text += `  ${c.code} ${c.name}: ${c.progress_pct}%\n`; }); });
+    let text = `*${activeConversation.name} — Progress Report*\n${repDate}\n\nOverall: ${overallPct.toFixed(1)}%\nThis week: ${weekDelta>=0?'+':''}${weekDelta.toFixed(1)}%\nThis month: ${monthDelta>=0?'+':''}${monthDelta.toFixed(1)}%\n\n`;
+    shown.forEach(i => { text += `${i.code} ${i.name} (wt ${i.weight_pct}%): ${i.effectivePct}%\n`; i.children.forEach(c => { text += `  ${c.code} ${c.name}: ${c.progress_pct}%\n`; }); });
+    if (hiddenNote) text += `\n_${hiddenNote}_`;
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
   };
   toggleSheet('wbs-report-sheet', true);
