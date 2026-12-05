@@ -2874,8 +2874,8 @@ function renderMessage(m, target){
   } else if (m.msg_type === 'material' && /^\u{1F6D2} PURCHASE DESK/u.test(m.content || '')) {
     // standing note from the Purchase Desk after an indent is raised (lead-time reminder)
     wrap.className = 'msg';
-    const nl = String(m.content).split('\n'); nl.shift();
-    wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-clock-hour-4"></i> LEAD TIME NOTE</div><div style="font-size:14px;line-height:1.5;margin:6px 0 4px">${nl.filter(Boolean).map(x => esc(x)).join('<br><br>')}</div><div class="time">${time}</div></div>`;
+    const nl = String(m.content).split('\n'), ntitle = ((nl.shift() || '').split('|')[1] || 'LEAD TIME NOTE').trim();
+    wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-clock-hour-4"></i> ${esc(ntitle)}</div><div style="font-size:14px;line-height:1.5;margin:6px 0 4px">${nl.filter(Boolean).map(x => esc(x)).join('<br><br>')}</div><div class="time">${time}</div></div>`;
   } else if (m.msg_type === 'material') {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     const lines = String(m.content || '').split('\n');
