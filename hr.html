@@ -6,8 +6,8 @@
 <title>EAGLES HR — Cameo Constructions</title>
 <meta name="theme-color" content="#16243A">
 <link rel="icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<link rel="modulepreload" href="lib/supabase-2.120.0.js">
+<link rel="stylesheet" href="fonts/barlow.css">
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=86">
 <style>
 :root{
@@ -208,7 +208,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 <div id="drawer-root"></div>
 
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.120.0';
+import { createClient } from './lib/supabase-2.120.0.js';
 const SUPABASE_URL = 'https://cnvxmpnudgjwdoccvqbk.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_BiUGP07QC3_JKITcHSqqDg_gDq3lrUQ';
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'eagles-auth' } });
