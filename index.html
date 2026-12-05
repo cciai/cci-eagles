@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=78">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=80">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2.120.0">
@@ -319,7 +319,28 @@
 
   #image-viewer{display:none;position:fixed;inset:0;background:rgba(6,9,14,0.95);z-index:60;align-items:center;justify-content:center;flex-direction:column;}
   #image-viewer.open{display:flex;}
-  #image-viewer img{max-width:92%;max-height:80%;border-radius:4px;box-shadow:0 10px 40px rgba(0,0,0,0.5);}
+  #image-viewer .iv-stage{position:absolute;inset:0;overflow:hidden;touch-action:none;display:flex;align-items:center;justify-content:center;}
+  #image-viewer img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-drag:none;}
+  #image-viewer .iv-count{position:absolute;bottom:calc(84px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:rgba(255,255,255,.7);font-size:12.5px;pointer-events:none;}
+  #image-viewer .iv-nav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:none;align-items:center;justify-content:center;font-size:22px;cursor:pointer;z-index:2;}
+  @media (hover:hover){ #image-viewer .iv-nav{display:flex;} }
+  #image-viewer .iv-prev{left:16px;} #image-viewer .iv-next{right:16px;}
+  #image-viewer .iv-actions,#image-viewer .iv-meta,#image-viewer .iv-close{z-index:3;}
+  .file-card{display:flex;align-items:center;gap:10px;min-width:220px;max-width:300px;padding:4px 2px 6px;cursor:pointer;}
+  .file-card .fi{width:40px;height:46px;border-radius:6px;background:var(--navy,#16243A);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;}
+  .file-card .fn{font-size:13.5px;font-weight:700;word-break:break-word;}
+  .file-card .fs{font-size:11.5px;opacity:.7;}
+  .file-card .fd{margin-left:auto;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .bubble.deleted{font-style:italic;opacity:.65;}
+  .edited-tag{font-style:italic;opacity:.75;margin-right:4px;}
+  .pp-thumbs{display:flex;gap:6px;overflow-x:auto;max-width:60vw;}
+  .pp-thumbs img{width:46px;height:46px;object-fit:cover;border-radius:6px;}
+  .chat-search{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--bg-card);border-bottom:1px solid var(--border);}
+  .chat-search input{flex:1;padding:9px 12px;border:1px solid var(--border);border-radius:18px;font-size:14px;background:var(--bg-app);color:var(--text-primary);}
+  .search-results{position:absolute;left:0;right:0;top:52px;bottom:0;background:var(--bg-app);z-index:6;overflow-y:auto;}
+  .search-results .sr{padding:11px 14px;border-bottom:1px solid var(--border);cursor:pointer;background:var(--bg-card);}
+  .search-results .sr .sm{font-size:11.5px;color:var(--text-muted);margin-bottom:3px;}
+  .search-results .sr mark{background:color-mix(in srgb,var(--accent) 45%,transparent);color:inherit;border-radius:2px;}
   #image-viewer .iv-actions{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom));left:0;right:0;display:flex;justify-content:center;gap:12px;}
   #image-viewer .iv-btn{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-text,#14203A);font-weight:700;font-size:14px;padding:12px 20px;border-radius:24px;cursor:pointer;border:none;}
   #image-viewer .iv-btn.ghost{background:rgba(255,255,255,0.14);color:#fff;}
@@ -737,6 +758,7 @@
         <div class="gname" id="thread-name">—</div>
         <div class="gmeta" id="thread-meta">—</div>
       </div>
+      <div class="icon-btn-hdr" id="btn-chat-search" style="display:none;" title="Search chat"><i class="ti ti-search"></i></div>
       <div class="icon-btn-hdr" id="btn-project-settings" style="display:none;"><i class="ti ti-settings"></i></div>
       <div class="icon-btn-hdr" id="btn-manage-members" style="display:flex;margin-left:auto;gap:6px;width:auto;padding:0 10px;border-radius:16px;background:rgba(255,255,255,0.08);" title="See who's on this project"><i class="ti ti-users"></i><span id="team-count-badge" style="font-size:12px;font-weight:700;"></span></div>
     </div>
@@ -780,24 +802,27 @@
       <div class="board-wrap" id="proj-task-board-view" style="display:none;"></div>
     </div>
     <div id="pane-project-chat" style="flex:1;display:none;flex-direction:column;min-height:0;position:relative;">
+      <div class="chat-search" id="chat-search" style="display:none;"><i class="ti ti-search" style="color:var(--text-muted)"></i><input type="search" id="chat-search-input" placeholder="Search this chat"><span class="chat-action" id="chat-search-close" style="padding:6px 10px;">Close</span></div>
+      <div class="search-results" id="chat-search-results" style="display:none;"></div>
       <div class="new-msg-pill" id="new-msg-pill"><i class="ti ti-arrow-down"></i> New messages</div>
       <div class="messages" id="messages-list"></div>
       <div class="reply-bar" id="reply-bar" style="display:none;"><i class="ti ti-arrow-back-up" style="color:var(--accent-dark);font-size:18px;"></i><div class="rb-q"><div class="rb-n" id="rb-name"></div><div class="rb-t" id="rb-text"></div></div><div class="rb-x" id="rb-close"><i class="ti ti-x"></i></div></div>
       <div class="photo-preview-strip" id="photo-preview-strip" style="display:none;">
-        <img id="photo-preview-img" src="">
-        <div class="pp-label">Photo ready to send</div>
+        <div class="pp-thumbs" id="photo-preview-thumbs"><img id="photo-preview-img" src=""></div>
+        <div class="pp-label" id="photo-preview-label">Photo ready to send</div>
         <div class="pp-remove" id="btn-remove-photo">Remove</div>
       </div>
       <div class="chat-actions" id="chat-actions"><div class="chat-action" id="btn-raise-indent"><i class="ti ti-clipboard-list"></i> Raise indent</div></div>
       <div class="composer">
         <div class="mention-pop" id="mention-pop" style="display:none;"></div>
-        <div class="photo-choice" id="photo-choice" style="display:none;"><div id="pc-camera"><i class="ti ti-camera"></i> Take photo</div><div id="pc-gallery"><i class="ti ti-photo"></i> Choose from gallery</div></div>
+        <div class="photo-choice" id="photo-choice" style="display:none;"><div id="pc-camera"><i class="ti ti-camera"></i> Take photo</div><div id="pc-gallery"><i class="ti ti-photo"></i> Photos from gallery</div><div id="pc-file"><i class="ti ti-file-text"></i> Document / PDF</div></div>
         <div class="composer-pill">
-          <div class="icon-btn" id="btn-attach-photo"><i class="ti ti-camera"></i></div>
+          <div class="icon-btn" id="btn-attach-photo"><i class="ti ti-paperclip"></i></div>
           <textarea id="input-message" rows="1" placeholder="Message… type @ to tag someone or Head Office"></textarea>
         </div>
         <input type="file" id="chat-photo-input" accept="image/*" capture="environment" style="display:none;">
-        <input type="file" id="chat-gallery-input" accept="image/*" style="display:none;">
+        <input type="file" id="chat-gallery-input" accept="image/*" multiple style="display:none;">
+        <input type="file" id="chat-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.dwg,.dxf,.zip,application/pdf" style="display:none;">
         <div class="icon-btn send" id="btn-send-message"><i class="ti ti-send"></i></div>
       </div>
     </div>
@@ -1490,7 +1515,9 @@
   <div id="image-viewer">
     <div class="iv-close" id="btn-close-viewer">✕</div>
     <div class="iv-meta" id="image-viewer-meta"></div>
-    <img id="image-viewer-img" src="">
+    <div class="iv-stage" id="iv-stage"><img id="image-viewer-img" src="" alt="" draggable="false"></div>
+    <div class="iv-nav iv-prev" id="iv-prev"><i class="ti ti-chevron-left"></i></div><div class="iv-nav iv-next" id="iv-next"><i class="ti ti-chevron-right"></i></div>
+    <div class="iv-count" id="iv-count"></div>
     <div class="iv-actions"><button class="iv-btn" id="btn-save-photo"><i class="ti ti-download"></i> Save to phone</button><button class="iv-btn ghost" id="btn-share-photo"><i class="ti ti-share"></i> Share</button></div>
   </div>
 
@@ -2473,7 +2500,7 @@ async function renderChatList(){
   const rows = await Promise.all(conversations.map(async c => {
     const seen = chatSeen(c.id);
     const [{ data }, { count }] = await Promise.all([
-      sb.from('ea_messages').select('content, msg_type, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).neq('msg_type', 'system').order('created_at', {ascending:false}).limit(1),
+      sb.from('ea_messages').select('content, msg_type, file_name, deleted_at, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).neq('msg_type', 'system').order('created_at', {ascending:false}).limit(1),
       seen ? sb.from('ea_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).neq('msg_type', 'system').neq('sender_id', me.id).gt('created_at', seen) : Promise.resolve({ count: 0 }),
     ]);
     return { c, last: data && data[0], unread: count || 0 };
@@ -2482,7 +2509,7 @@ async function renderChatList(){
   el.innerHTML = rows.map(({c,last,unread}) => `
     <div class="chat-list-row${unread ? ' has-unread' : ''}" data-conv="${c.id}">
       <div class="avatar group">${avatarInnerHTML(c.name, c.icon_url)}</div>
-      <div class="pc-main"><div class="name">${esc(c.name)}</div><div class="preview">${last ? (last.sender_id === me.id ? 'You: ' : esc(String(last.ea_users?.name || '').split(' ')[0]) + ': ') + (last.msg_type==='image' ? '📷 Photo' + (last.content ? ' · ' + esc(last.content) : '') : esc(last.content||'')) : 'No messages yet — say hello 👋'}</div></div>
+      <div class="pc-main"><div class="name">${esc(c.name)}</div><div class="preview">${last ? (last.sender_id === me.id ? 'You: ' : esc(String(last.ea_users?.name || '').split(' ')[0]) + ': ') + esc(quoteText(last)) : 'No messages yet — say hello 👋'}</div></div>
       <div class="pc-right"><div class="pc-time">${last ? chatTimeLabel(last.created_at) : ''}</div>${unread ? `<span class="chat-unread">${unread > 99 ? '99+' : unread}</span>` : ''}</div>
     </div>`).join('');
   el.querySelectorAll('[data-conv]').forEach(row=>{
@@ -2547,6 +2574,7 @@ document.querySelectorAll('.subtab').forEach(el=>{
     $('pane-project-hindrance').style.display = sub==='hindrance' ? 'flex' : 'none';
     if (sub==='tasks') await renderProjectTasks();
     if (sub!=='chat') stopChat();
+    $('btn-chat-search').style.display = sub === 'chat' ? 'flex' : 'none'; if (sub !== 'chat') closeChatSearch();
     if (sub==='chat') { $('chat-actions').style.display = isHeadOfficeConv(activeConversation) ? 'none' : 'flex'; subscribeMessages(activeConversation.id); await loadMessages(activeConversation.id); }
     if (sub==='progress') await renderWBS(activeConversation.id);
     if (sub==='dlr') await initDLR(activeConversation.id);
@@ -2756,7 +2784,7 @@ function subscribeMessages(convId){
       appendLive(m);
     })
     .on('postgres_changes', { event:'UPDATE', schema:'public', table:'ea_messages', filter:`conversation_id=eq.${convId}` }, payload => {
-      const m = payload.new; if (m.msg_type !== 'material') return;
+      const m = payload.new; if (m.deleted_at || m.edited_at) { refreshMsg(m); return; } if (m.msg_type !== 'material') return;
       const el = document.querySelector(`#messages-list [data-mid="${m.id}"] [data-istat]`); if (el) el.textContent = String(m.content || '').split('\n').pop();
     }).subscribe(status => { chatLive = status === 'SUBSCRIBED'; });
   // safety net: if live updates are blocked on the network, check every 12 s while the chat is open
@@ -2820,6 +2848,13 @@ function renderMessage(m, target){
   } else if (m.msg_type === 'system') {
     wrap.className = 'msg system';
     wrap.innerHTML = `<div class="bubble">${esc(m.content)} · ${time}</div>`;
+  } else if (m.deleted_at) {
+    wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
+    wrap.innerHTML = `${head}${delBubble(m, time)}`;
+  } else if (m.msg_type === 'file') {
+    wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
+    wrap.innerHTML = `${head}<div class="bubble">${fileCard(m)}${m.content?`<div>${atHighlight(m.content)}</div>`:''}<div class="time">${time}${tick}</div></div>`;
+    wrap.querySelector('.file-card').onclick = () => openFile(m);
   } else if (m.msg_type === 'image') {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     wrap.innerHTML = `${head}<div class="bubble has-img"><img src="${m.image_url}" alt="Site photo" loading="lazy"><span class="img-save" title="Save to phone"><i class="ti ti-download"></i></span>${m.content?`<div>${atHighlight(m.content)}</div>`:''}<div class="time">${time}${tick}</div></div>`;
@@ -2827,10 +2862,10 @@ function renderMessage(m, target){
     wrap.querySelector('.img-save').onclick = (e) => { e.stopPropagation(); savePhoto(m.image_url, m); };
   } else {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
-    wrap.innerHTML = `${head}<div class="bubble">${atHighlight(m.content||'')}<div class="time">${time}${tick}</div></div>`;
+    wrap.innerHTML = `${head}<div class="bubble">${atHighlight(m.content||'')}<div class="time">${m.edited_at ? '<span class="edited-tag">edited</span>' : ''}${time}${tick}</div></div>`;
   }
   if (m.id) { wrap.dataset.mid = m.id; msgById[m.id] = m; }
-  if (m.msg_type === 'text' || m.msg_type === 'image') {
+  if ((m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'file') && !m.deleted_at) {
     if (m.reply_to) addQuote(wrap, m.reply_to);
     if (m.id || m._pending) attachReply(wrap, m);
   }
@@ -2839,6 +2874,75 @@ function renderMessage(m, target){
   target.appendChild(wrap);
   lastRendered = m;
   return wrap;
+}
+
+function delBubble(m, time){ return `<div class="bubble deleted"><i class="ti ti-ban"></i> ${m.sender_id === me.id ? 'You deleted this message' : 'This message was deleted'}<div class="time">${time}</div></div>`; }
+function fmtSize(n){ n = +n || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+function fileCard(m){ const ext = (String(m.file_name || '').split('.').pop() || 'FILE').slice(0, 4).toUpperCase(); return `<div class="file-card"><div class="fi">${esc(ext)}</div><div><div class="fn">${esc(m.file_name || 'File')}</div><div class="fs">${fmtSize(m.file_size)} · ${esc(ext)}</div></div><div class="fd"><i class="ti ti-download"></i></div></div>`; }
+async function openFile(m){
+  // open in a new tab (PDF viewer on phones); the download attribute saves it with its real name where allowed
+  try {
+    const r = await fetch(m.file_url); const b = await r.blob(); const u = URL.createObjectURL(b);
+    const a = document.createElement('a'); a.href = u; a.download = m.file_name || 'file'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  } catch (e) { window.open(m.file_url, '_blank', 'noopener'); }
+}
+// apply an edit / delete that arrived from the server to a bubble already on screen
+function refreshMsg(n){
+  const old = msgById[n.id]; if (!old) return; Object.assign(old, n);
+  const wrap = document.querySelector(`#messages-list [data-mid="${n.id}"]`); if (!wrap) return;
+  const b = wrap.querySelector('.bubble'); if (!b) return;
+  const time = new Date(old.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  if (old.deleted_at) { b.outerHTML = delBubble(old, time); wrap.querySelectorAll('.reply-btn,.more-btn').forEach(x => x.remove()); return; }
+  if (old.msg_type === 'text') {
+    const q = b.querySelector('.quote'); const t = b.querySelector('.time');
+    b.innerHTML = atHighlight(old.content || ''); if (q) b.insertBefore(q, b.firstChild);
+    if (t) { if (old.edited_at && !t.querySelector('.edited-tag')) t.insertAdjacentHTML('afterbegin', '<span class="edited-tag">edited</span>'); b.appendChild(t); }
+  } else if (old.msg_type === 'image') {
+    const cap = [...b.children].find(x => x.tagName === 'DIV' && !x.classList.contains('time') && !x.classList.contains('quote'));
+    if (cap) cap.innerHTML = atHighlight(old.content || ''); else if (old.content) b.querySelector('.time').insertAdjacentHTML('beforebegin', `<div>${atHighlight(old.content)}</div>`);
+    const t = b.querySelector('.time'); if (t && old.edited_at && !t.querySelector('.edited-tag')) t.insertAdjacentHTML('afterbegin', '<span class="edited-tag">edited</span>');
+  }
+}
+async function deleteMsg(m){
+  if (!confirmDel(m)) return;
+  const { error } = await sb.rpc('ea_delete_message', { p_id: m.id });
+  if (error) { showToast(error.message.replace(/^.*?:\s*/, '')); return; }
+  refreshMsg({ id: m.id, deleted_at: new Date().toISOString(), content: null, image_url: null, file_url: null });
+}
+function confirmDel(m){ return window.confirm('Delete this message for everyone in the chat?'); }
+async function editMsg(m){
+  const t = window.prompt(m.msg_type === 'image' ? 'Edit photo caption' : 'Edit message', m.content || ''); if (t === null || t.trim() === (m.content || '').trim()) return;
+  const { error } = await sb.rpc('ea_edit_message', { p_id: m.id, p_text: t });
+  if (error) { showToast(error.message.replace(/^.*?:\s*/, '')); return; }
+  refreshMsg({ id: m.id, content: t.trim() || null, edited_at: new Date().toISOString() });
+}
+/* ---------- search inside this chat ---------- */
+let searchTimer = null;
+function closeChatSearch(){ $('chat-search').style.display = 'none'; $('chat-search-results').style.display = 'none'; $('chat-search-input').value = ''; }
+$('btn-chat-search').onclick = () => { $('chat-search').style.display = 'flex'; $('chat-search-input').focus(); };
+$('chat-search-close').onclick = closeChatSearch;
+$('chat-search-input').oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(runChatSearch, 300); };
+async function runChatSearch(){
+  const q = $('chat-search-input').value.trim(), box = $('chat-search-results');
+  if (q.length < 2 || !activeConversation) { box.style.display = 'none'; return; }
+  box.style.display = 'block'; box.innerHTML = '<div class="sr"><div class="sm">Searching…</div></div>';
+  const qs = q.replace(/[,()"'%_*\\:]/g, ' ').trim(); if (!qs) { box.style.display = 'none'; return; }
+  const like = '*' + qs + '*';
+  const { data, error } = await sb.from('ea_messages').select('id, content, file_name, msg_type, sender_id, created_at, ea_users(name)').eq('conversation_id', activeConversation.id).is('deleted_at', null).or(`content.ilike.${like},file_name.ilike.${like}`).order('created_at', { ascending: false }).limit(50);
+  if (error) { box.innerHTML = `<div class="sr"><div class="sm">${esc(error.message)}</div></div>`; return; }
+  if (!data.length) { box.innerHTML = '<div class="sr"><div class="sm">No messages found</div></div>'; return; }
+  const rx = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+  box.innerHTML = data.map(r => `<div class="sr" data-id="${r.id}" data-at="${r.created_at}"><div class="sm">${esc(r.sender_id === me.id ? 'You' : (r.ea_users?.name || ''))} · ${localISO(new Date(r.created_at)).split('-').reverse().join('-')}</div><div>${(r.msg_type === 'file' ? '📎 ' + esc(r.file_name || '') + (r.content ? ' · ' : '') : '') + esc(r.content || '').replace(rx, x => `<mark>${x}</mark>`)}</div></div>`).join('');
+  box.querySelectorAll('.sr[data-id]').forEach(el => el.onclick = () => jumpToSearched(el.dataset.id, el.dataset.at));
+}
+async function jumpToSearched(id, at){
+  closeChatSearch();
+  let guard = 0;
+  while (!document.querySelector(`#messages-list [data-mid="${id}"]`) && guard++ < 20) {
+    const b = document.querySelector('#messages-list .load-earlier'); if (!b) break;
+    b.onclick(); await new Promise(r => { const t = setInterval(() => { if (!document.querySelector('#messages-list .load-earlier') || document.querySelector('#messages-list .load-earlier').textContent !== 'Loading…') { clearInterval(t); r(); } }, 120); });
+  }
+  jumpTo(id);
 }
 
 function atHighlight(t){ return esc(t).replace(/(^|\s)(@(?:Head\s*Office|[A-Za-z][\w.]*))/gi, '$1<span class="at">$2</span>'); }
@@ -2908,7 +3012,7 @@ $('ind-submit').onclick = async () => {
 /* ---------- reply to a message (WhatsApp style) ---------- */
 const msgById = {};
 let replyTo = null;
-function quoteText(q){ return q.msg_type === 'image' ? '📷 Photo' + (q.content ? ' · ' + q.content : '') : String(q.content || '').replace(/^🧾 /, ''); }
+function quoteText(q){ return q.deleted_at ? 'Message deleted' : q.msg_type === 'image' ? '📷 Photo' + (q.content ? ' · ' + q.content : '') : q.msg_type === 'file' ? '📎 ' + (q.file_name || 'File') : String(q.content || '').replace(/^🧾 /, ''); }
 function quoteName(q){ return q.sender_id === me.id ? 'You' : (q.ea_users?.name || 'Message'); }
 function fillQuote(el, q){ el.innerHTML = `<div class="qn">${esc(quoteName(q))}</div><div class="qt">${esc(quoteText(q))}</div>`; }
 function addQuote(wrap, id){
@@ -2921,7 +3025,7 @@ function addQuote(wrap, id){
 }
 async function fetchQuote(id){
   if (msgById[id]) return msgById[id];
-  const { data } = await sb.from('ea_messages').select('id, content, msg_type, sender_id, created_at, ea_users(name)').eq('id', id).maybeSingle();
+  const { data } = await sb.from('ea_messages').select('id, content, msg_type, file_name, deleted_at, sender_id, created_at, ea_users(name)').eq('id', id).maybeSingle();
   if (data) msgById[id] = Object.assign({ _quoteOnly: true }, data);
   return data;
 }
@@ -3053,7 +3157,11 @@ async function openMsgMenu(m, anchor){
   closeMsgMenu();
   const can = await canManageChat(m.conversation_id || activeConversation?.id);
   const menu = document.createElement('div'); menu.className = 'msg-menu';
-  menu.innerHTML = `<div data-a="reply"><i class="ti ti-arrow-back-up"></i> Reply</div>${can ? '<div data-a="task"><i class="ti ti-checklist"></i> Make task</div>' : ''}${m.content ? '<div data-a="copy"><i class="ti ti-copy"></i> Copy text</div>' : ''}`;
+  if (m.deleted_at) return;
+  const mineMsg = m.sender_id === me.id, age = Date.now() - new Date(m.created_at).getTime();
+  const canEdit = mineMsg && m.id && (m.msg_type === 'text' || m.msg_type === 'image') && age < 15 * 60000;
+  const canDel = m.id && (m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'file') && ((mineMsg && age < 2 * 86400000) || me.role === 'owner');
+  menu.innerHTML = `<div data-a="reply"><i class="ti ti-arrow-back-up"></i> Reply</div>${can ? '<div data-a="task"><i class="ti ti-checklist"></i> Make task</div>' : ''}${m.content ? '<div data-a="copy"><i class="ti ti-copy"></i> Copy text</div>' : ''}${m.msg_type === 'image' ? '<div data-a="save"><i class="ti ti-download"></i> Save photo</div>' : ''}${m.msg_type === 'file' ? '<div data-a="file"><i class="ti ti-download"></i> Download file</div>' : ''}${canEdit ? '<div data-a="edit"><i class="ti ti-pencil"></i> Edit</div>' : ''}${canDel ? '<div data-a="del" style="color:#C0392B"><i class="ti ti-trash"></i> Delete for everyone</div>' : ''}`;
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect(), mh = menu.offsetHeight, mw = menu.offsetWidth;
   menu.style.top = Math.max(10, Math.min(window.innerHeight - mh - 10, r.bottom + 6 + mh > window.innerHeight ? r.top - mh - 6 : r.bottom + 6)) + 'px';
@@ -3063,6 +3171,10 @@ async function openMsgMenu(m, anchor){
     if (x.dataset.a === 'reply') startReply(m);
     if (x.dataset.a === 'task') openMsgTask(m);
     if (x.dataset.a === 'copy') { try { await navigator.clipboard.writeText(m.content); showToast('Copied'); } catch (e) {} }
+    if (x.dataset.a === 'save') savePhoto(m.image_url, m);
+    if (x.dataset.a === 'file') openFile(m);
+    if (x.dataset.a === 'edit') editMsg(m);
+    if (x.dataset.a === 'del') deleteMsg(m);
   });
 }
 
@@ -3120,7 +3232,13 @@ async function raiseHeadOfficeTask(text, imageUrl){
 }
 
 let viewerMsg = null;
-function openImageViewer(url, m){ viewerMsg = m || null; $('image-viewer-img').src = url; $('image-viewer-meta').textContent = m ? `${m.ea_users?.name || ''} · ${activeConversation?.name || ''} · ${localISO(new Date(m.created_at)).split('-').reverse().join('-')} ${new Date(m.created_at).toLocaleTimeString('en-IN', { hour:'numeric', minute:'2-digit' })}` : ''; $('image-viewer').classList.add('open'); }
+function openImageViewer(url, m){
+  // swipe through every photo loaded in this chat (WhatsApp style); other screens show the single photo
+  const inChat = m && m.id && document.querySelector(`#messages-list [data-mid="${m.id}"]`);
+  IV.list = inChat ? [...document.querySelectorAll('#messages-list [data-mid]')].map(el => msgById[el.dataset.mid]).filter(x => x && x.msg_type === 'image' && x.image_url && !x.deleted_at) : [Object.assign({}, m || {}, { image_url: url })];
+  let i = IV.list.findIndex(x => x.image_url === url); if (i < 0) { IV.list = [Object.assign({}, m || {}, { image_url: url })]; i = 0; }
+  $('image-viewer').classList.add('open'); ivShow(i);
+}
 function photoFileName(m){
   const site = String(activeConversation?.name || 'EAGLES').replace(/[^A-Za-z0-9]+/g, '_');
   const d = m?.created_at ? new Date(m.created_at) : new Date();
@@ -3148,35 +3266,125 @@ async function savePhoto(url, m, shareOnly){
   } catch (e) { if (e && e.name === 'AbortError') return; showToast(e.message || 'Could not save the photo'); }
 }
 $('btn-save-photo').onclick = (e) => { e.stopPropagation(); savePhoto($('image-viewer-img').src, viewerMsg); };
+$('btn-close-viewer').onclick = (e) => { e.stopPropagation(); ivClose(); };
 $('btn-share-photo').onclick = (e) => { e.stopPropagation(); savePhoto($('image-viewer-img').src, viewerMsg, true); };
 if (!navigator.share) $('btn-share-photo').style.display = 'none';
-$('btn-close-viewer').onclick = () => $('image-viewer').classList.remove('open');
-$('image-viewer').onclick = (e) => { if (e.target.id === 'image-viewer') $('image-viewer').classList.remove('open'); };
+/* full-screen photo viewer: pinch / double-tap / wheel zoom, drag to pan, swipe between photos, swipe down to close */
+const IV = { list: [], idx: 0, s: 1, x: 0, y: 0, ptrs: new Map(), start: null, lastTap: 0, swipe: null };
+function ivApply(anim){ const im = $('image-viewer-img'); im.style.transition = anim ? 'transform .2s ease' : 'none'; im.style.transform = `translate(${IV.x}px,${IV.y}px) scale(${IV.s})`; }
+function ivReset(anim){ IV.s = 1; IV.x = 0; IV.y = 0; ivApply(anim); }
+function ivClamp(){
+  const im = $('image-viewer-img'), st = $('iv-stage');
+  if (IV.s <= 1) { IV.s = 1; IV.x = 0; IV.y = 0; return; }
+  const w = im.offsetWidth * IV.s, h = im.offsetHeight * IV.s, W = st.clientWidth, H = st.clientHeight;
+  const mx = Math.max(0, (w - W) / 2), my = Math.max(0, (h - H) / 2);
+  IV.x = Math.max(-mx, Math.min(mx, IV.x)); IV.y = Math.max(-my, Math.min(my, IV.y));
+}
+function ivZoomAt(cx, cy, ns){
+  const st = $('iv-stage').getBoundingClientRect(); const px = cx - st.left - st.width / 2, py = cy - st.top - st.height / 2;
+  ns = Math.max(1, Math.min(5, ns)); const k = ns / IV.s;
+  IV.x = px - (px - IV.x) * k; IV.y = py - (py - IV.y) * k; IV.s = ns; ivClamp();
+}
+function ivShow(i){
+  if (!IV.list.length) return;
+  IV.idx = (i + IV.list.length) % IV.list.length; const m = IV.list[IV.idx];
+  ivReset(false); $('image-viewer-img').src = m.image_url; viewerMsg = m.id ? m : null;
+  $('image-viewer-meta').textContent = m.created_at ? `${m.ea_users?.name || ''} · ${activeConversation?.name || ''} · ${localISO(new Date(m.created_at)).split('-').reverse().join('-')} ${new Date(m.created_at).toLocaleTimeString('en-IN', { hour:'numeric', minute:'2-digit' })}` : '';
+  $('iv-count').textContent = IV.list.length > 1 ? `${IV.idx + 1} / ${IV.list.length}` : '';
+  $('iv-prev').style.visibility = $('iv-next').style.visibility = IV.list.length > 1 ? 'visible' : 'hidden';
+}
+function ivClose(){ $('image-viewer').classList.remove('open'); IV.ptrs.clear(); }
+const st0 = $('iv-stage');
+st0.addEventListener('pointerdown', (e) => {
+  st0.setPointerCapture(e.pointerId); IV.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (IV.ptrs.size === 2) { const [a, b] = [...IV.ptrs.values()]; IV.start = { d: Math.hypot(a.x - b.x, a.y - b.y), s: IV.s, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, x: IV.x, y: IV.y }; IV.swipe = null; }
+  else if (IV.ptrs.size === 1) { IV.swipe = { x: e.clientX, y: e.clientY, ox: IV.x, oy: IV.y, t: Date.now(), moved: false }; }
+});
+st0.addEventListener('pointermove', (e) => {
+  if (!IV.ptrs.has(e.pointerId)) return; IV.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (IV.ptrs.size === 2 && IV.start) {
+    const [a, b] = [...IV.ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+    const st = st0.getBoundingClientRect(); const ns = Math.max(1, Math.min(5, IV.start.s * d / IV.start.d));
+    const px = IV.start.mx - st.left - st.width / 2, py = IV.start.my - st.top - st.height / 2, k = ns / IV.start.s;
+    IV.s = ns; IV.x = px - (px - IV.start.x) * k + (mx - IV.start.mx); IV.y = py - (py - IV.start.y) * k + (my - IV.start.my); ivApply(false);
+  } else if (IV.ptrs.size === 1 && IV.swipe) {
+    const dx = e.clientX - IV.swipe.x, dy = e.clientY - IV.swipe.y; if (Math.abs(dx) + Math.abs(dy) > 6) IV.swipe.moved = true;
+    if (IV.s > 1) { IV.x = IV.swipe.ox + dx; IV.y = IV.swipe.oy + dy; ivClamp(); ivApply(false); }
+    else { IV.x = Math.abs(dx) > Math.abs(dy) ? dx : 0; IV.y = Math.abs(dy) > Math.abs(dx) && dy > 0 ? dy : 0; ivApply(false); $('image-viewer').style.background = `rgba(6,9,14,${Math.max(.4, .95 - IV.y / 600)})`; }
+  }
+});
+function ivUp(e){
+  if (!IV.ptrs.has(e.pointerId)) return; IV.ptrs.delete(e.pointerId);
+  if (IV.ptrs.size === 1) { const [p] = [...IV.ptrs.values()]; IV.swipe = { x: p.x, y: p.y, ox: IV.x, oy: IV.y, t: Date.now(), moved: true }; IV.start = null; return; }
+  if (IV.ptrs.size) return;
+  $('image-viewer').style.background = '';
+  if (IV.start) { IV.start = null; ivClamp(); ivApply(true); return; }
+  const sw = IV.swipe; IV.swipe = null; if (!sw) return;
+  const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+  if (!sw.moved) {   // tap: double-tap zooms
+    const now = Date.now();
+    if (now - IV.lastTap < 300) { IV.lastTap = 0; if (IV.s > 1) ivReset(true); else { ivZoomAt(e.clientX, e.clientY, 2.5); ivApply(true); } }
+    else IV.lastTap = now;
+    return;
+  }
+  if (IV.s > 1) return;
+  if (dy > 110 && Math.abs(dy) > Math.abs(dx)) return ivClose();
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) && IV.list.length > 1) return ivShow(IV.idx + (dx < 0 ? 1 : -1));
+  ivReset(true);
+}
+st0.addEventListener('pointerup', ivUp); st0.addEventListener('pointercancel', ivUp);
+st0.addEventListener('wheel', (e) => { e.preventDefault(); ivZoomAt(e.clientX, e.clientY, IV.s * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); ivApply(false); }, { passive: false });
+$('iv-prev').onclick = (e) => { e.stopPropagation(); ivShow(IV.idx - 1); };
+$('iv-next').onclick = (e) => { e.stopPropagation(); ivShow(IV.idx + 1); };
+document.addEventListener('keydown', (e) => { if (!$('image-viewer').classList.contains('open')) return; if (e.key === 'Escape') ivClose(); if (e.key === 'ArrowRight') ivShow(IV.idx + 1); if (e.key === 'ArrowLeft') ivShow(IV.idx - 1); });
+$('image-viewer').onclick = (e) => { if (e.target.id === 'image-viewer') ivClose(); };
 
 let pendingPhotoFile = null;
 $('btn-attach-photo').onclick = (e) => { e.stopPropagation(); const pc = $('photo-choice'); pc.style.display = pc.style.display === 'none' ? 'block' : 'none'; };
 document.addEventListener('click', (e) => { if (!e.target.closest('#photo-choice') && !e.target.closest('#btn-attach-photo')) $('photo-choice').style.display = 'none'; });
 $('pc-camera').onclick = () => { $('photo-choice').style.display = 'none'; $('chat-photo-input').click(); };
 $('pc-gallery').onclick = () => { $('photo-choice').style.display = 'none'; $('chat-gallery-input').click(); };
-$('chat-gallery-input').onchange = (e) => { $('chat-photo-input').onchange(e); e.target.value = ''; };
+$('pc-file').onclick = () => { $('photo-choice').style.display = 'none'; $('chat-file-input').click(); };
+$('chat-file-input').onchange = async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f || !activeConversation) return;
+  if (f.size > 25 * 1048576) { showToast('File is larger than 25 MB'); return; }
+  const caption = $('input-message').value.trim(); const rid = replyTo?.id || null;
+  showToast('Sending ' + f.name + '…');
+  try {
+    const safe = f.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80);
+    const path = `${activeConversation.id}/files/${crypto.randomUUID()}-${safe}`;
+    const { error: ue } = await sb.storage.from('eagles-photos').upload(path, f, { upsert: false, contentType: f.type || 'application/octet-stream' });
+    if (ue) throw ue;
+    const url = sb.storage.from('eagles-photos').getPublicUrl(path).data.publicUrl;
+    const { data: row, error } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type: 'file', file_url: url, file_name: f.name, file_size: f.size, content: caption || null, mentions: await mentionIdsFor(caption), reply_to: rid }).select('*, ea_users(name, role)').single();
+    if (error) throw error;
+    if (caption) { $('input-message').value = ''; autoGrow(); } clearReply();
+    if (row && !renderedMessageIds.has(row.id)) { renderMessage(row); scrollMessagesToBottom(); }
+  } catch (err) { showToast('Could not send file: ' + (err.message || err)); }
+};
+let pendingPhotos = [];
+function showPendingPhotos(){
+  if (!pendingPhotos.length) { pendingPhotoFile = null; $('photo-preview-strip').style.display = 'none'; return; }
+  pendingPhotoFile = pendingPhotos[0];
+  $('photo-preview-thumbs').innerHTML = pendingPhotos.slice(0, 10).map(f => `<img src="${URL.createObjectURL(f)}">`).join('');
+  $('photo-preview-label').textContent = pendingPhotos.length === 1 ? 'Photo ready to send' : `${pendingPhotos.length} photos ready to send`;
+  $('photo-preview-strip').style.display = 'flex';
+}
+$('chat-gallery-input').onchange = (e) => { const fs = [...e.target.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)); if (fs.length > 30) showToast('Up to 30 photos at a time'); pendingPhotos = pendingPhotos.concat(fs).slice(0, 30); showPendingPhotos(); e.target.value = ''; };
 $('chat-photo-input').onchange = (e) => {
   const file = e.target.files[0]; if (!file) return;
-  pendingPhotoFile = file;
-  $('photo-preview-img').src = URL.createObjectURL(file);
-  $('photo-preview-strip').style.display = 'flex';
+  pendingPhotos = pendingPhotos.concat([file]).slice(0, 30); showPendingPhotos(); e.target.value = '';
 };
-$('btn-remove-photo').onclick = () => {
-  pendingPhotoFile = null; $('chat-photo-input').value = ''; $('photo-preview-strip').style.display = 'none';
-};
+$('btn-remove-photo').onclick = () => { pendingPhotos = []; showPendingPhotos(); };
 async function compressPhoto(file){
   try {
     if (!file.type || !file.type.startsWith('image/') || file.type === 'image/gif') return file;
     const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const max = 1280, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    const max = 1920, k = Math.min(1, max / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas');
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.72));
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
     if (blob && blob.size < file.size) return blob;
   } catch (e) { /* fall back to the original */ }
   return file;
@@ -3197,13 +3405,17 @@ $('btn-send-message').onclick = async () => {
   if (!activeConversation || (!text && !pendingPhotoFile)) return;
   $('btn-send-message').style.opacity = '0.5';
   try {
-    if (pendingPhotoFile) {
-      const url = await uploadPhoto(pendingPhotoFile, activeConversation.id);
-      const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'image', image_url: url, content: text || null, mentions: await mentionIdsFor(text), reply_to: replyTo?.id || null }).select('*, ea_users(name, role)').single();
-      if (row) { renderMessage(row); scrollMessagesToBottom(); }
-      pendingPhotoFile = null; $('chat-photo-input').value = ''; $('photo-preview-strip').style.display = 'none';
-      $('input-message').value = ''; clearReply();
-      await raiseHeadOfficeTask(text, url);
+    if (pendingPhotos.length) {
+      const files = pendingPhotos.slice(); pendingPhotos = []; showPendingPhotos();
+      const rid = replyTo?.id || null; clearReply(); $('input-message').value = ''; autoGrow();
+      const ments = await mentionIdsFor(text); let firstUrl = null;
+      for (let i = 0; i < files.length; i++) {
+        if (files.length > 1) showToast(`Sending photo ${i + 1} of ${files.length}…`);
+        const url = await uploadPhoto(files[i], activeConversation.id); firstUrl = firstUrl || url;
+        const { data: row } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'image', image_url: url, content: i === 0 ? (text || null) : null, mentions: i === 0 ? ments : [], reply_to: i === 0 ? rid : null }).select('*, ea_users(name, role)').single();
+        if (row && !renderedMessageIds.has(row.id)) { renderMessage(row); scrollMessagesToBottom(); }
+      }
+      await raiseHeadOfficeTask(text, firstUrl);
     } else {
       $('input-message').value = ''; autoGrow();
       const before = lastRendered, lastEl = $('messages-list').lastElementChild;
