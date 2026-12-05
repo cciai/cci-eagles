@@ -866,13 +866,13 @@
         <div class="composer-pill">
           <div class="icon-btn" id="btn-attach-photo"><i class="ti ti-paperclip"></i></div>
           <textarea id="input-message" rows="1" placeholder="Message… type @ to tag someone or Head Office"></textarea>
+          <div class="icon-btn" id="btn-voice" title="Record voice note" style="color:var(--accent-dark);"><i class="ti ti-microphone"></i></div>
         </div>
         <div class="rec-bar" id="rec-bar"><span class="rx" id="rec-cancel" title="Cancel"><i class="ti ti-trash"></i></span><span class="rd"></span><span class="rt" id="rec-time">0:00</span><span class="rh">Recording… tap send when done</span></div>
         <input type="file" id="chat-photo-input" accept="image/*" capture="environment" style="display:none;">
         <input type="file" id="chat-gallery-input" accept="image/*" multiple style="display:none;">
         <input type="file" id="chat-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.dwg,.dxf,.zip,application/pdf" style="display:none;">
-        <div class="icon-btn send" id="btn-voice" title="Voice note"><i class="ti ti-microphone"></i></div>
-        <div class="icon-btn send" id="btn-send-message" style="display:none;"><i class="ti ti-send"></i></div>
+        <div class="icon-btn send" id="btn-send-message" title="Send"><i class="ti ti-send"></i></div>
       </div>
     </div>
     <div id="pane-project-progress" style="flex:1;display:none;flex-direction:column;min-height:0;overflow-y:auto;padding:14px 14px 24px;background:var(--bg-app);">
@@ -2986,8 +2986,8 @@ function wireVoice(el, m){
 }
 const REC = { mr: null, chunks: [], t0: 0, timer: null, stream: null, mime: '' };
 function syncSendBtn(){
-  const has = $('input-message').value.trim() || pendingPhotos.length || $('composer-el')?.classList.contains('recording');
-  $('btn-send-message').style.display = has ? 'flex' : 'none'; $('btn-voice').style.display = has ? 'none' : 'flex';
+  // send button always visible; the mic sits inside the message box and hides while typing to give the text room
+  $('btn-voice').style.display = $('input-message').value.trim() ? 'none' : 'flex';
 }
 $('btn-voice').onclick = async () => {
   if (!activeConversation) return;
