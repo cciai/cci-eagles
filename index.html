@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=80">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=85">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="preconnect" href="https://esm.sh" crossorigin>
 <link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2.120.0">
@@ -331,6 +331,26 @@
   .file-card .fn{font-size:13.5px;font-weight:700;word-break:break-word;}
   .file-card .fs{font-size:11.5px;opacity:.7;}
   .file-card .fd{margin-left:auto;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .voice{display:flex;align-items:center;gap:10px;min-width:230px;max-width:280px;padding:2px 0 4px;}
+  .voice .vp{width:38px;height:38px;border-radius:50%;background:var(--navy,#16243A);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;flex-shrink:0;}
+  .msg.mine .voice .vp{background:#14203A;}
+  .voice .vbar{flex:1;height:4px;border-radius:2px;background:rgba(0,0,0,.15);position:relative;cursor:pointer;}
+  .voice .vbar i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:2px;background:var(--navy,#16243A);}
+  .voice .vbar b{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--navy,#16243A);left:0;}
+  .voice .vt{font-size:11.5px;opacity:.75;min-width:34px;text-align:right;font-variant-numeric:tabular-nums;}
+  .voice .vmic{font-size:16px;opacity:.6;}
+  .rec-bar{flex:1;display:none;align-items:center;gap:12px;background:var(--bg-app);border:1px solid var(--border);border-radius:8px;padding:8px 12px;min-height:42px;}
+  .rec-bar .rd{width:10px;height:10px;border-radius:50%;background:#E5484D;animation:recblink 1s infinite;}
+  @keyframes recblink{50%{opacity:.25}}
+  .rec-bar .rt{font-weight:700;font-variant-numeric:tabular-nums;}
+  .rec-bar .rh{font-size:12px;color:var(--text-muted);flex:1;}
+  .rec-bar .rx{color:#E5484D;font-size:20px;cursor:pointer;padding:4px;}
+  .composer.recording .composer-pill{display:none;} .composer.recording .rec-bar{display:flex;}
+  .tk-seen{color:#34B7F1;} .msg.mine .tk-seen{color:#0A5FC2;}
+  .seen-sheet{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:70;display:flex;align-items:flex-end;justify-content:center;}
+  .seen-sheet .ss{background:var(--bg-card);width:100%;max-width:480px;border-radius:14px 14px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));max-height:70vh;overflow-y:auto;}
+  .seen-sheet h4{margin:0 0 4px;font-size:15px;} .seen-sheet .sh{font-size:12px;color:var(--text-muted);margin:12px 0 6px;font-weight:700;letter-spacing:.04em;}
+  .seen-sheet .sp{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px;} .seen-sheet .sp span{color:var(--text-muted);font-size:12px;}
   .bubble.deleted{font-style:italic;opacity:.65;}
   .edited-tag{font-style:italic;opacity:.75;margin-right:4px;}
   .pp-thumbs{display:flex;gap:6px;overflow-x:auto;max-width:60vw;}
@@ -813,17 +833,19 @@
         <div class="pp-remove" id="btn-remove-photo">Remove</div>
       </div>
       <div class="chat-actions" id="chat-actions"><div class="chat-action" id="btn-raise-indent"><i class="ti ti-clipboard-list"></i> Raise indent</div></div>
-      <div class="composer">
+      <div class="composer" id="composer-el">
         <div class="mention-pop" id="mention-pop" style="display:none;"></div>
         <div class="photo-choice" id="photo-choice" style="display:none;"><div id="pc-camera"><i class="ti ti-camera"></i> Take photo</div><div id="pc-gallery"><i class="ti ti-photo"></i> Photos from gallery</div><div id="pc-file"><i class="ti ti-file-text"></i> Document / PDF</div></div>
         <div class="composer-pill">
           <div class="icon-btn" id="btn-attach-photo"><i class="ti ti-paperclip"></i></div>
           <textarea id="input-message" rows="1" placeholder="Message… type @ to tag someone or Head Office"></textarea>
         </div>
+        <div class="rec-bar" id="rec-bar"><span class="rx" id="rec-cancel" title="Cancel"><i class="ti ti-trash"></i></span><span class="rd"></span><span class="rt" id="rec-time">0:00</span><span class="rh">Recording… tap send when done</span></div>
         <input type="file" id="chat-photo-input" accept="image/*" capture="environment" style="display:none;">
         <input type="file" id="chat-gallery-input" accept="image/*" multiple style="display:none;">
         <input type="file" id="chat-file-input" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.dwg,.dxf,.zip,application/pdf" style="display:none;">
-        <div class="icon-btn send" id="btn-send-message"><i class="ti ti-send"></i></div>
+        <div class="icon-btn send" id="btn-voice" title="Voice note"><i class="ti ti-microphone"></i></div>
+        <div class="icon-btn send" id="btn-send-message" style="display:none;"><i class="ti ti-send"></i></div>
       </div>
     </div>
     <div id="pane-project-progress" style="flex:1;display:none;flex-direction:column;min-height:0;overflow-y:auto;padding:14px 14px 24px;background:var(--bg-app);">
@@ -2500,7 +2522,7 @@ async function renderChatList(){
   const rows = await Promise.all(conversations.map(async c => {
     const seen = chatSeen(c.id);
     const [{ data }, { count }] = await Promise.all([
-      sb.from('ea_messages').select('content, msg_type, file_name, deleted_at, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).neq('msg_type', 'system').order('created_at', {ascending:false}).limit(1),
+      sb.from('ea_messages').select('content, msg_type, file_name, duration_sec, deleted_at, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).neq('msg_type', 'system').order('created_at', {ascending:false}).limit(1),
       seen ? sb.from('ea_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).neq('msg_type', 'system').neq('sender_id', me.id).gt('created_at', seen) : Promise.resolve({ count: 0 }),
     ]);
     return { c, last: data && data[0], unread: count || 0 };
@@ -2690,7 +2712,7 @@ async function loadMembers(convId){
 const CHAT_PAGE = 60;
 let chatOldest = null, chatNewest = null, chatHasMore = false, chatConvId = null, chatPoll = null, chatLive = false, lastRendered = null;
 function chatSeen(convId){ try { return localStorage.getItem('ea_seen_' + convId); } catch (e) { return null; } }
-function markChatSeen(convId, ts){ try { localStorage.setItem('ea_seen_' + convId, ts || new Date().toISOString()); } catch (e) {} }
+function markChatSeen(convId, ts){ try { localStorage.setItem('ea_seen_' + convId, ts || new Date().toISOString()); } catch (e) {} if (convId === chatConvId) sendRead(convId); }
 function chatTimeLabel(ts){
   const d = new Date(ts), now = new Date();
   if (localISO(d) === todayISO()) return d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
@@ -2713,7 +2735,8 @@ async function fetchMessages(convId, before){
   return { rows: (data || []).slice(0, CHAT_PAGE).reverse(), more };
 }
 async function loadMessages(convId){
-  renderedMessageIds = new Set(); lastRendered = null; chatConvId = convId; clearReply();
+  renderedMessageIds = new Set(); lastRendered = null; chatConvId = convId; clearReply(); chatReads = {}; chatMemberIds = [];
+  loadReads(convId).catch(() => {});
   const box = $('messages-list');
   box.innerHTML = '<div class="day-sep">Loading…</div>';
   try {
@@ -2786,6 +2809,9 @@ function subscribeMessages(convId){
     .on('postgres_changes', { event:'UPDATE', schema:'public', table:'ea_messages', filter:`conversation_id=eq.${convId}` }, payload => {
       const m = payload.new; if (m.deleted_at || m.edited_at) { refreshMsg(m); return; } if (m.msg_type !== 'material') return;
       const el = document.querySelector(`#messages-list [data-mid="${m.id}"] [data-istat]`); if (el) el.textContent = String(m.content || '').split('\n').pop();
+    })
+    .on('postgres_changes', { event:'*', schema:'public', table:'ea_chat_reads', filter:`conversation_id=eq.${convId}` }, payload => {
+      const r = payload.new; if (!r || !r.user_id) return; chatReads[r.user_id] = r.last_read_at; updateTicks();
     }).subscribe(status => { chatLive = status === 'SUBSCRIBED'; });
   // safety net: if live updates are blocked on the network, check every 12 s while the chat is open
   chatPoll = setInterval(async () => {
@@ -2822,7 +2848,7 @@ function renderMessage(m, target){
   const wrap = document.createElement('div');
   const mine = m.sender_id === me.id;
   const time = m.created_at ? new Date(m.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
-  const tick = mine ? (m._pending ? ' <i class="ti ti-clock"></i>' : m._failed ? ' <i class="ti ti-alert-circle"></i> Not sent' : ' <i class="ti ti-check"></i>') : '';
+  const tick = mine ? (m._pending ? ' <i class="ti ti-clock"></i>' : m._failed ? ' <i class="ti ti-alert-circle"></i> Not sent' : ' ' + tickHtml(m)) : '';
   const head = !mine ? `<div class="av">${esc(initials(m.ea_users?.name))}</div><div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>` : '';
   if (m.msg_type === 'material' && /^\u{1F4C4} PO /u.test(m.content || '')) {
     // PO issued to the supplier (posted by CAMELS): items and quantities only - no rates, no download
@@ -2851,6 +2877,10 @@ function renderMessage(m, target){
   } else if (m.deleted_at) {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     wrap.innerHTML = `${head}${delBubble(m, time)}`;
+  } else if (m.msg_type === 'audio') {
+    wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
+    wrap.innerHTML = `${head}<div class="bubble"><div class="voice"><div class="vp"><i class="ti ti-player-play"></i></div><div class="vbar"><i></i><b></b></div><span class="vt">${fmtDur(m.duration_sec)}</span><i class="ti ti-microphone vmic"></i></div><div class="time">${time}${tick}</div></div>`;
+    wireVoice(wrap.querySelector('.voice'), m);
   } else if (m.msg_type === 'file') {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     wrap.innerHTML = `${head}<div class="bubble">${fileCard(m)}${m.content?`<div>${atHighlight(m.content)}</div>`:''}<div class="time">${time}${tick}</div></div>`;
@@ -2865,7 +2895,7 @@ function renderMessage(m, target){
     wrap.innerHTML = `${head}<div class="bubble">${atHighlight(m.content||'')}<div class="time">${m.edited_at ? '<span class="edited-tag">edited</span>' : ''}${time}${tick}</div></div>`;
   }
   if (m.id) { wrap.dataset.mid = m.id; msgById[m.id] = m; }
-  if ((m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'file') && !m.deleted_at) {
+  if ((m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'file' || m.msg_type === 'audio') && !m.deleted_at) {
     if (m.reply_to) addQuote(wrap, m.reply_to);
     if (m.id || m._pending) attachReply(wrap, m);
   }
@@ -2874,6 +2904,99 @@ function renderMessage(m, target){
   target.appendChild(wrap);
   lastRendered = m;
   return wrap;
+}
+
+/* ---------- read receipts (✓ sent · ✓✓ grey seen by some · ✓✓ blue seen by everyone) ---------- */
+let chatReads = {}, chatMemberIds = [], readTimer = null, lastReadSent = 0;
+function seenBy(m){ const t = new Date(m.created_at).getTime(); return chatMemberIds.filter(id => chatReads[id] && new Date(chatReads[id]).getTime() >= t); }
+function tickHtml(m){
+  if (!m.created_at || !chatMemberIds.length) return '<i class="ti ti-check" data-tk></i>';
+  const n = seenBy(m).length;
+  return n === 0 ? '<i class="ti ti-check" data-tk></i>' : `<i class="ti ti-checks${n >= chatMemberIds.length ? ' tk-seen' : ''}" data-tk></i>`;
+}
+function updateTicks(){
+  document.querySelectorAll('#messages-list .msg.mine[data-mid] [data-tk]').forEach(el => { const m = msgById[el.closest('[data-mid]').dataset.mid]; if (m) el.outerHTML = tickHtml(m); });
+}
+async function loadReads(convId){
+  const [{ data }, mem] = await Promise.all([sb.from('ea_chat_reads').select('user_id, last_read_at').eq('conversation_id', convId), chatMembers(convId).catch(() => [])]);
+  if (chatConvId !== convId) return;
+  chatReads = {}; (data || []).forEach(r => { chatReads[r.user_id] = r.last_read_at; });
+  chatMemberIds = mem.map(x => x.id); updateTicks();
+}
+function sendRead(convId){
+  // tell the server "I have read this chat up to now" - at most every 4 s
+  if (!convId || document.hidden) return;
+  clearTimeout(readTimer);
+  const wait = Math.max(0, 4000 - (Date.now() - lastReadSent));
+  readTimer = setTimeout(() => { lastReadSent = Date.now(); sb.rpc('ea_mark_read', { p_conv: convId }).then(() => {}, () => {}); }, wait);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && chatConvId && $('pane-project-chat').style.display !== 'none') sendRead(chatConvId); });
+async function showSeen(m){
+  const mem = await chatMembers(m.conversation_id || chatConvId).catch(() => []);
+  const t = new Date(m.created_at).getTime();
+  const read = mem.filter(x => chatReads[x.id] && new Date(chatReads[x.id]).getTime() >= t), notYet = mem.filter(x => !read.includes(x));
+  const fmt = ts => { const d = new Date(ts); return localISO(d).split('-').reverse().join('-') + ' ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); };
+  const el = document.createElement('div'); el.className = 'seen-sheet';
+  el.innerHTML = `<div class="ss"><h4>Message info</h4><div style="font-size:12px;color:var(--text-muted)">Sent ${fmt(m.created_at)}</div>
+    <div class="sh"><i class="ti ti-checks tk-seen"></i> SEEN BY ${read.length}</div>${read.map(x => `<div class="sp">${esc(x.name)}<span>${esc(x.role || '')}</span></div>`).join('') || '<div class="sp" style="color:var(--text-muted)">No one yet</div>'}
+    <div class="sh"><i class="ti ti-check"></i> NOT SEEN YET ${notYet.length}</div>${notYet.map(x => `<div class="sp">${esc(x.name)}<span>${esc(x.role || '')}</span></div>`).join('') || '<div class="sp" style="color:var(--text-muted)">Everyone has seen it</div>'}</div>`;
+  el.onclick = (e) => { if (e.target === el) el.remove(); };
+  document.body.appendChild(el);
+}
+/* ---------- voice notes ---------- */
+function fmtDur(s){ s = Math.max(0, Math.round(+s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+let voicePlaying = null;
+function wireVoice(el, m){
+  const btn = el.querySelector('.vp'), bar = el.querySelector('.vbar'), fill = bar.querySelector('i'), knob = bar.querySelector('b'), tt = el.querySelector('.vt');
+  let a = null;
+  const paint = () => { const d = a.duration && isFinite(a.duration) ? a.duration : (m.duration_sec || 1); const k = Math.min(1, a.currentTime / d); fill.style.width = knob.style.left = (k * 100) + '%'; tt.textContent = fmtDur(a.paused && a.currentTime === 0 ? (m.duration_sec || d) : a.currentTime); };
+  const ensure = () => { if (a) return a; a = new Audio(m.file_url); a.preload = 'auto';
+    a.ontimeupdate = paint; a.onended = () => { btn.innerHTML = '<i class="ti ti-player-play"></i>'; a.currentTime = 0; paint(); if (voicePlaying === a) voicePlaying = null; };
+    a.onpause = () => { btn.innerHTML = '<i class="ti ti-player-play"></i>'; }; a.onplay = () => { btn.innerHTML = '<i class="ti ti-player-pause"></i>'; };
+    a.onerror = () => showToast('This voice note could not be played on this phone'); return a; };
+  btn.onclick = (e) => { e.stopPropagation(); ensure(); if (a.paused) { if (voicePlaying && voicePlaying !== a) voicePlaying.pause(); voicePlaying = a; a.play().catch(() => showToast('Tap again to play')); } else a.pause(); };
+  bar.onclick = (e) => { e.stopPropagation(); ensure(); const r = bar.getBoundingClientRect(); const d = a.duration && isFinite(a.duration) ? a.duration : (m.duration_sec || 0); a.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * d; paint(); };
+}
+const REC = { mr: null, chunks: [], t0: 0, timer: null, stream: null, mime: '' };
+function syncSendBtn(){
+  const has = $('input-message').value.trim() || pendingPhotos.length || $('composer-el')?.classList.contains('recording');
+  $('btn-send-message').style.display = has ? 'flex' : 'none'; $('btn-voice').style.display = has ? 'none' : 'flex';
+}
+$('btn-voice').onclick = async () => {
+  if (!activeConversation) return;
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') { showToast('Voice notes are not supported in this browser'); return; }
+  try { REC.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { showToast('Allow microphone access to send voice notes'); return; }
+  REC.mime = ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  REC.mr = new MediaRecorder(REC.stream, REC.mime ? { mimeType: REC.mime, audioBitsPerSecond: 32000 } : undefined);
+  REC.chunks = []; REC.mr.ondataavailable = (e) => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+  REC.mr.start(250); REC.t0 = Date.now();
+  $('composer-el').classList.add('recording'); syncSendBtn(); $('rec-time').textContent = '0:00';
+  REC.timer = setInterval(() => { const s = (Date.now() - REC.t0) / 1000; $('rec-time').textContent = fmtDur(s); if (s >= 300) { showToast('Voice notes are limited to 5 minutes'); $('btn-send-message').onclick(); } }, 250);
+  if (navigator.vibrate) navigator.vibrate(20);
+};
+function stopRec(){
+  return new Promise(res => {
+    clearInterval(REC.timer); $('composer-el').classList.remove('recording');
+    const done = () => { REC.stream && REC.stream.getTracks().forEach(t => t.stop()); const secs = Math.round((Date.now() - REC.t0) / 1000); const type = (REC.mr && REC.mr.mimeType) || REC.mime || 'audio/webm'; const blob = new Blob(REC.chunks, { type }); REC.mr = null; syncSendBtn(); res({ blob, secs, type }); };
+    if (REC.mr && REC.mr.state !== 'inactive') { REC.mr.onstop = done; REC.mr.stop(); } else done();
+  });
+}
+$('rec-cancel').onclick = async () => { await stopRec(); showToast('Voice note discarded'); };
+async function sendVoice(){
+  const { blob, secs, type } = await stopRec();
+  if (secs < 1 || blob.size < 500) { showToast('Hold on a little longer — voice note too short'); return; }
+  const ext = /mp4|aac/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : 'webm';
+  const rid = replyTo?.id || null; clearReply(); showToast('Sending voice note…');
+  try {
+    const path = `${activeConversation.id}/voice/${crypto.randomUUID()}.${ext}`;
+    const { error: ue } = await sb.storage.from('eagles-photos').upload(path, blob, { upsert: false, contentType: type.split(';')[0] });
+    if (ue) throw ue;
+    const url = sb.storage.from('eagles-photos').getPublicUrl(path).data.publicUrl;
+    const { data: row, error } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type: 'audio', file_url: url, file_size: blob.size, duration_sec: secs, mentions: [], reply_to: rid }).select('*, ea_users(name, role)').single();
+    if (error) throw error;
+    if (row && !renderedMessageIds.has(row.id)) { renderMessage(row); scrollMessagesToBottom(); }
+  } catch (e) { showToast('Could not send voice note: ' + (e.message || e)); }
 }
 
 function delBubble(m, time){ return `<div class="bubble deleted"><i class="ti ti-ban"></i> ${m.sender_id === me.id ? 'You deleted this message' : 'This message was deleted'}<div class="time">${time}</div></div>`; }
@@ -3012,7 +3135,7 @@ $('ind-submit').onclick = async () => {
 /* ---------- reply to a message (WhatsApp style) ---------- */
 const msgById = {};
 let replyTo = null;
-function quoteText(q){ return q.deleted_at ? 'Message deleted' : q.msg_type === 'image' ? '📷 Photo' + (q.content ? ' · ' + q.content : '') : q.msg_type === 'file' ? '📎 ' + (q.file_name || 'File') : String(q.content || '').replace(/^🧾 /, ''); }
+function quoteText(q){ return q.deleted_at ? 'Message deleted' : q.msg_type === 'image' ? '📷 Photo' + (q.content ? ' · ' + q.content : '') : q.msg_type === 'file' ? '📎 ' + (q.file_name || 'File') : q.msg_type === 'audio' ? '🎤 Voice note' + (q.duration_sec ? ' (' + fmtDur(q.duration_sec) + ')' : '') : String(q.content || '').replace(/^🧾 /, ''); }
 function quoteName(q){ return q.sender_id === me.id ? 'You' : (q.ea_users?.name || 'Message'); }
 function fillQuote(el, q){ el.innerHTML = `<div class="qn">${esc(quoteName(q))}</div><div class="qt">${esc(quoteText(q))}</div>`; }
 function addQuote(wrap, id){
@@ -3025,7 +3148,7 @@ function addQuote(wrap, id){
 }
 async function fetchQuote(id){
   if (msgById[id]) return msgById[id];
-  const { data } = await sb.from('ea_messages').select('id, content, msg_type, file_name, deleted_at, sender_id, created_at, ea_users(name)').eq('id', id).maybeSingle();
+  const { data } = await sb.from('ea_messages').select('id, content, msg_type, file_name, duration_sec, deleted_at, sender_id, created_at, ea_users(name)').eq('id', id).maybeSingle();
   if (data) msgById[id] = Object.assign({ _quoteOnly: true }, data);
   return data;
 }
@@ -3160,8 +3283,8 @@ async function openMsgMenu(m, anchor){
   if (m.deleted_at) return;
   const mineMsg = m.sender_id === me.id, age = Date.now() - new Date(m.created_at).getTime();
   const canEdit = mineMsg && m.id && (m.msg_type === 'text' || m.msg_type === 'image') && age < 15 * 60000;
-  const canDel = m.id && (m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'file') && ((mineMsg && age < 2 * 86400000) || me.role === 'owner');
-  menu.innerHTML = `<div data-a="reply"><i class="ti ti-arrow-back-up"></i> Reply</div>${can ? '<div data-a="task"><i class="ti ti-checklist"></i> Make task</div>' : ''}${m.content ? '<div data-a="copy"><i class="ti ti-copy"></i> Copy text</div>' : ''}${m.msg_type === 'image' ? '<div data-a="save"><i class="ti ti-download"></i> Save photo</div>' : ''}${m.msg_type === 'file' ? '<div data-a="file"><i class="ti ti-download"></i> Download file</div>' : ''}${canEdit ? '<div data-a="edit"><i class="ti ti-pencil"></i> Edit</div>' : ''}${canDel ? '<div data-a="del" style="color:#C0392B"><i class="ti ti-trash"></i> Delete for everyone</div>' : ''}`;
+  const canDel = m.id && ['text','image','file','audio'].includes(m.msg_type) && ((mineMsg && age < 2 * 86400000) || me.role === 'owner');
+  menu.innerHTML = `<div data-a="reply"><i class="ti ti-arrow-back-up"></i> Reply</div>${can ? '<div data-a="task"><i class="ti ti-checklist"></i> Make task</div>' : ''}${m.content ? '<div data-a="copy"><i class="ti ti-copy"></i> Copy text</div>' : ''}${m.msg_type === 'image' ? '<div data-a="save"><i class="ti ti-download"></i> Save photo</div>' : ''}${m.msg_type === 'file' ? '<div data-a="file"><i class="ti ti-download"></i> Download file</div>' : ''}${mineMsg && m.id ? '<div data-a="info"><i class="ti ti-info-circle"></i> Message info (seen by)</div>' : ''}${canEdit ? '<div data-a="edit"><i class="ti ti-pencil"></i> Edit</div>' : ''}${canDel ? '<div data-a="del" style="color:#C0392B"><i class="ti ti-trash"></i> Delete for everyone</div>' : ''}`;
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect(), mh = menu.offsetHeight, mw = menu.offsetWidth;
   menu.style.top = Math.max(10, Math.min(window.innerHeight - mh - 10, r.bottom + 6 + mh > window.innerHeight ? r.top - mh - 6 : r.bottom + 6)) + 'px';
@@ -3174,6 +3297,7 @@ async function openMsgMenu(m, anchor){
     if (x.dataset.a === 'save') savePhoto(m.image_url, m);
     if (x.dataset.a === 'file') openFile(m);
     if (x.dataset.a === 'edit') editMsg(m);
+    if (x.dataset.a === 'info') showSeen(m);
     if (x.dataset.a === 'del') deleteMsg(m);
   });
 }
@@ -3214,8 +3338,8 @@ function pickMention(o, m){
   const c = start + tag.length; ta.setSelectionRange(c, c); ta.focus();
   $('mention-pop').style.display = 'none';
 }
-function autoGrow(){ const ta = $('input-message'); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; }
-$('input-message').addEventListener('input', () => { autoGrow(); mentionSel = 0; updateMentionPop(); });
+function autoGrow(){ const ta = $('input-message'); ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px';  syncSendBtn(); }
+$('input-message').addEventListener('input', () => { autoGrow(); mentionSel = 0; updateMentionPop(); syncSendBtn(); });
 $('input-message').addEventListener('blur', () => setTimeout(() => { $('mention-pop').style.display = 'none'; }, 150));
 async function mentionIdsFor(text){
   if (!activeConversation || !/@/.test(text || '')) return [];
@@ -3364,11 +3488,11 @@ $('chat-file-input').onchange = async (e) => {
 };
 let pendingPhotos = [];
 function showPendingPhotos(){
-  if (!pendingPhotos.length) { pendingPhotoFile = null; $('photo-preview-strip').style.display = 'none'; return; }
+  if (!pendingPhotos.length) { pendingPhotoFile = null; $('photo-preview-strip').style.display = 'none'; syncSendBtn(); return; }
   pendingPhotoFile = pendingPhotos[0];
   $('photo-preview-thumbs').innerHTML = pendingPhotos.slice(0, 10).map(f => `<img src="${URL.createObjectURL(f)}">`).join('');
   $('photo-preview-label').textContent = pendingPhotos.length === 1 ? 'Photo ready to send' : `${pendingPhotos.length} photos ready to send`;
-  $('photo-preview-strip').style.display = 'flex';
+  $('photo-preview-strip').style.display = 'flex'; syncSendBtn();
 }
 $('chat-gallery-input').onchange = (e) => { const fs = [...e.target.files].filter(f => /^image\//.test(f.type) || /\.(jpe?g|png|heic|webp)$/i.test(f.name)); if (fs.length > 30) showToast('Up to 30 photos at a time'); pendingPhotos = pendingPhotos.concat(fs).slice(0, 30); showPendingPhotos(); e.target.value = ''; };
 $('chat-photo-input').onchange = (e) => {
@@ -3401,6 +3525,7 @@ async function uploadPhoto(file, scopeId){
 }
 
 $('btn-send-message').onclick = async () => {
+  if ($('composer-el').classList.contains('recording')) { sendVoice(); return; }
   const text = $('input-message').value.trim();
   if (!activeConversation || (!text && !pendingPhotoFile)) return;
   $('btn-send-message').style.opacity = '0.5';
