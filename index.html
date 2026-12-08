@@ -1870,7 +1870,7 @@ async function renderDashboard(){
     sb.from('ea_users').select('id, name'),
     Promise.all(siteConvs.map(c => computeProjectProgress(c.id).catch(() => ({ currentPct: null, weekAgoPct: null })))),
     Promise.all(siteConvs.map(c => computeProjectDLR(c.id).catch(() => ({ todayTotal: 0, hasToday: false })))),
-    canHR ? Promise.all([sb.rpc('ea_hr_attendance', { p_from: today, p_to: today }), sb.rpc('ea_hr_staff'), sb.from('hr_holidays').select('name').eq('day', today)]) : Promise.resolve(null),
+    canHR ? Promise.all([sb.rpc('ea_hr_attendance', { p_from: ydayISO(today), p_to: today }), sb.rpc('ea_hr_staff'), sb.from('hr_holidays').select('name').eq('day', today)]) : Promise.resolve(null),
   ]);
   const uname = {}; (usersRes.data || []).forEach(u => uname[u.id] = u.name);
   const open = tasks.filter(t => !taskClosed(t));
@@ -1920,7 +1920,9 @@ async function renderDashboard(){
   if (canHR && att) {
     const [{ data: rows }, { data: staff }, { data: hol }] = att;
     const people = (staff || []).filter(s => s.active !== false);
-    const byU = {}; (rows || []).forEach(r => { if (!byU[r.user_id]) byU[r.user_id] = r; });
+    const yday = ydayISO(today), byU = {}, yU = {};
+    (rows || []).forEach(r => { const m = String(r.entry_date).slice(0, 10) === today ? byU : String(r.entry_date).slice(0, 10) === yday ? yU : null; if (m && (!m[r.user_id] || (m === yU && r.mark_out_at && (!m[r.user_id].mark_out_at || r.mark_out_at > m[r.user_id].mark_out_at)))) m[r.user_id] = r; });
+    const yOut = people.filter(s => yU[s.id]).sort((a, b) => String(yU[a.id].mark_out_at || '~').localeCompare(String(yU[b.id].mark_out_at || '~')));
     const present = people.filter(s => byU[s.id]);
     const late = present.filter(s => { const r = byU[s.id]; return istTime(r.mark_in_at) > String(r.sched_in || s.in_time || '09:00').slice(0, 5); });
     const missing = people.filter(s => !byU[s.id]);
@@ -1929,9 +1931,11 @@ async function renderDashboard(){
     $('db-att').innerHTML = `<div class="db-att"><div class="db-ring" style="background:conic-gradient(var(--success) ${pct * 3.6}deg, var(--bg-raised) 0)"><div>${present.length}<small>of ${people.length}</small></div></div>
       <div style="font-size:13px;line-height:1.7;">${off ? `<div class="db-pill gold" style="display:inline-block;margin-bottom:4px;">${esc(off)}</div><br>` : ''}<strong>${present.length}</strong> marked in · <strong style="color:var(--accent-dark);">${late.length}</strong> late · <strong style="color:${missing.length && !off ? 'var(--danger)' : 'inherit'};">${missing.length}</strong> not marked</div></div>
       ${missing.length ? `<div style="font-size:12px;color:var(--text-muted);margin:6px 0;">Not marked in yet</div><div class="db-chips">${missing.map(s => `<span class="db-chip">${esc(s.name)}</span>`).join('')}</div>` : ''}
-      ${late.length ? `<div style="font-size:12px;color:var(--text-muted);margin:10px 0 6px;">Late today</div><div class="db-chips">${late.map(s => `<span class="db-chip late">${esc(s.name)} · ${istTime(byU[s.id].mark_in_at)}</span>`).join('')}</div>` : ''}`;
+      ${late.length ? `<div style="font-size:12px;color:var(--text-muted);margin:10px 0 6px;">Late today</div><div class="db-chips">${late.map(s => `<span class="db-chip late">${esc(s.name)} · ${istTime(byU[s.id].mark_in_at)}</span>`).join('')}</div>` : ''}
+      <div style="font-size:12px;color:var(--text-muted);margin:10px 0 6px;">Signed out yesterday · ${fmtShort(yday)}</div>${yOut.length ? `<div class="db-chips">${yOut.map(s => { const r = yU[s.id]; return r.mark_out_at ? `<span class="db-chip">${esc(s.name)} · ${istTime(r.mark_out_at)}${r.auto_closed ? ' (auto)' : ''}</span>` : `<span class="db-chip late">${esc(s.name)} · no sign-out</span>`; }).join('')}</div>` : '<div class="db-empty">No attendance recorded yesterday.</div>'}`;
   }
 }
+function ydayISO(ds){ const d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); }
 function fmtShort(ds){ return new Date(ds + 'T00:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'short' }); }
 document.querySelectorAll('#screen-dashboard [data-go]').forEach(el => el.onclick = () => {
   const g = el.dataset.go;
