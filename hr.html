@@ -180,13 +180,14 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
       <div class="row" style="margin-bottom:12px">
         <h2 style="font-size:26px">Payroll summary</h2>
         <div class="spacer"></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap" title="Every 3 missed Mark Outs in the month = ½ day LOP"><input type="checkbox" id="pay-miss-lop" checked> Apply missed sign-out LOP</label>
         <input type="month" id="pay-month" style="width:170px">
         <button class="btn navy" id="pay-csv"><i class="ti ti-download"></i> Download (Excel)</button>
       </div>
       <div class="card scroll" style="padding:0"><table class="tbl" id="pay-table"></table></div>
       <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">
         Paid days = present (incl. manual present and on duty) + paid leave + week offs + holidays + ½ of half days + "not tracked" days. Not tracked = working days before attendance went live on 24 Nov 2026, paid in full. Days before a staff member's date of joining are not paid.
-        LOP days = absent + unpaid leave + ½ of half days. Earned gross = monthly gross × paid days ÷ days in month. This is the base for payslips, which come next; PF, ESI and PT deductions are not calculated yet.
+        LOP days = absent + unpaid leave + ½ of half days + missed sign-out LOP. <b>Missed sign-out rule: every 3 days in the month without Mark Out (auto-closed) = ½ day LOP</b> (3 → ½ day, 6 → 1 day). Untick "Apply missed sign-out LOP" to waive it for the month. Earned gross = monthly gross × paid days ÷ days in month. This is the base for payslips, which come next; PF, ESI and PT deductions are not calculated yet.
       </div>
     </section>
 
@@ -936,28 +937,37 @@ async function loadPayroll(){
     renderPayroll();
   } catch (e) { $('pay-table').innerHTML = `<tr><td style="padding:20px;color:var(--bad)">Could not load: ${esc(e.message)}</td></tr>`; }
 }
+// days in the month where the staff member did not Mark Out (closed automatically)
+const MISS_PER_HALF_DAY = 3;
+function missedOuts(st){ return P.dates.filter(d => (P.byE[st.id + '|' + d] || []).some(e => e.auto_closed)).length; }
 function payRow(st){
   const c = counts(P, st); const days = P.dates.length;
   const present = c.P + c.L + c.MP + c.OD;
-  const paid = present + c.PL + c.WO + c.H + c.NT + c.HD * 0.5;
-  const lop = c.A + c.UL + c.HD * 0.5;
+  const missed = missedOuts(st);
+  const missLop = Math.floor(missed / MISS_PER_HALF_DAY) * 0.5;
+  const applied = $('pay-miss-lop').checked ? missLop : 0;
+  const paid = Math.max(0, present + c.PL + c.WO + c.H + c.NT + c.HD * 0.5 - applied);
+  const lop = c.A + c.UL + c.HD * 0.5 + applied;
   const s = P.sal[st.id]; const gross = s ? ['basic','hra','conveyance','special_allowance','other_allowance'].reduce((t,k) => t + Number(s[k]||0), 0) : null;
   const earned = gross != null ? gross * Math.min(paid, days) / days : null;
-  return { st, c, days, present, paid, lop, gross, earned };
+  return { st, c, days, present, paid, lop, gross, earned, missed, missLop, applied };
 }
 function renderPayroll(){
   const rows = staff.filter(s => s.active !== false).map(payRow);
-  $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th><th class="num">Paid leave</th><th class="num">Unpaid leave</th><th class="num">Half day</th><th class="num">Absent</th><th class="num">Week off</th><th class="num">Holiday</th><th class="num">Sun worked</th><th class="num" title="Working days before attendance went live on 24 Nov 2026 — paid in full">Not tracked</th><th class="num">Paid days</th><th class="num">LOP days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
+  $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th><th class="num">Paid leave</th><th class="num">Unpaid leave</th><th class="num">Half day</th><th class="num">Absent</th><th class="num">Week off</th><th class="num">Holiday</th><th class="num">Sun worked</th><th class="num" title="Working days before attendance went live on 24 Nov 2026 — paid in full">Not tracked</th><th class="num" title="Days without Mark Out (auto-closed)">Missed sign-out</th><th class="num" title="Every 3 missed sign-outs = ½ day">Sign-out LOP</th><th class="num">Paid days</th><th class="num">LOP days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
     rows.map(r => `<tr><td><b>${esc(r.st.name)}</b></td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td><td class="num">${r.c.PL}</td><td class="num">${r.c.UL}</td><td class="num">${r.c.HD}</td>
       <td class="num" style="color:${r.c.A?'var(--bad)':'inherit'}">${r.c.A}</td><td class="num">${r.c.WO}</td><td class="num">${r.c.H}</td><td class="num">${r.c.SunW}</td><td class="num">${r.c.NT}</td>
+      <td class="num" style="${r.missed >= MISS_PER_HALF_DAY ? 'color:var(--bad);font-weight:700' : r.missed ? 'color:#B7791F;font-weight:700' : ''}">${r.missed}${r.missed && r.missed < MISS_PER_HALF_DAY ? ' <span class="muted" style="font-weight:400">(' + (MISS_PER_HALF_DAY - r.missed) + ' to LOP)</span>' : ''}</td>
+      <td class="num" style="${r.missLop ? 'color:var(--bad);font-weight:700' : ''}">${r.missLop ? (r.applied ? '' : '<s>') + r.missLop + (r.applied ? '' : '</s> waived') : '–'}</td>
       <td class="num"><b>${r.paid}</b></td><td class="num">${r.lop}</td><td class="num">${r.gross != null ? money(r.gross) : '<span class="muted">not set</span>'}</td><td class="num"><b>${r.earned != null ? money(r.earned) : ''}</b></td></tr>`).join('') + '</tbody>';
 }
 $('pay-month').onchange = loadPayroll;
+$('pay-miss-lop').onchange = () => { if (P) renderPayroll(); };
 $('pay-csv').onclick = () => {
   if (!P) return;
-  const out = [[`EAGLES payroll summary — ${P.label}`], [], ['Staff','Days in month','Present','Late','Paid leave','Unpaid leave','Half day','Absent','Week off','Holiday','Sunday worked','Not tracked (before go-live)','Paid days','LOP days','Monthly gross','Earned gross']];
-  staff.filter(s => s.active !== false).map(payRow).forEach(r => out.push([r.st.name, r.days, r.present, r.c.L, r.c.PL, r.c.UL, r.c.HD, r.c.A, r.c.WO, r.c.H, r.c.SunW, r.c.NT, r.paid, r.lop, r.gross ?? '', r.earned != null ? Math.round(r.earned) : '']));
-  out.push([], ['Paid days = present + paid leave + week off + holiday + not tracked (before 24 Nov 2026 go-live) + half of half days. LOP = absent + unpaid leave + half of half days. Earned gross = monthly gross x paid days / days in month. PF/ESI/PT not deducted.']);
+  const out = [[`EAGLES payroll summary — ${P.label}`], [], ['Staff','Days in month','Present','Late','Paid leave','Unpaid leave','Half day','Absent','Week off','Holiday','Sunday worked','Not tracked (before go-live)','Missed sign-out (days)','Missed sign-out LOP','Paid days','LOP days','Monthly gross','Earned gross']];
+  staff.filter(s => s.active !== false).map(payRow).forEach(r => out.push([r.st.name, r.days, r.present, r.c.L, r.c.PL, r.c.UL, r.c.HD, r.c.A, r.c.WO, r.c.H, r.c.SunW, r.c.NT, r.missed, r.applied, r.paid, r.lop, r.gross ?? '', r.earned != null ? Math.round(r.earned) : '']));
+  out.push([], [`Paid days = present + paid leave + week off + holiday + not tracked (before 24 Nov 2026 go-live) + half of half days. LOP = absent + unpaid leave + half of half days + missed sign-out LOP (every 3 days without Mark Out = half day${$('pay-miss-lop').checked ? '' : '; WAIVED this month'}). Earned gross = monthly gross x paid days / days in month. PF/ESI/PT not deducted.`]);
   download(`EAGLES_HR_Payroll_Summary_${P.from.slice(0,7)}.csv`, out);
 };
 

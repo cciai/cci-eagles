@@ -383,6 +383,17 @@
   .dg-note{background:color-mix(in srgb,var(--accent) 14%,transparent);border-left:3px solid var(--accent);border-radius:6px;padding:9px 11px;margin:14px 0 6px;font-style:italic;}
   .dg-warn{background:color-mix(in srgb,var(--danger,#C0392B) 10%,transparent);border-left:3px solid var(--danger,#C0392B);border-radius:6px;padding:8px 11px;margin:10px 0;}
   .bubble.digest .time{padding:0 14px 8px;}
+  .so-back{position:fixed;inset:0;background:rgba(10,16,28,.55);z-index:80;display:flex;align-items:center;justify-content:center;padding:18px;}
+  .so-box{background:var(--bg-card);border-radius:16px;max-width:380px;width:100%;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35);}
+  .so-top{background:#FFF4E5;padding:20px 20px 14px;text-align:center;border-bottom:1px solid #F3D9B1;}
+  .so-top .ic{width:54px;height:54px;border-radius:50%;background:#F59E0B;color:#fff;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 10px;}
+  .so-top h3{margin:0;font-size:18px;color:#7A4A00;font-weight:800;}
+  .so-mid{padding:16px 20px 6px;font-size:14px;line-height:1.5;color:var(--text-primary);}
+  .so-fact{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--border);font-size:13.5px;}
+  .so-fact span:first-child{color:var(--text-muted);} .so-fact span:last-child{font-weight:700;text-align:right;}
+  .so-lop{margin:14px 0 4px;background:color-mix(in srgb,var(--danger,#C0392B) 9%,transparent);border-left:3px solid var(--danger,#C0392B);border-radius:6px;padding:10px 12px;font-size:13.5px;color:var(--danger,#C0392B);font-weight:600;}
+  .so-btns{display:flex;flex-direction:column;gap:8px;padding:14px 20px 18px;}
+  .so-btns button{margin:0;}
   .bubble.deleted{font-style:italic;opacity:.65;}
   .edited-tag{font-style:italic;opacity:.75;margin-right:4px;}
   .pp-thumbs{display:flex;gap:6px;overflow-x:auto;max-width:60vw;}
@@ -5836,8 +5847,42 @@ function attendanceFlagNotice(flag, dist, kind){
   if (flag === 'outside') alert(`${verb}, but you are about ${dist >= 1000 ? (dist/1000).toFixed(1)+' km' : dist+' m'} away from the site. This has been flagged for review.`);
   else if (flag === 'no_gps') alert(`${verb}, but your location could not be read. Turn on Location for EAGLES in your phone settings. This has been flagged for review.`);
 }
+/* Before Mark In: if the last working day was closed automatically (no Mark Out), warn about LOP first */
+async function missedSignOutWarning(){
+  try {
+    const today = todayISO(), monthStart = today.slice(0, 8) + '01';
+    const [{ data: last }, { count }] = await Promise.all([
+      sb.from('ea_attendance_entries').select('entry_date, auto_closed, mark_in_at, mark_out_at, ea_conversations(name)').eq('user_id', me.id).lt('entry_date', today).order('entry_date', { ascending: false }).order('mark_in_at', { ascending: false }).limit(1).maybeSingle(),
+      sb.from('ea_attendance_entries').select('id', { count: 'exact', head: true }).eq('user_id', me.id).eq('auto_closed', true).gte('entry_date', monthStart).lt('entry_date', today)
+    ]);
+    if (!last || !last.auto_closed) return true;
+    const d = new Date(last.entry_date + 'T00:00:00');
+    const dayTxt = (Math.round((new Date(today + 'T00:00:00') - d) / 86400000) === 1 ? 'yesterday' : 'on your last working day');
+    const t = (x) => x ? new Date(x).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '—';
+    const n = count || 1;
+    return await new Promise(res => {
+      const el = document.createElement('div'); el.className = 'so-back';
+      el.innerHTML = `<div class="so-box" role="alertdialog" aria-labelledby="so-h">
+        <div class="so-top"><div class="ic"><i class="ti ti-alert-triangle"></i></div><h3 id="so-h">You didn't sign out ${dayTxt}</h3></div>
+        <div class="so-mid">
+          <div class="so-fact"><span>Date</span><span>${d.toLocaleDateString('en-GB', { weekday: 'short' })}, ${last.entry_date.split('-').reverse().join('-')}</span></div>
+          <div class="so-fact"><span>Site</span><span>${esc(last.ea_conversations?.name || '—')}</span></div>
+          <div class="so-fact"><span>Marked in</span><span>${t(last.mark_in_at)}</span></div>
+          <div class="so-fact"><span>Mark Out</span><span style="color:var(--danger,#C0392B)">Missed · auto-closed ${t(last.mark_out_at)}</span></div>
+          <div class="so-fact"><span>Missed this month</span><span>${n} time${n === 1 ? '' : 's'}</span></div>
+          <div class="so-lop">⚠️ LOP (Loss of Pay) will be marked if you frequently do not sign out. Always tap Mark Out before leaving the site.</div>
+        </div>
+        <div class="so-btns"><button class="btn gold" id="so-ok">I understand — Mark In</button><button class="btn secondary" id="so-cancel">Cancel</button></div></div>`;
+      document.body.appendChild(el);
+      el.querySelector('#so-ok').onclick = () => { el.remove(); res(true); };
+      el.querySelector('#so-cancel').onclick = () => { el.remove(); res(false); };
+    });
+  } catch (e) { return true; }   // never block attendance because of this check
+}
 async function doMarkIn(){
-  const btn = $('btn-mark-in'); if (btn) { btn.disabled = true; btn.textContent = 'Locating…'; }
+  const btn = $('btn-mark-in'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
+  if (!(await missedSignOutWarning())) { if (btn) { btn.disabled = false; btn.textContent = 'Mark In'; } return; }
+  if (btn) btn.textContent = 'Locating…';
   try {
     const loc = await captureGeolocation();
     const { data: saved, error } = await sb.from('ea_attendance_entries').insert({
