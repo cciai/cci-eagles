@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
 <link rel="stylesheet" href="fonts/barlow.css">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=87">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=89">
 <style>
 :root{
   --navy:#16243A; --navy-2:#1f3150; --gold:#D9AB52; --gold-d:#9A6A00;
@@ -49,6 +49,29 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 @media (max-width:760px){.grid2,.grid3{grid-template-columns:1fr} main{padding:12px} .tab{padding:14px 10px}}
+/* mobilisation */
+.mob-sum{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:10px 0 12px}
+.mob-sum div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.mob-sum b{display:block;font-family:'Barlow Condensed',sans-serif;font-size:26px;line-height:1.1}
+.mob-sum span{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+.mob-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mob-filters select{width:auto;min-width:140px}
+.mob-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px}
+.mob-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.mob-card:hover{border-color:#C5CBD6}
+.mob-card.cancelled{opacity:.55}
+.mob-card .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mob-card .site{font-weight:700}
+.mob-card .mwho{font-size:13px;color:var(--muted);line-height:1.5} .mob-card .mwho a{color:var(--blue);text-decoration:none;font-weight:600}
+.mob-card .nums{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.mob-card .nums b{font-family:'Barlow Condensed',sans-serif;font-size:24px}
+.mob-card .st{display:flex;gap:6px;flex-wrap:wrap}
+.mob-card .rem{font-size:12.5px;background:var(--grey-bg);border-radius:8px;padding:6px 9px}
+.mob-card .qa{display:flex;gap:6px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:8px}
+.src-pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.3px;color:#fff;background:#6D3FC0}
+.src-pill.lb{background:#2B59C3} .src-pill.cci{background:#16243A} .src-pill.staff{background:#9A6A00}
+@media (max-width:900px){.mob-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.mob-grid{grid-template-columns:1fr} .mob-filters select,.mob-filters .btn{flex:1 1 45%} .topbar{padding:0 10px;gap:6px} .tabs{overflow-x:auto;flex-wrap:nowrap;width:100%;order:3} .tab{white-space:nowrap;padding:12px 10px} .who{font-size:12px}}
 .muted{color:var(--muted)}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
 .pill.ok{background:var(--ok-bg);color:var(--ok)} .pill.bad{background:var(--bad-bg);color:var(--bad)} .pill.grey{background:var(--grey-bg);color:var(--muted)} .pill.gold{background:var(--late-bg);color:var(--late)}
@@ -127,6 +150,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
       <button class="tab" data-tab="staff">Staff</button>
       <button class="tab" data-tab="pay">Payroll summary</button>
       <button class="tab" data-tab="hol">Holidays</button>
+      <button class="tab" data-tab="mob">Mobilisation</button>
     </nav>
     <div class="who"><span id="who-name"></span><button id="btn-signout">Sign out</button></div>
   </div>
@@ -204,6 +228,25 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
       <div class="card scroll" style="padding:0;max-width:720px"><table class="tbl" id="hol-table"></table></div>
       <div class="muted" style="font-size:12px;margin-top:8px">Holidays apply to all staff and show as H in the register. Sundays are week offs automatically.</div>
     </section>
+
+    <!-- MOBILISATION -->
+    <section id="tab-mob" class="hidden">
+      <div class="row">
+        <h2 style="font-size:26px">Labour mobilisation</h2>
+        <div class="spacer"></div>
+        <button class="btn navy" id="mob-share"><i class="ti ti-brand-whatsapp"></i> <span id="mob-share-lbl">Share update</span></button>
+        <button class="btn gold" id="mob-add"><i class="ti ti-plus"></i> New lead</button>
+      </div>
+      <div class="mob-sum" id="mob-sum"></div>
+      <div class="mob-filters" style="margin-bottom:12px">
+        <select id="mob-f-src"><option value="">All sources</option></select>
+        <select id="mob-f-site"><option value="">All sites</option></select>
+        <select id="mob-f-st"><option value="open">Open (not fully arrived)</option><option value="arrived">Arrived</option><option value="cancelled">Cancelled</option><option value="">All</option></select>
+        <select id="mob-f-when"><option value="">Any date</option><option value="week">Mobilising this week</option><option value="next">Next 14 days</option><option value="late">Overdue (date passed, not arrived)</option></select>
+      </div>
+      <div class="mob-grid" id="mob-list"></div>
+      <div class="muted" style="font-size:12px;margin-top:10px">Share update sends the leads shown (after filters) to WhatsApp, for the mobilisation group or, filtered by source, to that agency.</div>
+    </section>
   </main>
 </div>
 
@@ -269,11 +312,12 @@ $('btn-signout').onclick = async () => { await sb.auth.signOut(); location.reloa
 /* ---------- tabs ---------- */
 function showTab(t){
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-  ['att','staff','pay','hol'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+  ['att','staff','pay','hol','mob'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
   if (t === 'att') loadAttendance();
   if (t === 'staff') { $('staff-detail-view').classList.add('hidden'); $('staff-list-view').classList.remove('hidden'); renderStaffList(); }
   if (t === 'pay') loadPayroll();
   if (t === 'hol') loadHolidays();
+  if (t === 'mob') loadMob();
 }
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 
@@ -1023,6 +1067,136 @@ $('pay-csv').onclick = () => {
 };
 
 /* ---------- holidays ---------- */
+/* ---------- Labour mobilisation ---------- */
+const MOB_SOURCES = ['Labour Bridges', 'CCI', 'CCI staff'];
+const MOB_TRADES = ['Masons', 'Carpenters (shuttering)', 'Steel fitters', 'Helpers', 'All rounders', 'Mivan', 'Tiling', 'Gypsum / POP', 'Plumbers', 'Electricians', 'Painters', 'Waterproofing'];
+const VISIT = { pending: 'Site visit pending', done: 'Site visit done', not_required: 'No site visit needed' };
+let MOB = [];
+const srcCls = (s) => s === 'Labour Bridges' ? 'lb' : s === 'CCI' ? 'cci' : s === 'CCI staff' ? 'staff' : '';
+const dmy = (d) => d ? d.split('-').reverse().join('-') : '—';
+const siteName = (id) => (projects.find(p => p.id === id) || {}).name || '';
+async function loadMob(){
+  $('mob-list').innerHTML = '<div class="muted">Loading…</div>';
+  const { data, error } = await sb.from('hr_mobilisation').select('*').order('mobilise_date', { ascending: true, nullsFirst: false }).order('created_at', { ascending: false }).limit(1000);
+  if (error) { $('mob-list').innerHTML = `<div class="card bad">${esc(error.message)}</div>`; return; }
+  MOB = data || [];
+  const fs = $('mob-f-src'), keep = fs.value;
+  const srcs = [...new Set(MOB_SOURCES.concat(MOB.map(m => m.source)))];
+  fs.innerHTML = '<option value="">All sources</option>' + srcs.map(x => `<option${x === keep ? ' selected' : ''}>${esc(x)}</option>`).join('');
+  const ss = $('mob-f-site'), keep2 = ss.value;
+  ss.innerHTML = '<option value="">All sites</option>' + projects.filter(p => !/head office/i.test(p.name)).map(p => `<option value="${p.id}"${p.id === keep2 ? ' selected' : ''}>${esc(p.name)}</option>`).join('');
+  renderMob();
+}
+function mobFiltered(){
+  const src = $('mob-f-src').value, site = $('mob-f-site').value, st = $('mob-f-st').value, when = $('mob-f-when').value, t = today();
+  const plus = (n) => { const d = new Date(t + 'T00:00:00'); d.setDate(d.getDate() + n); return iso(d); };
+  return MOB.filter(m => (!src || m.source === src) && (!site || m.conversation_id === site)
+    && (st === '' || (st === 'cancelled' ? m.status === 'cancelled' : m.status === 'active' && (st === 'arrived' ? m.arrival === 'all' : m.arrival !== 'all')))
+    && (!when || (when === 'week' && m.mobilise_date && m.mobilise_date >= t && m.mobilise_date <= plus(6))
+              || (when === 'next' && m.mobilise_date && m.mobilise_date >= t && m.mobilise_date <= plus(14))
+              || (when === 'late' && m.mobilise_date && m.mobilise_date < t && m.arrival !== 'all' && m.status === 'active')));
+}
+function renderMob(){
+  const L = mobFiltered(), act = L.filter(m => m.status === 'active');
+  const sum = (f) => act.reduce((t, m) => t + f(m), 0);
+  const planned = sum(m => m.skilled + m.unskilled), arrived = sum(m => m.arrived_count);
+  $('mob-sum').innerHTML = [['Planned', planned], ['Skilled', sum(m => m.skilled)], ['Unskilled', sum(m => m.unskilled)], ['Arrived', arrived], ['Yet to arrive', Math.max(0, planned - arrived)], ['Visit pending', act.filter(m => m.site_visit === 'pending').length]]
+    .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
+  $('mob-share-lbl').textContent = $('mob-f-src').value ? 'Share to ' + $('mob-f-src').value : 'Share update';
+  const t = today();
+  $('mob-list').innerHTML = L.length ? L.map(m => {
+    const tot = m.skilled + m.unskilled, late = m.status === 'active' && m.arrival !== 'all' && m.mobilise_date && m.mobilise_date < t;
+    const tel = (m.lead_phone || '').replace(/[^\d+]/g, '');
+    return `<div class="mob-card${m.status === 'cancelled' ? ' cancelled' : ''}" data-id="${m.id}">
+      <div class="top"><span class="src-pill ${srcCls(m.source)}">${esc(m.source)}</span><span class="site">${esc(siteName(m.conversation_id) || 'Site not set')}</span>${m.status === 'cancelled' ? '<span class="pill grey">Cancelled</span>' : ''}</div>
+      <div class="mwho"><b style="color:var(--text)">${esc(m.lead_name)}</b>${tel ? ` · <a href="tel:${esc(tel)}" onclick="event.stopPropagation()">${esc(m.lead_phone)}</a> · <a href="https://wa.me/${tel.length === 10 ? '91' + tel : tel.replace('+', '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>` : ''}${m.trade ? ' · ' + esc(m.trade) : ''}</div>
+      <div class="nums"><span><b>${tot}</b> planned</span><span class="muted">Skilled <b style="font-size:18px;color:var(--text)">${m.skilled}</b> · Unskilled <b style="font-size:18px;color:var(--text)">${m.unskilled}</b></span></div>
+      <div class="st"><span class="pill ${late ? 'bad' : 'grey'}"><i class="ti ti-calendar"></i> ${m.mobilise_date ? (late ? 'Was due ' : 'Mobilising ') + dmy(m.mobilise_date) : 'Date not set'}</span>
+        <span class="pill ${m.site_visit === 'done' ? 'ok' : m.site_visit === 'pending' ? 'gold' : 'grey'}">${VISIT[m.site_visit]}${m.site_visit === 'done' && m.site_visit_date ? ' ' + dmy(m.site_visit_date) : ''}</span>
+        <span class="pill ${m.arrival === 'all' ? 'ok' : m.arrival === 'partial' ? 'gold' : 'grey'}">${m.arrival === 'not_yet' ? 'Not arrived' : `Arrived ${m.arrived_count}/${tot}`}${m.arrival !== 'not_yet' && m.arrived_date ? ' · ' + dmy(m.arrived_date) : ''}</span></div>
+      ${m.remarks ? `<div class="rem">${esc(m.remarks)}</div>` : ''}
+      ${m.status === 'active' ? `<div class="qa">${m.site_visit === 'pending' ? `<button class="btn small" data-qa="visit"><i class="ti ti-check"></i> Site visit done</button>` : ''}${m.arrival !== 'all' ? `<button class="btn small" data-qa="arrived"><i class="ti ti-user-check"></i> Mark arrived</button>` : ''}<button class="btn small" data-qa="edit"><i class="ti ti-pencil"></i> Edit</button></div>` : ''}
+    </div>`; }).join('') : '<div class="card muted">No mobilisation leads match. Tap “New lead” to add one.</div>';
+  $('mob-list').querySelectorAll('.mob-card').forEach(c => c.onclick = (e) => {
+    const m = MOB.find(x => x.id === c.dataset.id); const qa = e.target.closest('[data-qa]')?.dataset.qa;
+    if (qa === 'visit') return mobQuick(m, { site_visit: 'done', site_visit_date: today() });
+    if (qa === 'arrived') return mobArrived(m);
+    openMob(m);
+  });
+}
+['mob-f-src', 'mob-f-site', 'mob-f-st', 'mob-f-when'].forEach(id => $(id).onchange = renderMob);
+async function mobQuick(m, patch){
+  const { error } = await sb.from('hr_mobilisation').update(patch).eq('id', m.id);
+  if (error) return toast(error.message, true);
+  toast('Updated'); loadMob();
+}
+function mobArrived(m){
+  const tot = m.skilled + m.unskilled;
+  const v = prompt(`How many have arrived at site? (planned ${tot})`, String(tot)); if (v === null) return;
+  const n = Math.max(0, parseInt(v, 10) || 0);
+  mobQuick(m, { arrived_count: n, arrival: n >= tot ? 'all' : n > 0 ? 'partial' : 'not_yet', arrived_date: n > 0 ? today() : null });
+}
+function openMob(m){
+  m = m || { source: '', lead_name: '', lead_phone: '', conversation_id: '', trade: '', skilled: 0, unskilled: 0, mobilise_date: '', site_visit: 'pending', site_visit_date: '', arrival: 'not_yet', arrived_count: 0, arrived_date: '', status: 'active', remarks: '' };
+  const other = m.source && !MOB_SOURCES.includes(m.source);
+  const chip = (name, val, cur, lbl) => `<button type="button" class="chip${cur === val ? ' on' : ''}" data-g="${name}" data-v="${esc(val)}">${esc(lbl || val)}</button>`;
+  drawer(m.id ? 'Edit mobilisation lead' : 'New mobilisation lead', `
+    <div class="sec"><h3>Source *</h3><div class="chips" id="mf-src">${MOB_SOURCES.map(x => chip('src', x, m.source, x)).join('')}${chip('src', '__other', other ? '__other' : '', 'Other agency')}</div>
+      <input type="text" id="mf-src-other" placeholder="Agency name" value="${other ? esc(m.source) : ''}" class="${other ? '' : 'hidden'}"></div>
+    <div class="sec"><h3>Lead</h3><div class="grid2"><label class="f">Contact / gang leader *<input type="text" id="mf-name" value="${esc(m.lead_name)}" placeholder="e.g. Rafiq (Labour Bridges)"></label><label class="f">Phone<input type="tel" id="mf-phone" inputmode="tel" value="${esc(m.lead_phone || '')}"></label></div>
+      <div class="grid2"><label class="f">Site<select id="mf-site"><option value="">— choose site —</option>${projects.filter(p => !/head office/i.test(p.name)).map(p => `<option value="${p.id}"${p.id === m.conversation_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
+      <label class="f">Trade<input type="text" id="mf-trade" list="mf-trades" value="${esc(m.trade || '')}" placeholder="e.g. Steel fitters"><datalist id="mf-trades">${MOB_TRADES.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label></div></div>
+    <div class="sec"><h3>Numbers</h3><div class="grid3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label class="f">Skilled<input type="number" id="mf-sk" inputmode="numeric" min="0" value="${m.skilled}"></label><label class="f">Unskilled<input type="number" id="mf-un" inputmode="numeric" min="0" value="${m.unskilled}"></label><label class="f">Total planned<input type="text" id="mf-tot" disabled value="${m.skilled + m.unskilled}"></label></div>
+      <label class="f">Mobilisation date<input type="date" id="mf-date" value="${m.mobilise_date || ''}"></label></div>
+    <div class="sec"><h3>Site visit</h3><div class="chips">${chip('visit', 'pending', m.site_visit, 'Pending')}${chip('visit', 'done', m.site_visit, 'Done')}${chip('visit', 'not_required', m.site_visit, 'Not required')}</div>
+      <label class="f">Visit date<input type="date" id="mf-vdate" value="${m.site_visit_date || ''}"></label></div>
+    <div class="sec"><h3>Arrival</h3><div class="chips">${chip('arr', 'not_yet', m.arrival, 'Not arrived')}${chip('arr', 'partial', m.arrival, 'Partly arrived')}${chip('arr', 'all', m.arrival, 'All arrived')}</div>
+      <div class="grid2"><label class="f">Arrived (count)<input type="number" id="mf-acount" inputmode="numeric" min="0" value="${m.arrived_count}"></label><label class="f">Arrival date<input type="date" id="mf-adate" value="${m.arrived_date || ''}"></label></div></div>
+    <label class="f">Remarks<textarea id="mf-rem" placeholder="Advance paid, travel, accommodation, follow-up…">${esc(m.remarks || '')}</textarea></label>
+    <div class="row"><button class="btn gold" id="mf-save"><i class="ti ti-device-floppy"></i> Save</button>${m.id ? `<button class="btn" id="mf-cancel">${m.status === 'cancelled' ? 'Re-open' : 'Mark cancelled'}</button><div class="spacer"></div><button class="btn danger" id="mf-del"><i class="ti ti-trash"></i> Delete</button>` : ''}</div>
+    <div id="mf-err" style="color:var(--bad);font-size:13px"></div>`);
+  const sel = { src: other ? '__other' : m.source, visit: m.site_visit, arr: m.arrival };
+  document.querySelectorAll('#drawer-root .chip[data-g]').forEach(b => b.onclick = () => {
+    sel[b.dataset.g] = b.dataset.v; document.querySelectorAll(`#drawer-root .chip[data-g="${b.dataset.g}"]`).forEach(x => x.classList.toggle('on', x === b));
+    if (b.dataset.g === 'src') $('mf-src-other').classList.toggle('hidden', b.dataset.v !== '__other');
+  });
+  const tot = () => $('mf-tot').value = (parseInt($('mf-sk').value, 10) || 0) + (parseInt($('mf-un').value, 10) || 0);
+  $('mf-sk').oninput = tot; $('mf-un').oninput = tot;
+  $('mf-save').onclick = async () => {
+    const source = sel.src === '__other' ? $('mf-src-other').value.trim() : sel.src;
+    const row = { source, lead_name: $('mf-name').value.trim(), lead_phone: $('mf-phone').value.trim() || null, conversation_id: $('mf-site').value || null, trade: $('mf-trade').value.trim() || null,
+      skilled: parseInt($('mf-sk').value, 10) || 0, unskilled: parseInt($('mf-un').value, 10) || 0, mobilise_date: $('mf-date').value || null,
+      site_visit: sel.visit, site_visit_date: $('mf-vdate').value || null, arrival: sel.arr, arrived_count: parseInt($('mf-acount').value, 10) || 0, arrived_date: $('mf-adate').value || null, remarks: $('mf-rem').value.trim() || null };
+    if (!row.source) return $('mf-err').textContent = 'Choose the source.';
+    if (!row.lead_name) return $('mf-err').textContent = 'Enter the contact / gang leader name.';
+    if (row.skilled + row.unskilled === 0) return $('mf-err').textContent = 'Enter how many skilled and unskilled workers are planned.';
+    if (row.arrival === 'partial' && !(row.arrived_count > 0)) return $('mf-err').textContent = 'Enter how many have arrived.';
+    const q = m.id ? sb.from('hr_mobilisation').update(row).eq('id', m.id) : sb.from('hr_mobilisation').insert(row);
+    const { error } = await q; if (error) return $('mf-err').textContent = error.message;
+    closeDrawer(); toast(m.id ? 'Saved' : 'Lead added'); loadMob();
+  };
+  if (m.id) {
+    $('mf-cancel').onclick = () => { closeDrawer(); mobQuick(m, { status: m.status === 'cancelled' ? 'active' : 'cancelled' }); };
+    $('mf-del').onclick = async () => { if (!confirm('Delete this mobilisation lead permanently?')) return; const { error } = await sb.from('hr_mobilisation').delete().eq('id', m.id); if (error) return toast(error.message, true); closeDrawer(); toast('Deleted'); loadMob(); };
+  }
+}
+$('mob-add').onclick = () => openMob(null);
+// WhatsApp update for the mobilisation group, or (filtered by source) for that agency
+$('mob-share').onclick = async () => {
+  const L = mobFiltered().filter(m => m.status === 'active'); if (!L.length) return toast('Nothing to share with these filters', true);
+  const src = $('mob-f-src').value, site = $('mob-f-site').value;
+  const planned = L.reduce((t, m) => t + m.skilled + m.unskilled, 0), arrived = L.reduce((t, m) => t + m.arrived_count, 0);
+  const sk = L.reduce((t, m) => t + m.skilled, 0), un = L.reduce((t, m) => t + m.unskilled, 0);
+  let txt = `*CCI Labour Mobilisation${src ? ' · ' + src : ''}*\n${dmy(today())}${site ? ' · ' + siteName(site) : ''}\n\nPlanned: *${planned}* (Skilled ${sk} · Unskilled ${un})\nArrived: *${arrived}* · Yet to arrive: *${Math.max(0, planned - arrived)}*\n`;
+  L.forEach((m, i) => {
+    const tot = m.skilled + m.unskilled;
+    txt += `\n${i + 1}. *${siteName(m.conversation_id) || 'Site TBC'}*${m.trade ? ' — ' + m.trade : ''}\n   ${m.lead_name}${src ? '' : ' (' + m.source + ')'}${m.lead_phone ? ' · ' + m.lead_phone : ''}\n   ${tot} men (Skilled ${m.skilled}, Unskilled ${m.unskilled}) · Mobilising ${dmy(m.mobilise_date)}\n   ${VISIT[m.site_visit]} · ${m.arrival === 'not_yet' ? 'Not arrived yet' : 'Arrived ' + m.arrived_count + '/' + tot}${m.remarks ? '\n   Note: ' + m.remarks : ''}\n`;
+  });
+  txt += src ? `\nPlease confirm the mobilisation dates and share the workers' details before travel. — CCI HR` : `\n— CCI HR`;
+  try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+};
+
 async function loadHolidays(){
   const y = new Date().getFullYear();
   const { data, error } = await sb.from('hr_holidays').select('*').gte('day', `${y-1}-01-01`).order('day');
