@@ -261,6 +261,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
         <div class="spacer"></div>
         <div class="seg" id="mob-view"><button data-v="cards"><i class="ti ti-layout-grid"></i> Cards</button><button data-v="table"><i class="ti ti-table"></i> Table</button></div>
         <button class="btn" id="mob-xlsx"><i class="ti ti-file-spreadsheet"></i> Download Excel</button>
+        <button class="btn" id="mob-pdf"><i class="ti ti-file-type-pdf"></i> Share PDF</button>
         <button class="btn navy" id="mob-share"><i class="ti ti-brand-whatsapp"></i> <span id="mob-share-lbl">Share update</span></button>
         <button class="btn gold" id="mob-add"><i class="ti ti-plus"></i> New lead</button>
       </div>
@@ -1224,6 +1225,69 @@ function renderMobSummary(L){
   $('mob-sum').innerHTML = [['Planned', planned], ['Skilled', sum(m => m.skilled)], ['Unskilled', sum(m => m.unskilled)], ['Arrived', arrived], ['Yet to arrive', Math.max(0, planned - arrived)], ['Visit pending', act.filter(m => m.site_visit === 'pending').length]]
     .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
 }
+// PDF of the rows shown: share sheet on phones (WhatsApp group / agency), download on computers
+$('mob-pdf').onclick = async () => {
+  const L = mobFiltered().filter(m => m.status === 'active'); if (!L.length) return toast('Nothing to share with these filters', true);
+  const btn = $('mob-pdf'); btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = 'Preparing…';
+  try {
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+    await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
+    const src = $('mob-f-src').value, site = $('mob-f-site').value, t = today();
+    const rows = L.slice().sort((a, b) => (a.mobilise_date || '9') < (b.mobilise_date || '9') ? -1 : 1);
+    const s = (f) => rows.reduce((x, m) => x + f(m), 0);
+    const planned = s(m => m.skilled + m.unskilled), arrived = s(m => m.arrived_count);
+    const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' });
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+    doc.setFillColor(22, 36, 58); doc.rect(0, 0, W, 74, 'F');
+    try { doc.addImage(await imgData('icon-192.png'), 'PNG', 36, 15, 44, 44); } catch (e) {}
+    doc.setTextColor(217, 171, 82); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('CAMEO CONSTRUCTIONS & INFRASTRUCTURE', 92, 31);
+    doc.setTextColor(255, 255, 255); doc.setFontSize(18); doc.text('Workers Mobilization' + (src ? ' · ' + src : ''), 92, 53);
+    doc.setFontSize(11); doc.text(dmy(t) + (site ? ' · ' + siteName(site) : ''), W - 36, 38, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(200, 208, 222);
+    doc.text('Generated ' + new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST', W - 36, 54, { align: 'right' });
+    // summary boxes
+    const boxes = [['Planned', planned], ['Skilled', s(m => m.skilled)], ['Unskilled', s(m => m.unskilled)], ['Arrived', arrived], ['Yet to arrive', Math.max(0, planned - arrived)], ['Site visit pending', rows.filter(m => m.site_visit === 'pending').length]];
+    const bw = (W - 72 - 5 * 8) / 6; let y = 90;
+    boxes.forEach(([k, v], i) => { const x = 36 + i * (bw + 8); doc.setFillColor(244, 246, 250); doc.setDrawColor(222, 227, 235); doc.roundedRect(x, y, bw, 44, 4, 4, 'FD');
+      doc.setTextColor(20, 32, 58); doc.setFont('helvetica', 'bold'); doc.setFontSize(17); doc.text(String(v), x + 10, y + 22);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(100, 110, 130); doc.text(k.toUpperCase(), x + 10, y + 36); });
+    y += 58;
+    const VIS = { pending: 'Pending', done: 'Done', not_required: 'Not required' };
+    doc.autoTable({
+      startY: y, margin: { left: 36, right: 36 },
+      head: [['#', 'Source', 'Site', 'Contact / gang leader', 'Phone', 'Trade', 'Skilled', 'Unskilled', 'Total', 'Mobilising', 'Site visit', 'Arrived', 'Remarks']],
+      body: rows.map((m, i) => { const tot = m.skilled + m.unskilled; return [i + 1, m.source, siteName(m.conversation_id) || '—', m.lead_name, m.lead_phone || '', m.trade || '', m.skilled, m.unskilled, tot, dmy(m.mobilise_date),
+        VIS[m.site_visit] + (m.site_visit === 'done' && m.site_visit_date ? ' ' + dmy(m.site_visit_date) : ''), m.arrival === 'not_yet' ? 'Not yet' : `${m.arrived_count}/${tot}` + (m.arrived_date ? ' · ' + dmy(m.arrived_date) : ''), m.remarks || '']; }),
+      foot: [['', 'TOTAL', '', '', '', '', s(m => m.skilled), s(m => m.unskilled), planned, '', '', `${arrived}/${planned}`, '']],
+      styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 4, lineColor: [227, 230, 236], lineWidth: 0.5, textColor: [20, 32, 58], valign: 'middle' },
+      headStyles: { fillColor: [22, 36, 58], textColor: [255, 255, 255], fontStyle: 'bold' },
+      footStyles: { fillColor: [238, 241, 246], textColor: [20, 32, 58], fontStyle: 'bold' },
+      alternateRowStyles: { fillColor: [250, 251, 253] },
+      columnStyles: { 0: { cellWidth: 20, halign: 'center' }, 3: { fontStyle: 'bold' }, 6: { halign: 'right', cellWidth: 40 }, 7: { halign: 'right', cellWidth: 48 }, 8: { halign: 'right', cellWidth: 34, fontStyle: 'bold' }, 9: { cellWidth: 60 }, 12: { cellWidth: 150 } },
+      didParseCell: (h) => {
+        if (typeof h.cell.text === 'object') h.cell.text = h.cell.text.map(x => String(x).replace(/₹\s?/g, 'Rs. '));   // PDF font has no ₹
+        if (h.section === 'foot' && [6, 7, 8].includes(h.column.index)) h.cell.styles.halign = 'right';
+        if (h.section !== 'body') return; const m = rows[h.row.index];
+        if (h.column.index === 9 && m.arrival !== 'all' && m.mobilise_date && m.mobilise_date < t) { h.cell.styles.textColor = [180, 35, 24]; h.cell.styles.fontStyle = 'bold'; }
+        if (h.column.index === 10) h.cell.styles.textColor = m.site_visit === 'done' ? [21, 101, 52] : m.site_visit === 'pending' ? [146, 94, 0] : [100, 110, 130];
+        if (h.column.index === 11) h.cell.styles.textColor = m.arrival === 'all' ? [21, 101, 52] : m.arrival === 'partial' ? [146, 94, 0] : [100, 110, 130];
+      },
+    });
+    let yy = doc.lastAutoTable.finalY + 14;
+    if (src) { if (yy > H - 60) { doc.addPage(); yy = 50; } doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(60, 70, 90);
+      doc.text(doc.splitTextToSize(`Dear ${src} team, please confirm the mobilisation dates above and share each worker's name, phone and ID before travel. — CCI HR`, W - 72), 36, yy); }
+    const pages = doc.getNumberOfPages();
+    for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140, 148, 160); doc.text(`CCI · Workers Mobilization · ${dmy(t)}`, 36, H - 18); doc.text(`Page ${i} of ${pages}`, W - 36, H - 18, { align: 'right' }); }
+    const fname = `CCI_Workers_Mobilization_${src ? src.replace(/[^A-Za-z0-9]+/g, '_') + '_' : ''}${dmy(t)}.pdf`;
+    const blob = doc.output('blob'), file = new File([blob], fname, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) {
+      try { await navigator.share({ files: [file], title: 'Workers Mobilization', text: `CCI Workers Mobilization${src ? ' · ' + src : ''} · ${dmy(t)}` }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    doc.save(fname); toast('PDF downloaded');
+  } catch (e) { toast(e.message || String(e), true); }
+  finally { btn.disabled = false; btn.innerHTML = old; }
+};
 // Excel download of the rows shown
 $('mob-xlsx').onclick = async () => {
   const L = mobFiltered(); if (!L.length) return toast('Nothing to download with these filters', true);
