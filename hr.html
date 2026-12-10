@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EAGLES HR — Cameo Constructions</title>
 <meta name="theme-color" content="#16243A">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png?v=4">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
 <link rel="stylesheet" href="fonts/barlow.css">
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=96">
@@ -186,7 +187,7 @@ table input,table select,table textarea{border-radius:8px!important;}
 <!-- LOGIN -->
 <div class="login" id="login">
   <div class="card">
-    <div class="row"><img src="icon-192.png" alt="" style="width:44px;height:44px;border-radius:10px"><div><h1>EAGLES HR</h1><div class="muted" style="font-size:12.5px">Cameo Constructions &amp; Infrastructure</div></div></div>
+    <div class="row"><img src="icon-192.png?v=4" alt="" style="width:44px;height:44px;border-radius:10px"><div><h1>EAGLES HR</h1><div class="muted" style="font-size:12.5px">Cameo Constructions &amp; Infrastructure</div></div></div>
     <label class="f">Mobile number<input type="tel" id="lg-phone" maxlength="10" inputmode="numeric" autocomplete="username" placeholder="10-digit mobile"></label>
     <label class="f">PIN<input type="password" id="lg-pin" maxlength="6" inputmode="numeric" autocomplete="current-password" placeholder="6-digit PIN"></label>
     <button class="btn gold" id="lg-go" style="justify-content:center">Sign in</button>
@@ -198,7 +199,7 @@ table input,table select,table textarea{border-radius:8px!important;}
 <!-- APP -->
 <div id="app" class="hidden">
   <div class="topbar">
-    <div class="brand"><img src="icon-192.png" alt="">EAGLES <small>HR</small></div>
+    <div class="brand"><img src="icon-192.png?v=4" alt="">EAGLES <small>HR</small></div>
     <nav class="tabs">
       <button class="tab active" data-tab="att">Attendance</button>
       <button class="tab" data-tab="staff">Staff</button>
@@ -591,7 +592,7 @@ async function dayPdf(withPrev){
     const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'pt', format: 'a4' });
     const W = doc.internal.pageSize.getWidth();
     doc.setFillColor(22, 36, 58); doc.rect(0, 0, W, 78, 'F');
-    try { doc.addImage(await imgData('icon-192.png'), 'PNG', 36, 17, 44, 44); } catch (e) {}
+    try { doc.addImage(await imgData('icon-192.png?v=4'), 'PNG', 36, 17, 44, 44); } catch (e) {}
     doc.setTextColor(217, 171, 82); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('CAMEO CONSTRUCTIONS & INFRASTRUCTURE', 92, 33);
     doc.setTextColor(255, 255, 255); doc.setFontSize(18); doc.text('Daily Staff Attendance', 92, 55);
     doc.setFontSize(11); doc.text(fmtDate(ds, { weekday:'long', day:'2-digit', month:'long', year:'numeric' }), W - 36, 40, { align: 'right' });
@@ -1268,7 +1269,7 @@ $('mob-pdf').onclick = async () => {
     const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'pt', format: 'a4', orientation: 'landscape' });
     const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
     doc.setFillColor(22, 36, 58); doc.rect(0, 0, W, 74, 'F');
-    try { doc.addImage(await imgData('icon-192.png'), 'PNG', 36, 15, 44, 44); } catch (e) {}
+    try { doc.addImage(await imgData('icon-192.png?v=4'), 'PNG', 36, 15, 44, 44); } catch (e) {}
     doc.setTextColor(217, 171, 82); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.text('CAMEO CONSTRUCTIONS & INFRASTRUCTURE', 92, 31);
     doc.setTextColor(255, 255, 255); doc.setFontSize(18); doc.text('Workers Mobilization' + (src ? ' · ' + src : ''), 92, 53);
     doc.setFontSize(11); doc.text(dmy(t) + (site ? ' · ' + siteName(site) : ''), W - 36, 38, { align: 'right' });

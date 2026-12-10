@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>EAGLES · CCI</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png" type="image/png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png?v=4" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=96">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
@@ -87,7 +87,11 @@
 
   /* ---------- Login ---------- */
   #screen-login{align-items:center;justify-content:center;padding:32px;text-align:center;background:var(--bg-app);flex:1;width:100%;}
-  #screen-login .eagle-mark{width:96px;height:96px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:16px;box-shadow:var(--shadow-card);}
+  #screen-login{justify-content:flex-start!important;padding-top:max(56px,9vh)!important;overflow-y:auto;}
+  @media (max-width:859px){ #screen-login.active{position:fixed;inset:0;z-index:30;padding-bottom:40px!important;} }
+  #screen-login .welcome,#screen-login .welcome-sub{width:100%;max-width:340px;align-self:center!important;text-align:left;}
+  #screen-login .field{width:100%;max-width:340px;}
+  #screen-login .eagle-mark{width:112px;height:112px;flex-shrink:0;border-radius:28px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:16px;box-shadow:var(--shadow-card);}
   #screen-login .eagle-mark img{width:100%;height:100%;object-fit:cover;}
   #screen-login h1{font-size:26px;font-weight:700;margin:0 0 2px;letter-spacing:3px;font-family:var(--font-display);}
   #screen-login p.tagline{color:var(--text-secondary);font-size:13px;margin:0 0 26px;}
@@ -906,7 +910,7 @@
 
   <!-- LOGIN -->
   <div class="screen active" id="screen-login">
-    <div class="eagle-mark"><img src="icon-512.png" alt="EAGLES"></div>
+    <div class="eagle-mark"><img src="icon-512.png?v=4" alt="EAGLES"></div>
     <h1>EAGLES</h1>
     <p class="tagline">Cameo Constructions &amp; Infrastructure</p>
     <div class="welcome">Welcome back</div>
@@ -920,7 +924,7 @@
 
   <!-- DESKTOP SIDEBAR -->
   <div id="sidebar">
-    <div class="sidebar-brand"><div class="logo" style="width:30px;height:30px;border-radius:7px;overflow:hidden;"><img src="icon-192.png" style="width:100%;height:100%;object-fit:cover;"></div><div><div style="font-size:15px;font-weight:700;letter-spacing:2px;font-family:'Barlow Condensed',sans-serif;">EAGLES</div><div class="sub" id="sidebar-user-name" style="font-size:10.5px;color:rgba(255,255,255,0.55);">—</div></div></div>
+    <div class="sidebar-brand"><div class="logo" style="width:30px;height:30px;border-radius:7px;overflow:hidden;"><img src="icon-192.png?v=4" style="width:100%;height:100%;object-fit:cover;"></div><div><div style="font-size:15px;font-weight:700;letter-spacing:2px;font-family:'Barlow Condensed',sans-serif;">EAGLES</div><div class="sub" id="sidebar-user-name" style="font-size:10.5px;color:rgba(255,255,255,0.55);">—</div></div></div>
     <div class="sidebar-nav-item dash-only" data-nav="dashboard"><span class="ic"><i class="ti ti-layout-dashboard"></i></span>Dashboard</div>
     <div class="sidebar-nav-item active" data-nav="tasks"><span class="ic"><i class="ti ti-checklist"></i></span>Tasks</div>
     <div class="sidebar-nav-item" data-nav="projects"><span class="ic"><i class="ti ti-folder"></i></span>Projects</div>
@@ -965,7 +969,7 @@
 
   <div class="screen" id="screen-tasks">
     <div class="brandbar">
-      <div class="logo"><img src="icon-192.png" alt="EAGLES"></div>
+      <div class="logo"><img src="icon-192.png?v=4" alt="EAGLES"></div>
       <div class="title">EAGLES</div>
       <div class="spacer"></div>
       <div class="hdr-avatar" id="header-avatar-btn">—</div>
@@ -1006,7 +1010,7 @@
   <!-- PROJECTS LIST -->
   <div class="screen" id="screen-projects">
     <div class="brandbar">
-      <div class="logo"><img src="icon-192.png" alt="EAGLES"></div>
+      <div class="logo"><img src="icon-192.png?v=4" alt="EAGLES"></div>
       <div class="title" style="font-size:17px;">Sites</div>
       <div class="spacer"></div>
       <div class="hdr-icon" id="btn-open-group-sheet" style="display:none;"><i class="ti ti-plus"></i></div>
@@ -1017,7 +1021,7 @@
   <!-- CHAT LIST (top-level) -->
   <div class="screen" id="screen-chatlist">
     <div class="cl-head">
-      <div class="cl-top"><h1>EAGLES</h1><div class="cl-ib" id="cl-cam" title="Take a photo, then pick the site"><i class="ti ti-camera"></i></div><div class="cl-ib" id="cl-me" title="Me"><i class="ti ti-dots-vertical"></i></div></div>
+      <div class="cl-top"><img src="icon-192.png?v=4" alt="" style="width:38px;height:38px;border-radius:12px;box-shadow:0 0 0 1.5px rgba(212,168,83,.45)"><h1>EAGLES</h1><div class="cl-ib" id="cl-cam" title="Take a photo, then pick the site"><i class="ti ti-camera"></i></div><div class="cl-ib" id="cl-me" title="Me"><i class="ti ti-dots-vertical"></i></div></div>
       <label class="cl-search"><i class="ti ti-search"></i><input type="search" id="cl-q" placeholder="Search chats"></label>
       <div class="cl-chips" id="cl-chips"><span class="on" data-f="all">All</span><span data-f="unread">Unread</span></div>
     </div>
@@ -2277,7 +2281,7 @@ function printBrandedReport(title, subtitle, tableHeaders, tableRows, totalRow){
   const totalHtml = totalRow ? `<tr class="pr-total-row">${totalRow.map(c=>`<td>${c}</td>`).join('')}</tr>` : '';
   $('print-report-area').innerHTML = `
     <div class="pr-header">
-      <img src="icon-512.png" alt="EAGLES">
+      <img src="icon-512.png?v=4" alt="EAGLES">
       <div><div class="pr-brand">EAGLES</div><div class="pr-sub">Cameo Constructions &amp; Infrastructure</div></div>
     </div>
     <div class="pr-title">${esc(title)}</div>
