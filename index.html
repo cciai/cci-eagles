@@ -3268,7 +3268,7 @@ async function jumpToSearched(id, at){
 function atHighlight(t){ return esc(t).replace(/(^|\s)(@(?:Head\s*Office|[A-Za-z][\w.]*))/gi, '$1<span class="at">$2</span>'); }
 function bodyHtml(t){ return atHighlight(String(t || '').replace(/\n{3,}/g, '\n\n')).replace(/\n/g, '<br>'); }
 /* Monday weekly progress / planning check: shown as a tidy report card instead of one block of text */
-function isDigest(t){ return /^(📈 Weekly progress|🗓 Monday planning check)/.test(t || ''); }
+function isDigest(t){ return /^(📈 Weekly progress|🗓 Monday planning check|🌙 Daily 4 PM check)/.test(t || ''); }
 function digestHtml(t){
   const lines = String(t).split('\n'); const [title, ...dates] = lines[0].split(' · ');
   let h = `<div class="dg-head">${esc(title)}${dates.length ? `<small>${esc(dates.join(' · '))}</small>` : ''}</div><div class="dg-body">`;
