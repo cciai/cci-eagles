@@ -188,7 +188,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
       <div class="card scroll" style="padding:0"><table class="tbl" id="pay-table"></table></div>
       <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">
         Paid days = present (incl. manual present and on duty) + paid leave + week offs + holidays + ½ of half days + "not tracked" days. Not tracked = working days before attendance went live on 24 Nov 2026, paid in full. Days before a staff member's date of joining are not paid.
-        LOP days = absent + unpaid leave + ½ of half days + missed sign-out LOP. <b>Missed sign-out rule: every 3 days in the month without Mark Out (auto-closed) = ½ day LOP</b> (3 → ½ day, 6 → 1 day). Untick "Apply missed sign-out LOP" to waive it for the month. Earned gross = monthly gross × paid days ÷ days in month. This is the base for payslips, which come next; PF, ESI and PT deductions are not calculated yet.
+        LOP days = absent + unpaid leave + ½ of half days + missed sign-out LOP. <b>Missed sign-out rule: every 3 days in the month without Mark Out (auto-closed) = ½ day LOP</b> (3 → ½ day, 6 → 1 day). Counted from 10-12-2026; earlier missed sign-outs are not counted. Untick "Apply missed sign-out LOP" to waive it for the month. Earned gross = monthly gross × paid days ÷ days in month. This is the base for payslips, which come next; PF, ESI and PT deductions are not calculated yet.
       </div>
     </section>
 
@@ -525,8 +525,8 @@ async function dayPdf(withPrev){
       // ---- previous working day: who did not Mark Out, with a soft policy reminder ----
       const pd = prevWorkDay(ds);
       const Dp = (pd >= D.from && pd <= D.to) ? D : await loadMonth(pd.slice(0, 7));
-      const missedTill = (st) => Dp.dates.filter(d => d <= pd && (Dp.byE[st.id + '|' + d] || []).some(e => e.auto_closed)).length;
-      const miss = list.map(st => { const ents = Dp.byE[st.id + '|' + pd] || []; const e = ents.find(en => en.auto_closed); return e ? { st, e, n: missedTill(st) } : null; }).filter(Boolean);
+      const missedTill = (st) => Dp.dates.filter(d => d >= MISS_FROM && d <= pd && (Dp.byE[st.id + '|' + d] || []).some(e => e.auto_closed)).length;
+      const miss = pd < MISS_FROM ? [] : list.map(st => { const ents = Dp.byE[st.id + '|' + pd] || []; const e = ents.find(en => en.auto_closed); return e ? { st, e, n: missedTill(st) } : null; }).filter(Boolean);
       const H = doc.internal.pageSize.getHeight();
       if (y > H - 230) { doc.addPage(); y = 50; } else y += 14;
       doc.setFillColor(22, 36, 58); doc.rect(36, y, W - 72, 26, 'F');
@@ -535,7 +535,7 @@ async function dayPdf(withPrev){
       y += 34;
       if (!miss.length) {
         doc.setFillColor(223, 243, 233); doc.roundedRect(36, y, W - 72, 30, 4, 4, 'F');
-        doc.setTextColor(21, 101, 52); doc.setFontSize(10); doc.text('Everyone marked out properly on the previous working day. Thank you.', 46, y + 19);
+        doc.setTextColor(21, 101, 52); doc.setFontSize(10); doc.text(pd < MISS_FROM ? 'Missed sign-outs are tracked from 10-12-2026 onwards.' : 'Everyone marked out properly on the previous working day. Thank you.', 46, y + 19);
         y += 40;
       } else {
         const ord = (k) => k + (k % 10 === 1 && k !== 11 ? 'st' : k % 10 === 2 && k !== 12 ? 'nd' : k % 10 === 3 && k !== 13 ? 'rd' : 'th');
@@ -988,7 +988,9 @@ async function loadPayroll(){
 }
 // days in the month where the staff member did not Mark Out (closed automatically)
 const MISS_PER_HALF_DAY = 3;
-function missedOuts(st){ return P.dates.filter(d => (P.byE[st.id + '|' + d] || []).some(e => e.auto_closed)).length; }
+// missed sign-outs are counted for LOP only from this date (earlier ones were waived)
+const MISS_FROM = '2026-12-10';
+function missedOuts(st){ return P.dates.filter(d => d >= MISS_FROM && (P.byE[st.id + '|' + d] || []).some(e => e.auto_closed)).length; }
 function payRow(st){
   const c = counts(P, st); const days = P.dates.length;
   const present = c.P + c.L + c.MP + c.OD;

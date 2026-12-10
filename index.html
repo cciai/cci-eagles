@@ -5853,9 +5853,9 @@ async function missedSignOutWarning(){
     const today = todayISO(), monthStart = today.slice(0, 8) + '01';
     const [{ data: last }, { count }] = await Promise.all([
       sb.from('ea_attendance_entries').select('entry_date, auto_closed, mark_in_at, mark_out_at, ea_conversations(name)').eq('user_id', me.id).lt('entry_date', today).order('entry_date', { ascending: false }).order('mark_in_at', { ascending: false }).limit(1).maybeSingle(),
-      sb.from('ea_attendance_entries').select('id', { count: 'exact', head: true }).eq('user_id', me.id).eq('auto_closed', true).gte('entry_date', monthStart).lt('entry_date', today)
+      sb.from('ea_attendance_entries').select('id', { count: 'exact', head: true }).eq('user_id', me.id).eq('auto_closed', true).gte('entry_date', monthStart > '2026-12-10' ? monthStart : '2026-12-10').lt('entry_date', today)
     ]);
-    if (!last || !last.auto_closed) return true;
+    if (!last || !last.auto_closed || last.entry_date < '2026-12-10') return true;   // missed sign-outs before 10-12-2026 were waived
     const d = new Date(last.entry_date + 'T00:00:00');
     const dayTxt = (Math.round((new Date(today + 'T00:00:00') - d) / 86400000) === 1 ? 'yesterday' : 'on your last working day');
     const t = (x) => x ? new Date(x).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '—';
