@@ -2000,7 +2000,7 @@ async function loadMe(phoneEntered){
     checkMonthlyReminders();
     if (isDashUser()) document.body.classList.add('dash-user');
     if (me.role === 'owner') document.body.classList.add('dash-owner');
-    goNav(isDashUser() && window.matchMedia('(min-width:860px)').matches ? 'dashboard' : 'chatlist');
+    goNav(me.role === 'owner' || (isDashUser() && window.matchMedia('(min-width:860px)').matches) ? 'dashboard' : 'chatlist');
     initPush();
     handleDeepLink();
   } catch (e) {
