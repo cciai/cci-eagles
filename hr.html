@@ -145,6 +145,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
         <b>Daily attendance (PDF)</b>
         <input type="date" id="day-pdf-date" style="width:170px">
         <button class="btn gold" id="day-pdf"><i class="ti ti-download"></i> Download PDF</button>
+        <button class="btn navy" id="day-pdf-prev" title="Adds who did not Mark Out on the previous working day, with a policy reminder"><i class="ti ti-download"></i> Download with previous day</button>
         <span class="muted" style="font-size:12px">Everyone's status, Mark In / Out, hours and flags for one day.</span>
       </div>
       <div class="kpis" id="att-kpis"></div>
@@ -451,9 +452,13 @@ $('att-csv').onclick = () => {
 /* ---------- daily attendance PDF ---------- */
 function loadScript(src){ return new Promise((ok, bad) => { if ([...document.scripts].some(x => x.src === src)) return ok(); const t = document.createElement('script'); t.src = src; t.onload = ok; t.onerror = () => bad(new Error('Could not load the PDF tool — check your internet connection')); document.head.appendChild(t); }); }
 async function imgData(url){ const b = await (await fetch(url)).blob(); return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); }); }
-$('day-pdf').onclick = async () => {
+// previous working day (Mon-Sat): the day before, skipping Sunday
+function prevWorkDay(ds){ const d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() - 1); if (d.getDay() === 0) d.setDate(d.getDate() - 1); return iso(d); }
+$('day-pdf').onclick = () => dayPdf(false);
+$('day-pdf-prev').onclick = () => dayPdf(true);
+async function dayPdf(withPrev){
   const ds = $('day-pdf-date').value || today();
-  const btn = $('day-pdf'); btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = 'Preparing…';
+  const btn = $(withPrev ? 'day-pdf-prev' : 'day-pdf'); btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = 'Preparing…';
   try {
     await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
     await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
@@ -515,13 +520,57 @@ $('day-pdf').onclick = async () => {
     const notes = [`Late = Mark In after the site's work timing (Head Office: the person's own timing; default 9:00 am). ${onsite ? onsite + ' still marked in at the time of download.' : ''}`,
       'Flags: marked away from the site, location (GPS) off, missed Mark Out, or times corrected by HR (with reason). Source: EAGLES app.'];
     notes.forEach(t => { doc.text(doc.splitTextToSize(t, W - 72), 36, y); y += 12; });
+
+    if (withPrev) {
+      // ---- previous working day: who did not Mark Out, with a soft policy reminder ----
+      const pd = prevWorkDay(ds);
+      const Dp = (pd >= D.from && pd <= D.to) ? D : await loadMonth(pd.slice(0, 7));
+      const missedTill = (st) => Dp.dates.filter(d => d <= pd && (Dp.byE[st.id + '|' + d] || []).some(e => e.auto_closed)).length;
+      const miss = list.map(st => { const ents = Dp.byE[st.id + '|' + pd] || []; const e = ents.find(en => en.auto_closed); return e ? { st, e, n: missedTill(st) } : null; }).filter(Boolean);
+      const H = doc.internal.pageSize.getHeight();
+      if (y > H - 230) { doc.addPage(); y = 50; } else y += 14;
+      doc.setFillColor(22, 36, 58); doc.rect(36, y, W - 72, 26, 'F');
+      doc.setTextColor(255, 255, 255); doc.setFont('helvetica', 'bold'); doc.setFontSize(11);
+      doc.text(`Previous working day · ${fmtDate(pd, { weekday:'long', day:'2-digit', month:'long', year:'numeric' })} · Did not Mark Out`, 46, y + 17);
+      y += 34;
+      if (!miss.length) {
+        doc.setFillColor(223, 243, 233); doc.roundedRect(36, y, W - 72, 30, 4, 4, 'F');
+        doc.setTextColor(21, 101, 52); doc.setFontSize(10); doc.text('Everyone marked out properly on the previous working day. Thank you.', 46, y + 19);
+        y += 40;
+      } else {
+        const ord = (k) => k + (k % 10 === 1 && k !== 11 ? 'st' : k % 10 === 2 && k !== 12 ? 'nd' : k % 10 === 3 && k !== 13 ? 'rd' : 'th');
+        doc.autoTable({
+          startY: y, margin: { left: 36, right: 36 },
+          head: [['#', 'Staff', 'Site', 'Marked in', 'Auto-closed at', 'Missed this month', 'Note']],
+          body: miss.map((m, i) => [i + 1, m.st.name, m.e.project || '', istTime(m.e.mark_in_at) || '', istTime(m.e.mark_out_at) || '', String(m.n),
+            m.n >= 3 ? 'LOP applies as per policy' : `${ord(m.n)} time — please Mark Out daily`]),
+          styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 4, lineColor: [227, 230, 236], lineWidth: 0.5, textColor: [20, 32, 58], valign: 'middle' },
+          headStyles: { fillColor: [245, 158, 11], textColor: [60, 36, 0], fontStyle: 'bold' },
+          columnStyles: { 0: { cellWidth: 20, halign: 'center' }, 1: { cellWidth: 100, fontStyle: 'bold' }, 3: { cellWidth: 56, halign: 'center' }, 4: { cellWidth: 66, halign: 'center' }, 5: { cellWidth: 60, halign: 'center' } },
+          didParseCell: (h) => { if (h.section === 'body' && h.column.index >= 5 && miss[h.row.index].n >= 3) { h.cell.styles.textColor = [180, 35, 24]; h.cell.styles.fontStyle = 'bold'; } },
+        });
+        y = doc.lastAutoTable.finalY + 12;
+      }
+      // soft policy reminder
+      const pol = ['Attendance policy — a gentle reminder',
+        'Please tap Mark Out in EAGLES every day before leaving the site. When Mark Out is missed, the day is closed automatically and recorded as a missed sign-out.',
+        'As per CCI policy, every 3 missed sign-outs in a month is treated as ½ day Loss of Pay (LOP). We count on everyone\'s cooperation — accurate attendance keeps payroll fair for all.'];
+      const lines = pol.slice(1).map(t => doc.splitTextToSize(t, W - 100));
+      const bh = 26 + lines.reduce((t, l) => t + l.length * 11 + 4, 0);
+      if (y + bh > H - 40) { doc.addPage(); y = 50; }
+      doc.setFillColor(255, 244, 229); doc.setDrawColor(243, 217, 177); doc.roundedRect(36, y, W - 72, bh, 5, 5, 'FD');
+      doc.setFillColor(245, 158, 11); doc.rect(36, y, 4, bh, 'F');
+      doc.setTextColor(122, 74, 0); doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.text(pol[0], 50, y + 17);
+      doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.setTextColor(90, 60, 10);
+      let yy = y + 31; lines.forEach(l => { doc.text(l, 50, yy); yy += l.length * 11 + 4; });
+    }
     const pages = doc.getNumberOfPages();
     for (let i = 1; i <= pages; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(140, 147, 163); doc.text(`EAGLES HR · Page ${i} of ${pages}`, W - 36, doc.internal.pageSize.getHeight() - 20, { align: 'right' }); }
-    doc.save(`CCI_Attendance_${ds}.pdf`);
+    doc.save(`CCI_Attendance_${ds}${withPrev ? '_with_previous_day' : ''}.pdf`);
     toast('PDF downloaded');
   } catch (e) { toast(e.message || String(e), true); }
   finally { btn.disabled = false; btn.innerHTML = old; }
-};
+}
 
 /* ---------- staff documents ---------- */
 const DOC_TYPES = { offer: 'Offer letter', appointment: 'Appointment letter', appraisal: 'Appraisal letter', increment: 'Increment letter', confirmation: 'Confirmation letter', warning: 'Warning / memo', relieving: 'Relieving letter', experience: 'Experience letter', id_proof: 'ID / KYC copy', other: 'Other' };
