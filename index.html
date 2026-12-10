@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=91">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=96">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
 <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -573,7 +573,99 @@
   .db-empty{font-size:13px;color:var(--text-muted);padding:6px 0;}
   @media (max-width:1100px){ .db-hero,.db-grid{grid-template-columns:1fr;} .db-kpis{grid-template-columns:repeat(2,1fr);} }
   /* owner dashboard on phones */
-  .navbtn.dash-mob{display:none;} body.dash-owner .navbtn.dash-mob{display:block;}
+  .navbtn.dash-mob{display:none;}
+  @media (max-width:859px){ body.in-project .bottomnav{display:none!important;} }
+
+  /* ===== Chat-first (Phase 1) ===== */
+  .navbtn{position:relative;} .nav-badge{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--gold,#D9AB52);color:#14203A;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 5px;box-sizing:border-box;}
+  #screen-chatlist .cl-head{background:var(--navy,#16243A);color:#fff;padding:12px 14px 10px;display:flex;flex-direction:column;gap:10px;flex-shrink:0;}
+  #screen-chatlist .cl-top{display:flex;align-items:center;gap:6px;}
+  #screen-chatlist .cl-top h1{margin:0;flex:1;font-family:var(--font-display);font-size:26px;letter-spacing:1px;font-weight:700;}
+  .cl-ib{width:42px;height:42px;border-radius:21px;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;color:#fff;}
+  .cl-ib:active{background:rgba(255,255,255,.12);}
+  .cl-search{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border-radius:20px;padding:0 14px;height:40px;}
+  .cl-search i{color:#C9D1E0;font-size:17px;}
+  .cl-search input{flex:1;border:0;background:transparent;color:#fff;font:inherit;font-size:15px;outline:none;min-width:0;}
+  .cl-search input::placeholder{color:#AEB8CB;}
+  .cl-chips{display:flex;gap:8px;}
+  .cl-chips span{background:rgba(255,255,255,.12);font-weight:600;font-size:13px;padding:6px 14px;border-radius:16px;cursor:pointer;}
+  .cl-chips span.on{background:var(--gold,#D9AB52);color:#14203A;font-weight:700;}
+  .cl-att{background:#FFF6E0;border-bottom:1px solid #F1DFB4;padding:9px 14px;display:none;gap:10px;align-items:center;font-size:13.5px;color:#14203A;flex-shrink:0;}
+  .cl-att.show{display:flex;} .cl-att i{color:#9A6A00;font-size:19px;} .cl-att span{flex:1;}
+  .cl-att a{font-weight:800;color:#9A6A00;cursor:pointer;white-space:nowrap;}
+  #chatlist-list .chat-list-row{padding:11px 14px;gap:12px;}
+  #chatlist-list .chat-list-row .avatar{width:50px;height:50px;font-size:16px;flex-shrink:0;}
+  #chatlist-list .chat-list-row .name{font-size:16px;font-weight:700;}
+  #chatlist-list .chat-list-row .preview{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  #chatlist-list .chat-unread{background:var(--gold,#D9AB52)!important;color:#14203A!important;font-weight:800;}
+  #chatlist-list .has-unread .pc-time{color:#9A6A00;font-weight:700;}
+  .cl-empty{padding:40px 20px;text-align:center;color:var(--text-muted);font-size:14px;}
+  .pick-site{position:fixed;inset:0;z-index:70;background:rgba(11,20,36,.55);display:none;align-items:flex-end;}
+  .pick-site.open{display:flex;}
+  .pick-site .ps-card{background:var(--bg-card,#fff);width:100%;max-width:560px;margin:0 auto;border-radius:20px 20px 0 0;padding:12px 0 18px;max-height:75vh;overflow-y:auto;}
+  .pick-site h3{margin:4px 16px 10px;font-family:var(--font-display);font-size:20px;}
+  .pick-site .ps-row{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;font-weight:700;font-size:15px;}
+  .pick-site .ps-row:active{background:var(--bg-card-2);}
+  .pick-site .ps-row .avatar{width:40px;height:40px;font-size:13px;}
+  /* site chat: status strip, record cards, ＋ sheet, site info */
+  .chat-strip{display:none;gap:6px;padding:7px 10px;background:var(--bg-card,#fff);border-bottom:1px solid var(--border);overflow-x:auto;flex-shrink:0;scrollbar-width:none;}
+  .chat-strip::-webkit-scrollbar{display:none;}
+  .chat-strip.show{display:flex;}
+  .chat-strip span{font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:13px;background:#EEF2F9;color:#2B4C8C;white-space:nowrap;cursor:pointer;}
+  .chat-strip span.ok{background:#E6F5EC;color:#1D6B42;} .chat-strip span.bad{background:#FDECEA;color:#A8281B;} .chat-strip span.warn{background:#FFF3D6;color:#8A5A00;}
+  body.in-chat .subtabs{display:none;}
+  .thread-header .info{cursor:pointer;}
+  .thread-header .info .gmeta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .msg.mine .bubble.rec,.msg .bubble.rec{background:var(--bg-card,#fff)!important;color:var(--text-primary)!important;border:1px solid var(--border);}
+  .msg .bubble.rec{padding:0;overflow:hidden;min-width:230px;max-width:300px;}
+  .rec .rh{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 11px;font-weight:800;font-size:12.5px;letter-spacing:.3px;text-transform:uppercase;}
+  .rec .rh small{font-weight:600;text-transform:none;letter-spacing:0;opacity:.85;white-space:nowrap;}
+  .rec.r-dlr .rh{background:#E6F5EC;color:#1D6B42;} .rec.r-pour .rh{background:#EEF2F9;color:#2B4C8C;} .rec.r-hin .rh{background:#FDECEA;color:#A8281B;}
+  .rec .rb{padding:8px 11px 2px;font-size:14px;line-height:1.4;color:var(--text-primary);}
+  .rec .rg{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;}
+  .rec .big{font-family:var(--font-display);font-size:20px;font-weight:700;}
+  .rec .rf{display:flex;justify-content:space-between;align-items:center;padding:4px 11px 7px;}
+  .rec .rf a{font-size:13px;font-weight:700;color:#2B59C3;cursor:pointer;}
+  .rec .rf .time{position:static;margin:0;}
+  .plus-sheet{position:fixed;inset:0;z-index:66;background:rgba(11,20,36,.5);display:none;align-items:flex-end;}
+  .plus-sheet.open{display:flex;}
+  .plus-sheet .pl-card{background:var(--bg-card,#fff);width:100%;max-width:560px;margin:0 auto;border-radius:22px 22px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom));}
+  .plus-sheet .grab{width:40px;height:5px;border-radius:3px;background:#D5D9E1;margin:2px auto 8px;}
+  .plus-sheet .pl-top{display:flex;justify-content:space-between;align-items:center;}
+  .plus-sheet h3{margin:0;font-family:var(--font-display);font-size:21px;}
+  .plus-sheet .pl-x{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;}
+  .plus-sheet .pl-lbl{font-size:11.5px;font-weight:700;color:var(--text-muted);letter-spacing:.6px;margin:10px 0 8px;text-transform:uppercase;}
+  .plus-sheet .pl-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px;}
+  .plus-sheet .pl-it{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:600;text-align:center;line-height:1.15;cursor:pointer;color:var(--text-primary);}
+  .plus-sheet .pl-it i{width:54px;height:54px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:25px;}
+  .plus-sheet .pl-note{margin-top:14px;background:#F4F6FA;border-radius:12px;padding:9px 12px;font-size:13px;color:#3A4558;display:none;gap:8px;align-items:center;}
+  .plus-sheet .pl-note.show{display:flex;}
+  #site-info{position:fixed;inset:0;z-index:56;background:var(--bg-app);display:none;flex-direction:column;overflow-y:auto;}
+  #site-info.open{display:flex;}
+  #site-info .si-hero{background:var(--navy,#16243A);color:#fff;padding:8px 14px 18px;display:flex;flex-direction:column;align-items:center;gap:5px;flex-shrink:0;}
+  #site-info .si-bar{align-self:stretch;display:flex;justify-content:space-between;align-items:center;}
+  #site-info .si-bar span{font-size:13px;color:#B9C3D6;}
+  #site-info .si-back{width:44px;height:44px;display:flex;align-items:center;font-size:24px;cursor:pointer;}
+  #site-info .si-av .avatar{width:72px;height:72px;font-size:24px;}
+  #site-info h1{margin:4px 0 0;font-family:var(--font-display);font-size:26px;text-align:center;}
+  #site-info .si-meta{font-size:13.5px;color:#B9C3D6;text-align:center;}
+  #site-info .si-prog{align-self:stretch;max-width:520px;margin:10px auto 0;width:100%;}
+  #site-info .si-prog .l{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px;} #site-info .si-prog b{color:var(--gold,#D9AB52);}
+  #site-info .si-track{height:8px;border-radius:4px;background:rgba(255,255,255,.15);} #site-info .si-track i{display:block;height:8px;border-radius:4px;background:var(--gold,#D9AB52);}
+  #site-info .si-body{width:100%;max-width:560px;margin:0 auto;padding:14px;box-sizing:border-box;}
+  #site-info .si-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  #site-info .si-t{background:var(--bg-card,#fff);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;cursor:pointer;box-shadow:0 1px 2px rgba(20,32,58,.06);}
+  #site-info .si-t .ic{width:36px;height:36px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:20px;margin-bottom:2px;}
+  #site-info .si-t .k{font-size:13px;color:var(--text-muted);font-weight:600;}
+  #site-info .si-t .v{font-size:20px;font-weight:700;color:var(--text-primary);}
+  #site-info .si-t .n{font-size:12px;font-weight:600;color:var(--text-muted);}
+  #site-info .si-t .n.good{color:#1D6B42;} #site-info .si-t .n.bad{color:#A8281B;} #site-info .si-t .n.warn{color:#9A6A00;}
+  #site-info .si-list{margin-top:12px;background:var(--bg-card,#fff);border-radius:14px;overflow:hidden;}
+  #site-info .si-r{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--border);font-size:15px;font-weight:600;cursor:pointer;}
+  #site-info .si-r:last-child{border-bottom:0;} #site-info .si-r i{font-size:20px;color:var(--text-secondary);} #site-info .si-r span{flex:1;}
+  #site-info .si-r small{color:var(--text-muted);font-size:13px;}
+  .owner-dash-card{margin:12px;border-radius:14px;background:var(--navy,#16243A);color:#fff;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;}
+  .owner-dash-card i{font-size:26px;color:var(--gold,#D9AB52);} .owner-dash-card b{display:block;font-size:16px;} .owner-dash-card small{color:#B9C3D6;font-size:12.5px;}
   @media (max-width:700px){
     .db-wrap{padding:12px 12px calc(84px + env(safe-area-inset-bottom));}
     .db-hero{padding:18px 16px;border-radius:14px;gap:14px;}
@@ -824,7 +916,7 @@
   <div class="screen" id="screen-projects">
     <div class="brandbar">
       <div class="logo"><img src="icon-192.png" alt="EAGLES"></div>
-      <div class="title" style="font-size:17px;">Projects</div>
+      <div class="title" style="font-size:17px;">Sites</div>
       <div class="spacer"></div>
       <div class="hdr-icon" id="btn-open-group-sheet" style="display:none;"><i class="ti ti-plus"></i></div>
     </div>
@@ -833,12 +925,36 @@
 
   <!-- CHAT LIST (top-level) -->
   <div class="screen" id="screen-chatlist">
-    <div class="brandbar">
-      <div class="logo"><img src="icon-192.png" alt="EAGLES"></div>
-      <div class="title" style="font-size:17px;">Chat</div>
+    <div class="cl-head">
+      <div class="cl-top"><h1>EAGLES</h1><div class="cl-ib" id="cl-cam" title="Take a photo, then pick the site"><i class="ti ti-camera"></i></div><div class="cl-ib" id="cl-me" title="Me"><i class="ti ti-dots-vertical"></i></div></div>
+      <label class="cl-search"><i class="ti ti-search"></i><input type="search" id="cl-q" placeholder="Search chats"></label>
+      <div class="cl-chips" id="cl-chips"><span class="on" data-f="all">All</span><span data-f="unread">Unread</span></div>
     </div>
-    <div id="chatlist-list" style="flex:1;overflow-y:auto;background:var(--bg-app);"></div>
+    <div class="cl-att" id="cl-att"><i class="ti ti-clock"></i><span id="cl-att-t"></span><a id="cl-att-a"></a></div>
+    <div id="chatlist-list" style="flex:1;overflow-y:auto;background:var(--bg-card,#fff);"></div>
+    <input type="file" id="cl-cam-input" accept="image/*" capture="environment" style="display:none;">
   </div>
+  <div class="pick-site" id="pick-site"><div class="ps-card"><h3>Send photo to which site?</h3><div id="pick-site-list"></div></div></div>
+
+  <div id="site-info">
+    <div class="si-hero">
+      <div class="si-bar"><div class="si-back" id="si-back"><i class="ti ti-chevron-left"></i></div><span>Site info</span><div style="width:44px"></div></div>
+      <div class="si-av" id="si-av"></div>
+      <h1 id="si-name">—</h1>
+      <div class="si-meta" id="si-meta"></div>
+      <div class="si-prog" id="si-prog" style="display:none"><div class="l"><span>Overall progress</span><b id="si-pct">—</b></div><div class="si-track"><i id="si-bar" style="width:0"></i></div></div>
+    </div>
+    <div class="si-body"><div class="si-tiles" id="si-tiles"></div><div class="si-list" id="si-list"></div></div>
+  </div>
+
+  <div class="plus-sheet" id="plus-sheet"><div class="pl-card">
+    <div class="grab"></div>
+    <div class="pl-top"><h3 id="pl-title">Send</h3><div class="pl-x" id="pl-close"><i class="ti ti-x"></i></div></div>
+    <div class="pl-lbl">Share</div>
+    <div class="pl-grid" id="pl-share"></div>
+    <div id="pl-rec-wrap"><div class="pl-lbl">Site records — each posts a card in this chat</div><div class="pl-grid" id="pl-rec"></div></div>
+    <div class="pl-note" id="pl-note"><i class="ti ti-info-circle" style="color:#9A6A00;font-size:19px"></i><span id="pl-note-t"></span></div>
+  </div></div>
 
   <!-- PROJECT DETAIL (Tasks + Chat + Progress + DLR) -->
   <div id="media-screen">
@@ -864,9 +980,10 @@
       <div class="icon-btn-hdr" id="btn-project-settings" style="display:none;"><i class="ti ti-settings"></i></div>
       <div class="icon-btn-hdr" id="btn-manage-members" style="display:flex;margin-left:auto;gap:6px;width:auto;padding:0 10px;border-radius:16px;background:rgba(255,255,255,0.08);" title="See who's on this project"><i class="ti ti-users"></i><span id="team-count-badge" style="font-size:12px;font-weight:700;"></span></div>
     </div>
+    <div class="chat-strip" id="chat-strip"></div>
     <div class="subtabs">
+      <div class="subtab" data-psub="chat"><i class="ti ti-message-circle"></i> Chat</div>
       <div class="subtab active" data-psub="tasks">Tasks</div>
-      <div class="subtab" data-psub="chat">Chat</div>
       <div class="subtab" data-psub="progress">Progress</div>
       <div class="subtab" data-psub="dlr">DLR</div>
       <div class="subtab" data-psub="pm">P&amp;M</div>
@@ -914,13 +1031,14 @@
         <div class="pp-label" id="photo-preview-label">Photo ready to send</div>
         <div class="pp-remove" id="btn-remove-photo">Remove</div>
       </div>
-      <div class="chat-actions" id="chat-actions"><div class="chat-action" id="btn-raise-indent"><i class="ti ti-clipboard-list"></i> Raise indent</div><div class="chat-action" id="btn-local-purchase"><i class="ti ti-building-store"></i> Local purchase</div></div>
+      <div class="chat-actions" id="chat-actions" style="display:none!important"><div class="chat-action" id="btn-raise-indent"><i class="ti ti-clipboard-list"></i> Raise indent</div><div class="chat-action" id="btn-local-purchase"><i class="ti ti-building-store"></i> Local purchase</div></div>
       <div class="composer" id="composer-el">
         <div class="mention-pop" id="mention-pop" style="display:none;"></div>
         <div class="photo-choice" id="photo-choice" style="display:none;"><div id="pc-camera"><i class="ti ti-camera"></i> Take photo</div><div id="pc-multicam"><i class="ti ti-camera-plus"></i> Take several photos</div><div id="pc-gallery"><i class="ti ti-photo"></i> Photos from gallery</div><div id="pc-file"><i class="ti ti-file-text"></i> Document / PDF</div></div>
         <div class="composer-pill">
-          <div class="icon-btn" id="btn-attach-photo"><i class="ti ti-paperclip"></i></div>
-          <textarea id="input-message" rows="1" placeholder="Message… type @ to tag someone or Head Office"></textarea>
+          <div class="icon-btn" id="btn-attach-photo" title="Photos, documents, DLR, indent and more"><i class="ti ti-plus" style="font-size:22px"></i></div>
+          <textarea id="input-message" rows="1" placeholder="Message · @ to tag"></textarea>
+          <div class="icon-btn" id="btn-pill-cam" title="Take photo"><i class="ti ti-camera"></i></div>
           <div class="icon-btn" id="btn-voice" title="Record voice note" style="color:var(--accent-dark);"><i class="ti ti-microphone"></i></div>
         </div>
         <div class="rec-bar" id="rec-bar"><span class="rx" id="rec-cancel" title="Cancel"><i class="ti ti-trash"></i></span><span class="rd"></span><span class="rt" id="rec-time">0:00</span><span class="rh">Recording… tap send when done</span></div>
@@ -1214,10 +1332,9 @@
 
   <!-- BOTTOM NAV -->
   <div class="bottomnav" id="bottomnav" style="display:none;">
-    <div class="navbtn dash-mob" data-nav="dashboard"><span class="ic"><i class="ti ti-layout-dashboard"></i></span>Home</div>
-    <div class="navbtn active" data-nav="tasks"><span class="ic"><i class="ti ti-checklist"></i></span>Tasks</div>
-    <div class="navbtn" data-nav="projects"><span class="ic"><i class="ti ti-folder"></i></span>Projects</div>
-    <div class="navbtn" data-nav="chatlist"><span class="ic"><i class="ti ti-message-circle"></i></span>Chat</div>
+    <div class="navbtn active" data-nav="chatlist"><span class="ic"><i class="ti ti-message-circle"></i></span>Chats<span class="nav-badge" id="nav-unread" style="display:none"></span></div>
+    <div class="navbtn" data-nav="tasks"><span class="ic"><i class="ti ti-checklist"></i></span>Tasks</div>
+    <div class="navbtn" data-nav="projects"><span class="ic"><i class="ti ti-building"></i></span>Sites</div>
     <div class="navbtn" data-nav="me"><span class="ic"><i class="ti ti-user-circle"></i></span>Me</div>
   </div>
   </div><!-- /main-col -->
@@ -1686,7 +1803,7 @@ let dlrCurrentDate = new Date();
 const CATEGORY_COLORS = ['#DDA537','#8B5CF6','#3E8E5A','#C0463A','#4A6B8A','#22B8B0','#E257A0','#6B7A8D'];
 
 const $ = (id) => document.getElementById(id);
-const show = (id) => { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); };
+const show = (id) => { document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $(id).classList.add('active'); if (id !== 'screen-project') document.body.classList.remove('in-project', 'in-chat'); };
 const esc = (s) => (s||'').toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 function toggleSheet(id, open){
@@ -1786,7 +1903,7 @@ async function loadMe(phoneEntered){
     checkMonthlyReminders();
     if (isDashUser()) document.body.classList.add('dash-user');
     if (me.role === 'owner') document.body.classList.add('dash-owner');
-    goNav((isDashUser() && window.matchMedia('(min-width:860px)').matches) || me.role === 'owner' ? 'dashboard' : 'tasks');
+    goNav(isDashUser() && window.matchMedia('(min-width:860px)').matches ? 'dashboard' : 'chatlist');
     initPush();
     handleDeepLink();
   } catch (e) {
@@ -1799,9 +1916,13 @@ $('btn-console-back').onclick = () => goNav('me');
 $('btn-open-console-from-me').onclick = () => { show('screen-console'); initConsole(); };
 
 /* ---------------- NAV ---------------- */
+let lastNav = 'chatlist';
 function goNav(target){
+  lastNav = target;
+  document.body.classList.remove('in-chat', 'in-project');
   document.querySelectorAll('.navbtn, .sidebar-nav-item').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll(`[data-nav="${target}"]`).forEach(x=>x.classList.add('active'));
+  if (target==='dashboard') document.querySelectorAll('.navbtn[data-nav="projects"]').forEach(x=>x.classList.add('active'));
   if (target==='dashboard') { show('screen-dashboard'); renderDashboard(); }
   if (target==='tasks') { show('screen-tasks'); renderTasksHome(); }
   if (target==='projects') { show('screen-projects'); renderProjectsList(); }
@@ -2624,35 +2745,96 @@ async function renderProjectsList(){
       </div>` : ''}
     </div>`;
   }).join('');
+  if (isDashUser()) {
+    el.insertAdjacentHTML('afterbegin', `<div class="owner-dash-card" id="owner-dash-card"><i class="ti ti-layout-dashboard"></i><div style="flex:1"><b>${me.role === 'owner' ? 'Owner dashboard' : 'Dashboard'}</b><small>All sites, tasks, attendance and Head Office requests</small></div><i class="ti ti-chevron-right" style="font-size:20px;color:#B9C3D6"></i></div>`);
+    $('owner-dash-card').onclick = () => goNav('dashboard');
+  }
   el.querySelectorAll('[data-conv]').forEach(row=>{
-    row.onclick = () => openProject(row.getAttribute('data-conv'));
+    row.onclick = () => openProject(row.getAttribute('data-conv'), 'chat');
   });
 }
 
 /* ================= CHAT LIST (top-level) ================= */
+let chatRowsCache = [], clFilter = 'all';
 async function renderChatList(){
   const el = $('chatlist-list');
-  if (!conversations.length) { el.innerHTML = `<div class="empty-state"><div class="big"><i class="ti ti-message-circle"></i></div>No conversations yet.</div>`; return; }
+  refreshAttBar();
+  if (!conversations.length) { el.innerHTML = `<div class="cl-empty"><i class="ti ti-message-circle" style="font-size:34px;display:block;margin-bottom:6px"></i>No chats yet.</div>`; return; }
   if (!el.children.length) el.innerHTML = conversations.map(c => `<div class="chat-list-row"><div class="avatar group">${avatarInnerHTML(c.name, c.icon_url)}</div><div class="pc-main"><div class="name">${esc(c.name)}</div><div class="preview">…</div></div></div>`).join('');
   const rows = await Promise.all(conversations.map(async c => {
     const seen = chatSeen(c.id);
     const [{ data }, { count }] = await Promise.all([
-      sb.from('ea_messages').select('content, msg_type, file_name, duration_sec, deleted_at, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).neq('msg_type', 'system').order('created_at', {ascending:false}).limit(1),
+      sb.from('ea_messages').select('content, msg_type, file_name, duration_sec, deleted_at, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).or('msg_type.neq.system,content.like.👷 DLR*,content.like.🧱 Concrete pour*,content.like.⚠️ Hindrance*').order('created_at', {ascending:false}).limit(1),
       seen ? sb.from('ea_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).neq('msg_type', 'system').neq('sender_id', me.id).gt('created_at', seen) : Promise.resolve({ count: 0 }),
     ]);
     return { c, last: data && data[0], unread: count || 0 };
   }));
   rows.sort((a, b) => String(b.last?.created_at || '').localeCompare(String(a.last?.created_at || '')));
-  el.innerHTML = rows.map(({c,last,unread}) => `
+  chatRowsCache = rows;
+  drawChatList();
+}
+function chatPreview(last){
+  if (!last) return 'No messages yet — say hello 👋';
+  const who = last.sender_id === me.id ? 'You: ' : esc(String(last.ea_users?.name || '').split(' ')[0]) + ': ';
+  const t = last.msg_type === 'system' ? String(last.content || '').split('\n')[0] : quoteText(last);
+  return who + esc(t);
+}
+function drawChatList(){
+  const el = $('chatlist-list');
+  const q = ($('cl-q').value || '').trim().toLowerCase();
+  const unreadTotal = chatRowsCache.reduce((n, r) => n + (r.unread ? 1 : 0), 0);
+  const uchip = document.querySelector('#cl-chips [data-f="unread"]'); if (uchip) uchip.textContent = unreadTotal ? `Unread ${unreadTotal}` : 'Unread';
+  const nb = $('nav-unread'); if (nb) { nb.style.display = unreadTotal ? '' : 'none'; nb.textContent = unreadTotal; }
+  const list = chatRowsCache.filter(r => (clFilter !== 'unread' || r.unread) && (!q || (r.c.name || '').toLowerCase().includes(q) || (r.c.site || '').toLowerCase().includes(q) || String(r.last?.content || '').toLowerCase().includes(q)));
+  if (!list.length) { el.innerHTML = `<div class="cl-empty">${clFilter === 'unread' && !q ? 'All caught up — no unread chats.' : 'No chats match.'}</div>`; return; }
+  el.innerHTML = list.map(({c,last,unread}) => `
     <div class="chat-list-row${unread ? ' has-unread' : ''}" data-conv="${c.id}">
       <div class="avatar group">${avatarInnerHTML(c.name, c.icon_url)}</div>
-      <div class="pc-main"><div class="name">${esc(c.name)}</div><div class="preview">${last ? (last.sender_id === me.id ? 'You: ' : esc(String(last.ea_users?.name || '').split(' ')[0]) + ': ') + esc(quoteText(last)) : 'No messages yet — say hello 👋'}</div></div>
+      <div class="pc-main"><div class="name">${esc(c.name)}</div><div class="preview">${chatPreview(last)}</div></div>
       <div class="pc-right"><div class="pc-time">${last ? chatTimeLabel(last.created_at) : ''}</div>${unread ? `<span class="chat-unread">${unread > 99 ? '99+' : unread}</span>` : ''}</div>
     </div>`).join('');
   el.querySelectorAll('[data-conv]').forEach(row=>{
     row.onclick = () => openProject(row.getAttribute('data-conv'), 'chat');
   });
 }
+$('cl-q').addEventListener('input', drawChatList);
+document.querySelectorAll('#cl-chips [data-f]').forEach(ch => ch.onclick = () => {
+  document.querySelectorAll('#cl-chips [data-f]').forEach(x => x.classList.remove('on')); ch.classList.add('on');
+  clFilter = ch.getAttribute('data-f'); drawChatList();
+});
+$('cl-me').onclick = () => goNav('me');
+/* attendance bar on the Chats home */
+async function refreshAttBar(){
+  const bar = $('cl-att');
+  if (!me || me.role === 'owner') { bar.classList.remove('show'); return; }
+  try {
+    const { data } = await sb.from('ea_attendance_entries').select('mark_in_at, mark_out_at, status, conversation_id').eq('user_id', me.id).eq('entry_date', todayISO()).order('mark_in_at', { ascending: false }).limit(1);
+    const e = data && data[0];
+    const tm = d => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    if (!e || !e.mark_in_at) { $('cl-att-t').innerHTML = 'You have not marked in today'; $('cl-att-a').textContent = 'Mark in'; }
+    else if (e.status === 'out' || e.mark_out_at) { bar.classList.remove('show'); return; }
+    else { const site = conversations.find(c => c.id === e.conversation_id); $('cl-att-t').innerHTML = `Marked in${site ? ' at <b>' + esc(site.name) + '</b>' : ''} since ${tm(e.mark_in_at)}`; $('cl-att-a').textContent = 'Mark out'; }
+    $('cl-att-a').onclick = () => goNav('me');
+    bar.classList.add('show');
+  } catch (err) { bar.classList.remove('show'); }
+}
+/* camera on the Chats home: take the photo first, then pick the site */
+let clPendingPhoto = null;
+$('cl-cam').onclick = () => $('cl-cam-input').click();
+$('cl-cam-input').onchange = (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  clPendingPhoto = f;
+  const sites = conversations.filter(c => !isHeadOfficeConv(c)).concat(conversations.filter(isHeadOfficeConv));
+  $('pick-site-list').innerHTML = sites.map(c => `<div class="ps-row" data-conv="${c.id}"><div class="avatar group">${avatarInnerHTML(c.name, c.icon_url)}</div>${esc(c.name)}</div>`).join('');
+  $('pick-site').classList.add('open');
+  $('pick-site-list').querySelectorAll('[data-conv]').forEach(r => r.onclick = async () => {
+    $('pick-site').classList.remove('open');
+    const file = clPendingPhoto; clPendingPhoto = null;
+    await openProject(r.getAttribute('data-conv'), 'chat');
+    pendingPhotos = [file]; showPendingPhotos(); $('input-message').focus();
+  });
+};
+$('pick-site').onclick = (e) => { if (e.target.id === 'pick-site') { $('pick-site').classList.remove('open'); clPendingPhoto = null; } };
 
 /* ================= PROJECT DETAIL ================= */
 async function openProject(convId, startSub){
@@ -2669,15 +2851,22 @@ async function openProject(convId, startSub){
   $('proj-avatar-wrap').classList.toggle('editable', canManage);
   $('btn-add-wbs-item').style.display = canManage ? 'inline-flex' : 'none';
   show('screen-project');
+  document.body.classList.add('in-project');
   sb.from('ea_conversation_members').select('user_id', { count: 'exact', head: true }).eq('conversation_id', convId)
     .then(({ count }) => { $('team-count-badge').textContent = count || 0; });
   const membersReady = loadMembers(convId);
-  if (startSub && startSub !== 'tasks') { document.querySelector(`[data-psub="${startSub}"]`).click(); await membersReady; resetQuickAdd(); return; }
+  startSub = startSub || 'chat';
+  if (startSub !== 'tasks') { document.querySelector(`[data-psub="${startSub}"]`).click(); await membersReady; resetQuickAdd(); return; }
   await membersReady;
   resetQuickAdd();
   document.querySelector('[data-psub="tasks"]').click();
 }
-$('btn-back-to-projects').onclick = () => { show('screen-projects'); renderProjectsList(); };
+$('btn-back-to-projects').onclick = () => {
+  const inChat = document.querySelector('.subtab.active')?.getAttribute('data-psub') === 'chat';
+  if (!inChat && activeConversation) { document.querySelector('[data-psub="chat"]').click(); return; }   // from DLR / pour / tasks… back to the chat first
+  stopChat(); document.body.classList.remove('in-chat');
+  goNav(lastNav === 'projects' || lastNav === 'dashboard' ? lastNav : 'chatlist');
+};
 
 $('proj-avatar-wrap').onclick = () => {
   if (!activeConversation) return;
@@ -2712,7 +2901,9 @@ document.querySelectorAll('.subtab').forEach(el=>{
     if (sub==='tasks') await renderProjectTasks();
     if (sub!=='chat') stopChat();
     $('btn-chat-search').style.display = sub === 'chat' ? 'flex' : 'none'; if (sub !== 'chat') closeChatSearch();
-    if (sub==='chat') { $('chat-actions').style.display = isHeadOfficeConv(activeConversation) ? 'none' : 'flex'; subscribeMessages(activeConversation.id); await loadMessages(activeConversation.id); }
+    document.body.classList.toggle('in-chat', sub === 'chat');
+    $('chat-strip').classList.toggle('show', sub === 'chat' && !isHeadOfficeConv(activeConversation));
+    if (sub==='chat') { refreshChatStrip(); subscribeMessages(activeConversation.id); await loadMessages(activeConversation.id); }
     if (sub==='progress') await renderWBS(activeConversation.id);
     if (sub==='dlr') await initDLR(activeConversation.id);
     if (sub==='pm') await renderPM(activeConversation.id);
@@ -2998,6 +3189,10 @@ function renderMessage(m, target){
     const note = lines.length && /^Note:/.test(lines[lines.length - 1]) ? lines.pop() : '';
     const items = lines.filter(Boolean);
     wrap.innerHTML = `${!mine ? `<div class="av">${esc(initials(m.ea_users?.name))}</div><div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>` : ''}<div class="bubble indent-card"><div class="ih"><i class="ti ti-clipboard-list"></i> INDENT <small>${esc(head.replace(/^🧾 INDENT ?·? ?/, ''))}</small></div><ol>${items.map(x => `<li>${esc(x)}</li>`).join('')}</ol>${note ? `<div class="inote">${esc(note)}</div>` : ''}${stat ? `<div class="istat" data-istat>${esc(stat)}</div>` : ''}<div class="time">${time}</div></div>`;
+  } else if (m.msg_type === 'system' && isRecCard(m.content)) {
+    wrap.className = 'msg' + (mine ? ' mine' : '');
+    wrap.innerHTML = `${head}${recCardHtml(m, time)}`;
+    wrap.querySelectorAll('[data-open]').forEach(a => a.onclick = () => { const t = document.querySelector(`[data-psub="${a.getAttribute('data-open')}"]`); if (t) t.click(); });
   } else if (m.msg_type === 'system') {
     wrap.className = 'msg system';
     wrap.innerHTML = `<div class="bubble">${esc(m.content)} · ${time}</div>`;
@@ -3295,6 +3490,188 @@ function digestHtml(t){
   return h + '</div>';
 }
 
+
+
+/* ================= CHAT-FIRST: record cards, status strip, ＋ sheet, site info ================= */
+function isRecCard(t){ return /^(👷 DLR|🧱 Concrete pour|⚠️ Hindrance) · /u.test(t || ''); }
+function recCardHtml(m, time){
+  const L = String(m.content || '').split('\n'), hd = L.shift().split(' · '), by = esc((m.ea_users?.name || '').split(' ')[0]);
+  if (hd[0].startsWith('👷')) {
+    const rows = L.filter(Boolean).map(x => { const i = x.lastIndexOf(': '); return i < 0 ? `<span>${esc(x)}</span>` : `<span>${esc(x.slice(0, i))} <b>${esc(x.slice(i + 2))}</b></span>`; }).join('');
+    return `<div class="bubble rec r-dlr"><div class="rh">Daily labour · ${esc(hd[1] || '')}<small>${esc(hd[2] || '')}</small></div><div class="rb rg">${rows || '<span>No trades entered</span>'}</div><div class="rf"><a data-open="dlr">Open DLR</a><div class="time">${time}</div></div></div>`;
+  }
+  if (hd[0].startsWith('🧱')) return `<div class="bubble rec r-pour"><div class="rh">Concrete pour · ${esc(hd[1] || '')}<small>${by ? 'by ' + by : ''}</small></div><div class="rb"><span class="big">${esc(hd[2] || '')}</span> ${L[0] ? '· ' + esc(L[0]) : ''}</div><div class="rf"><a data-open="pour">Open pour log</a><div class="time">${time}</div></div></div>`;
+  return `<div class="bubble rec r-hin"><div class="rh">Hindrance · ${esc(hd[1] || '')} · ${esc(hd[2] || '')}<small>${by ? 'by ' + by : ''}</small></div><div class="rb">${bodyHtml(L.join('\n'))}</div><div class="rf"><a data-open="hindrance">Open hindrances</a><div class="time">${time}</div></div></div>`;
+}
+async function postRecordCard(kind, d){
+  if (!activeConversation) return;
+  try {
+    let content;
+    if (kind === 'dlr') {
+      const { data } = await sb.from('ea_dlr_entries').select('trade, headcount').eq('conversation_id', activeConversation.id).eq('entry_date', d);
+      const by = {}; let tot = 0; (data || []).forEach(r => { by[r.trade] = (by[r.trade] || 0) + Number(r.headcount || 0); tot += Number(r.headcount || 0); });
+      const ds = String(d).split('-').reverse().join('-');
+      content = `👷 DLR · ${tot} on site · ${ds}\n` + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t}: ${n}`).join('\n');
+    } else if (kind === 'pour') {
+      content = `🧱 Concrete pour · ${d.type} ${d.grade} · ${Number(d.qty).toFixed(1)} m³\n${[d.member, d.location].filter(Boolean).join(' · ')}`;
+    } else {
+      content = `⚠️ Hindrance · ${d.cat} · ${d.hours} h\n${d.reason}`;
+    }
+    await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type: 'system', content });
+  } catch (e) { console.warn('record card', e); }
+}
+let siteStats = null;
+async function loadSiteStats(conv){
+  const id = conv.id, today = todayISO();
+  const wk = new Date(); wk.setDate(wk.getDate() - 6); const wkStr = dlrDateStr(wk);
+  const y = new Date(); y.setDate(y.getDate() - 1); const yStr = dlrDateStr(y);
+  const [prog, dlr, day, pours, hins, tasks, pm, mem] = await Promise.all([
+    computeProjectProgress(id).catch(() => ({ currentPct: null })),
+    sb.from('ea_dlr_entries').select('entry_date, headcount').eq('conversation_id', id).in('entry_date', [today, yStr]),
+    sb.from('ea_dlr_days').select('submitted').eq('conversation_id', id).eq('entry_date', today).maybeSingle(),
+    sb.from('ea_concrete_pours').select('pour_date, quantity').eq('conversation_id', id).gte('pour_date', wkStr),
+    sb.from('ea_hindrances').select('category, hours_lost').eq('conversation_id', id).eq('status', 'open'),
+    sb.from('ea_tasks').select('*, ea_task_assignees(*)').eq('conversation_id', id).eq('status', 'active'),
+    sb.from('ea_pm_items').select('status').eq('conversation_id', id),
+    sb.from('ea_conversation_members').select('user_id', { count: 'exact', head: true }).eq('conversation_id', id),
+  ]);
+  const sum = (a, f) => (a || []).reduce((n, r) => n + Number(r[f] || 0), 0);
+  const openT = (tasks.data || []).filter(t => !taskClosed(t));
+  return {
+    pct: prog.currentPct,
+    dlrToday: sum((dlr.data || []).filter(r => r.entry_date === today), 'headcount'),
+    dlrYday: sum((dlr.data || []).filter(r => r.entry_date === yStr), 'headcount'),
+    dlrDone: !!(day.data && day.data.submitted),
+    pourToday: sum((pours.data || []).filter(r => r.pour_date === today), 'quantity'),
+    pourWeek: sum(pours.data, 'quantity'), pourCount: (pours.data || []).length,
+    hinOpen: (hins.data || []).length, hinTop: (hins.data || [])[0],
+    tasksOpen: openT.length, tasksDue: openT.filter(t => t.due_date && t.due_date <= today).length,
+    pmTotal: (pm.data || []).length, pmRepair: (pm.data || []).filter(r => r.status === 'repair').length,
+    members: mem.count || 0,
+  };
+}
+async function refreshChatStrip(){
+  const conv = activeConversation, el = $('chat-strip');
+  if (!conv || isHeadOfficeConv(conv)) { el.innerHTML = ''; return; }
+  const st = await loadSiteStats(conv); if (activeConversation !== conv) return;
+  siteStats = st;
+  const chip = (cls, txt, go) => `<span class="${cls}" data-go="${go}">${txt}</span>`;
+  el.innerHTML = [
+    st.dlrDone ? chip('ok', `DLR ✓ ${st.dlrToday}`, 'dlr') : chip('warn', st.dlrToday ? `DLR ${st.dlrToday} · not submitted` : 'DLR not done', 'dlr'),
+    st.pct !== null && st.pct !== undefined ? chip('', `Progress ${st.pct.toFixed(1)}%`, 'progress') : '',
+    st.pourToday ? chip('', `Pour ${st.pourToday.toFixed(1)} m³ today`, 'pour') : '',
+    st.hinOpen ? chip('bad', `${st.hinOpen} hindrance${st.hinOpen > 1 ? 's' : ''} open`, 'hindrance') : '',
+    st.tasksDue ? chip('warn', `${st.tasksDue} task${st.tasksDue > 1 ? 's' : ''} due`, 'tasks') : chip('', `Tasks ${st.tasksOpen}`, 'tasks'),
+    st.pmRepair ? chip('bad', `${st.pmRepair} machine${st.pmRepair > 1 ? 's' : ''} in repair`, 'pm') : '',
+    chip('', '<i class="ti ti-info-circle"></i> Site info', 'info'),
+  ].join('');
+  el.querySelectorAll('[data-go]').forEach(c => c.onclick = () => { const g = c.getAttribute('data-go'); if (g === 'info') openSiteInfo(); else document.querySelector(`[data-psub="${g}"]`)?.click(); });
+}
+/* ＋ sheet */
+const PL_SHARE = [
+  ['camera', 'Camera', 'ti-camera', '#E8EDF6', '#16243A'],
+  ['multicam', 'Several photos', 'ti-camera-plus', '#E8EDF6', '#16243A'],
+  ['gallery', 'Gallery', 'ti-photo', '#E8EDF6', '#16243A'],
+  ['file', 'Document', 'ti-file-text', '#E8EDF6', '#16243A'],
+  ['location', 'Location', 'ti-map-pin', '#E8EDF6', '#16243A'],
+];
+const PL_REC = [
+  ['indent', 'Raise indent', 'ti-clipboard-list', '#FFF0DB', '#8A5A00'],
+  ['lp', 'Local purchase', 'ti-building-store', '#FFE6D5', '#B4460B'],
+  ['dlr', 'DLR', 'ti-users', '#E6F5EC', '#1D6B42'],
+  ['pour', 'Concrete pour', 'ti-bucket', '#EEF2F9', '#2B4C8C'],
+  ['progress', 'Progress', 'ti-chart-line', '#EEF2F9', '#2B4C8C'],
+  ['hindrance', 'Hindrance', 'ti-alert-triangle', '#FDECEA', '#A8281B'],
+  ['task', 'New task', 'ti-checkbox', '#F3E8FF', '#6D3FC0'],
+  ['pm', 'Machine issue', 'ti-tool', '#F4F5F8', '#3A4558'],
+];
+const plItem = ([k, l, ic, bg, fg]) => `<div class="pl-it" data-pl="${k}"><i class="ti ${ic}" style="background:${bg};color:${fg}"></i>${l}</div>`;
+$('pl-share').innerHTML = PL_SHARE.map(plItem).join('');
+$('pl-rec').innerHTML = PL_REC.map(plItem).join('');
+function openPlus(){
+  const ho = isHeadOfficeConv(activeConversation);
+  $('pl-title').textContent = 'Send to ' + (activeConversation?.name || '');
+  $('pl-rec-wrap').style.display = ho ? 'none' : '';
+  const st = siteStats, n = $('pl-note');
+  if (!ho && st) { $('pl-note-t').innerHTML = `Today: <b>${st.dlrDone ? 'DLR submitted' : 'DLR not submitted'}</b>${st.hinOpen ? ` · ${st.hinOpen} hindrance open` : ''}`; n.classList.add('show'); } else n.classList.remove('show');
+  $('plus-sheet').classList.add('open');
+}
+const closePlus = () => $('plus-sheet').classList.remove('open');
+$('pl-close').onclick = closePlus;
+$('plus-sheet').onclick = (e) => { if (e.target.id === 'plus-sheet') closePlus(); };
+$('btn-attach-photo').onclick = (e) => { e.stopPropagation(); $('photo-choice').style.display = 'none'; openPlus(); };
+$('btn-pill-cam').onclick = () => $('chat-photo-input').click();
+const goSub = (s) => document.querySelector(`[data-psub="${s}"]`)?.click();
+document.querySelectorAll('#plus-sheet [data-pl]').forEach(b => b.onclick = async () => {
+  const k = b.getAttribute('data-pl'); closePlus();
+  if (k === 'camera') return $('chat-photo-input').click();
+  if (k === 'multicam') return $('pc-multicam').click();
+  if (k === 'gallery') return $('chat-gallery-input').click();
+  if (k === 'file') return $('chat-file-input').click();
+  if (k === 'location') return shareLocation();
+  if (k === 'indent') return $('btn-raise-indent').click();
+  if (k === 'lp') return $('btn-local-purchase').click();
+  if (k === 'task') { await goSub('tasks'); setTimeout(() => $('qa-input').focus(), 150); return; }
+  if (k === 'hindrance') { await goSub('hindrance'); setTimeout(() => $('btn-add-hindrance').click(), 150); return; }
+  goSub(k);
+});
+function shareLocation(){
+  if (!navigator.geolocation) { showToast('Location is not available on this phone'); return; }
+  showToast('Getting location…');
+  navigator.geolocation.getCurrentPosition(async (p) => {
+    const t = `📍 Location: https://maps.google.com/?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`;
+    const { data: row, error } = await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type: 'text', content: t, mentions: [] }).select('*, ea_users(name, role)').single();
+    if (error) { showToast('Could not send location'); return; }
+    renderMessage(row);
+  }, () => showToast('Allow location access to share it'), { enableHighAccuracy: true, timeout: 15000 });
+}
+/* Site info */
+async function openSiteInfo(){
+  const c = activeConversation; if (!c) return;
+  $('si-av').innerHTML = `<div class="avatar group">${avatarInnerHTML(c.name, c.icon_url)}</div>`;
+  $('si-name').textContent = c.name || '';
+  $('si-meta').textContent = [c.site, ''].filter(Boolean).join(' · ');
+  $('si-tiles').innerHTML = '<div style="grid-column:1/-1;color:var(--text-muted);padding:20px;text-align:center">Loading…</div>';
+  $('si-list').innerHTML = '';
+  $('site-info').classList.add('open');
+  const ho = isHeadOfficeConv(c);
+  const st = ho ? { members: (await sb.from('ea_conversation_members').select('user_id', { count: 'exact', head: true }).eq('conversation_id', c.id)).count || 0 } : await loadSiteStats(c);
+  if (activeConversation !== c) return;
+  siteStats = ho ? siteStats : st;
+  $('si-meta').textContent = [c.site, `${st.members} member${st.members === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+  if (!ho && st.pct !== null && st.pct !== undefined) { $('si-prog').style.display = ''; $('si-pct').textContent = st.pct.toFixed(1) + '%'; $('si-bar').style.width = Math.min(100, st.pct) + '%'; } else $('si-prog').style.display = 'none';
+  const d = st.dlrToday - st.dlrYday;
+  const tile = (go, ic, bg, fg, k, v, n, nc) => `<div class="si-t" data-go="${go}"><div class="ic" style="background:${bg};color:${fg}"><i class="ti ${ic}"></i></div><div class="k">${k}</div><div class="v">${v}</div><div class="n ${nc || ''}">${n}</div></div>`;
+  $('si-tiles').innerHTML = ho ? '' : [
+    tile('dlr', 'ti-users', '#E6F5EC', '#1D6B42', 'Labour today', st.dlrToday, st.dlrDone ? `Submitted${d ? ` · ${d > 0 ? '+' : ''}${d} vs yesterday` : ''}` : 'DLR not submitted', st.dlrDone ? 'good' : 'warn'),
+    tile('pour', 'ti-bucket', '#EEF2F9', '#2B4C8C', 'Concrete · 7 days', `${st.pourWeek.toFixed(1)} m³`, `${st.pourCount} pour${st.pourCount === 1 ? '' : 's'}`),
+    tile('hindrance', 'ti-alert-triangle', '#FDECEA', '#A8281B', 'Open hindrances', st.hinOpen, st.hinTop ? `${esc(st.hinTop.category)} · ${st.hinTop.hours_lost} h` : 'None open', st.hinOpen ? 'bad' : 'good'),
+    tile('tasks', 'ti-checkbox', '#F3E8FF', '#6D3FC0', 'Open tasks', st.tasksOpen, st.tasksDue ? `${st.tasksDue} due or overdue` : 'Nothing due', st.tasksDue ? 'warn' : ''),
+    tile('progress', 'ti-chart-line', '#EEF2F9', '#2B4C8C', 'Progress', st.pct !== null && st.pct !== undefined ? st.pct.toFixed(1) + '%' : '—', 'Update work done'),
+    tile('pm', 'ti-tool', '#F4F5F8', '#3A4558', 'Machines', st.pmTotal, st.pmRepair ? `${st.pmRepair} in repair` : 'All working', st.pmRepair ? 'bad' : ''),
+  ].join('');
+  const canManage = me.role === 'owner' || me.role === 'pm';
+  const row = (go, ic, l, n) => `<div class="si-r" data-go="${go}"><i class="ti ${ic}"></i><span>${l}</span><small>${n || ''}</small></div>`;
+  $('si-list').innerHTML = [
+    row('media', 'ti-folders', 'Photos, documents & voice notes', ''),
+    row('members', 'ti-users-group', 'Members', st.members),
+    ho ? '' : row('report', 'ti-file-report', 'Progress report', 'PDF'),
+    ho ? '' : row('chatsearch', 'ti-search', 'Search this chat', ''),
+    canManage ? row('settings', 'ti-settings', 'Site settings', '') : '',
+  ].join('');
+  $('site-info').querySelectorAll('[data-go]').forEach(x => x.onclick = async () => {
+    const g = x.getAttribute('data-go'); closeSiteInfo();
+    if (g === 'media') return $('btn-chat-media').click();
+    if (g === 'members') return $('btn-manage-members').click();
+    if (g === 'settings') return $('btn-project-settings').click();
+    if (g === 'chatsearch') { await goSub('chat'); return $('btn-chat-search').click(); }
+    if (g === 'report') { await goSub('progress'); return setTimeout(() => $('btn-view-wbs-report').click(), 200); }
+    goSub(g);
+  });
+}
+const closeSiteInfo = () => $('site-info').classList.remove('open');
+$('si-back').onclick = closeSiteInfo;
+document.querySelector('.thread-header .info').onclick = openSiteInfo;
 
 
 function showToast(msg){
@@ -3784,7 +4161,6 @@ document.addEventListener('keydown', (e) => { if (!$('image-viewer').classList.c
 $('image-viewer').onclick = (e) => { if (e.target.id === 'image-viewer') ivClose(); };
 
 let pendingPhotoFile = null;
-$('btn-attach-photo').onclick = (e) => { e.stopPropagation(); const pc = $('photo-choice'); pc.style.display = pc.style.display === 'none' ? 'block' : 'none'; };
 document.addEventListener('click', (e) => { if (!e.target.closest('#photo-choice') && !e.target.closest('#btn-attach-photo')) $('photo-choice').style.display = 'none'; });
 $('pc-camera').onclick = () => { $('photo-choice').style.display = 'none'; $('chat-photo-input').click(); };
 $('pc-gallery').onclick = () => { $('photo-choice').style.display = 'none'; $('chat-gallery-input').click(); };
@@ -5089,7 +5465,7 @@ $('btn-submit-dlr-day').onclick = async () => {
   const dateStr = dlrDateStr(dlrCurrentDate);
   const { error } = await sb.from('ea_dlr_days').upsert({ conversation_id: activeConversation.id, entry_date: dateStr, submitted: true, submitted_by: me.id, submitted_at: new Date().toISOString() });
   if (error) { alert('Could not submit: ' + error.message); return; }
-  await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'system', content: `${me.name} submitted DLR for ${dateStr}` });
+  await postRecordCard('dlr', dateStr);
   await renderDLR(activeConversation.id);
 };
 
@@ -5454,6 +5830,7 @@ $('btn-pour-enter').onclick = async () => {
   });
   if (error) { alert('Could not save: ' + error.message); return; }
   $('pour-qty-input').value = '';
+  postRecordCard('pour', { type: pourActiveType, grade: pourSelectedGrade, qty, member: pourSelectedMember, location });
   renderPourMemberGrid();
   await renderPourEntries(activeConversation.id);
   await loadRecentPourLocations(activeConversation.id);
@@ -5726,7 +6103,7 @@ $('btn-save-hindrance').onclick = async () => {
       reason, hours_lost: hours, photo_url: photoUrl, created_by: me.id
     });
     if (error) throw error;
-    await sb.from('ea_messages').insert({ conversation_id: activeConversation.id, sender_id: me.id, msg_type:'system', content: `${me.name} logged a hindrance: ${hindranceSelectedCategory} - ${reason} (${hours}h)` });
+    await postRecordCard('hin', { cat: hindranceSelectedCategory, reason, hours });
     toggleSheet('hindrance-sheet', false);
     await renderHindrances(activeConversation.id);
   } catch (e) { alert('Could not save: ' + (e.message||e)); }
