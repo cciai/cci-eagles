@@ -150,7 +150,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
       <button class="tab" data-tab="staff">Staff</button>
       <button class="tab" data-tab="pay">Payroll summary</button>
       <button class="tab" data-tab="hol">Holidays</button>
-      <button class="tab" data-tab="mob">Mobilisation</button>
+      <button class="tab" data-tab="mob">Workers Mobilization</button>
     </nav>
     <div class="who"><span id="who-name"></span><button id="btn-signout">Sign out</button></div>
   </div>
@@ -232,7 +232,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
     <!-- MOBILISATION -->
     <section id="tab-mob" class="hidden">
       <div class="row">
-        <h2 style="font-size:26px">Labour mobilisation</h2>
+        <h2 style="font-size:26px">Workers Mobilization</h2>
         <div class="spacer"></div>
         <button class="btn navy" id="mob-share"><i class="ti ti-brand-whatsapp"></i> <span id="mob-share-lbl">Share update</span></button>
         <button class="btn gold" id="mob-add"><i class="ti ti-plus"></i> New lead</button>
@@ -1187,7 +1187,7 @@ $('mob-share').onclick = async () => {
   const src = $('mob-f-src').value, site = $('mob-f-site').value;
   const planned = L.reduce((t, m) => t + m.skilled + m.unskilled, 0), arrived = L.reduce((t, m) => t + m.arrived_count, 0);
   const sk = L.reduce((t, m) => t + m.skilled, 0), un = L.reduce((t, m) => t + m.unskilled, 0);
-  let txt = `*CCI Labour Mobilisation${src ? ' · ' + src : ''}*\n${dmy(today())}${site ? ' · ' + siteName(site) : ''}\n\nPlanned: *${planned}* (Skilled ${sk} · Unskilled ${un})\nArrived: *${arrived}* · Yet to arrive: *${Math.max(0, planned - arrived)}*\n`;
+  let txt = `*CCI Workers Mobilization${src ? ' · ' + src : ''}*\n${dmy(today())}${site ? ' · ' + siteName(site) : ''}\n\nPlanned: *${planned}* (Skilled ${sk} · Unskilled ${un})\nArrived: *${arrived}* · Yet to arrive: *${Math.max(0, planned - arrived)}*\n`;
   L.forEach((m, i) => {
     const tot = m.skilled + m.unskilled;
     txt += `\n${i + 1}. *${siteName(m.conversation_id) || 'Site TBC'}*${m.trade ? ' — ' + m.trade : ''}\n   ${m.lead_name}${src ? '' : ' (' + m.source + ')'}${m.lead_phone ? ' · ' + m.lead_phone : ''}\n   ${tot} men (Skilled ${m.skilled}, Unskilled ${m.unskilled}) · Mobilising ${dmy(m.mobilise_date)}\n   ${VISIT[m.site_visit]} · ${m.arrival === 'not_yet' ? 'Not arrived yet' : 'Arrived ' + m.arrived_count + '/' + tot}${m.remarks ? '\n   Note: ' + m.remarks : ''}\n`;
