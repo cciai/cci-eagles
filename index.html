@@ -88,7 +88,8 @@
   /* ---------- Login ---------- */
   #screen-login{align-items:center;justify-content:center;padding:32px;text-align:center;background:var(--bg-app);flex:1;width:100%;}
   #screen-login{justify-content:flex-start!important;padding-top:max(56px,9vh)!important;overflow-y:auto;}
-  @media (max-width:859px){ #screen-login.active{position:fixed;inset:0;z-index:30;padding-bottom:40px!important;} }
+  body:not(.authed) #main-col{display:none!important;}
+  #screen-login{padding-bottom:40px!important;}
   #screen-login .welcome,#screen-login .welcome-sub{width:100%;max-width:340px;align-self:center!important;text-align:left;}
   #screen-login .field{width:100%;max-width:340px;}
   #screen-login .eagle-mark{width:112px;height:112px;flex-shrink:0;border-radius:28px;overflow:hidden;display:flex;align-items:center;justify-content:center;margin-bottom:16px;box-shadow:var(--shadow-card);}
@@ -1923,6 +1924,7 @@ function withTimeout(promise, ms, label){
   ]);
 }
 
+['input-phone','input-pin'].forEach(id => $(id).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); if (id === 'input-phone') $('input-pin').focus(); else $('btn-login-pin').click(); } }));
 $('btn-login-pin').onclick = async () => {
   const phone = $('input-phone').value.trim();
   const pin = $('input-pin').value.trim();
