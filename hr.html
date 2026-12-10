@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
 <link rel="stylesheet" href="fonts/barlow.css">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=89">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=91">
 <style>
 :root{
   --navy:#16243A; --navy-2:#1f3150; --gold:#D9AB52; --gold-d:#9A6A00;
@@ -71,6 +71,31 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .src-pill{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:800;letter-spacing:.3px;color:#fff;background:#6D3FC0}
 .src-pill.lb{background:#2B59C3} .src-pill.cci{background:#16243A} .src-pill.staff{background:#9A6A00}
 @media (max-width:900px){.mob-sum{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.seg{display:inline-flex;border:1px solid #CDD3DD;border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 12px;font-weight:600;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+.seg button.on{background:var(--navy);color:#fff}
+/* excel-style grid */
+.xg-wrap{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:calc(100vh - 290px)}
+.xg{border-collapse:separate;border-spacing:0;font-size:13px;min-width:1500px;width:100%}
+.xg th{position:sticky;top:0;z-index:2;background:#EEF1F6;color:#3A4558;font-size:11.5px;font-weight:700;text-align:left;padding:7px 8px;border-bottom:1px solid #C9D0DB;border-right:1px solid #DDE2EA;white-space:nowrap;cursor:pointer;user-select:none}
+.xg th.ro{cursor:default}
+.xg th .ar{opacity:.55;font-size:10px;margin-left:3px}
+.xg td{border-bottom:1px solid #E6E9EF;border-right:1px solid #EEF0F4;padding:0;height:34px;background:#fff;position:relative}
+.xg tr:hover td{background:#FAFBFE}
+.xg td.rn{position:sticky;left:0;z-index:1;background:#F6F7FA;text-align:center;color:var(--muted);font-size:11.5px;width:44px;min-width:44px;cursor:pointer;border-right:1px solid #DDE2EA}
+.xg th.rn{position:sticky;left:0;z-index:3;cursor:default}
+.xg td.rn:hover{color:var(--navy)}
+.xg input,.xg select{border:0;border-radius:0;background:transparent;width:100%;height:33px;min-height:0;padding:0 8px;font-size:13px;outline:none}
+.xg select{padding-right:2px;cursor:pointer}
+.xg input:focus,.xg select:focus{box-shadow:inset 0 0 0 2px #2B59C3;background:#fff}
+.xg input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.xg td.num{text-align:right;padding:0 8px;font-weight:700;font-variant-numeric:tabular-nums}
+.xg td.bad{background:#FDECEA} .xg td.warn{background:#FFF6E0} .xg td.good{background:#E6F5EC}
+.xg td.saved{animation:xgsave 1s} @keyframes xgsave{0%{background:#C8F0D6}100%{}}
+.xg td.err{box-shadow:inset 0 0 0 2px var(--bad)}
+.xg tfoot td{position:sticky;bottom:0;background:#EEF1F6;font-weight:800;padding:0 8px;border-top:2px solid #C9D0DB}
+.xg tr.cx td{opacity:.5}
+.xg .addrow td{background:#fff;color:var(--blue);font-weight:700;padding:0 10px;cursor:pointer}
 @media (max-width:760px){.mob-grid{grid-template-columns:1fr} .mob-filters select,.mob-filters .btn{flex:1 1 45%} .topbar{padding:0 10px;gap:6px} .tabs{overflow-x:auto;flex-wrap:nowrap;width:100%;order:3} .tab{white-space:nowrap;padding:12px 10px} .who{font-size:12px}}
 .muted{color:var(--muted)}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700}
@@ -234,6 +259,8 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
       <div class="row">
         <h2 style="font-size:26px">Workers Mobilization</h2>
         <div class="spacer"></div>
+        <div class="seg" id="mob-view"><button data-v="cards"><i class="ti ti-layout-grid"></i> Cards</button><button data-v="table"><i class="ti ti-table"></i> Table</button></div>
+        <button class="btn" id="mob-xlsx"><i class="ti ti-file-spreadsheet"></i> Download Excel</button>
         <button class="btn navy" id="mob-share"><i class="ti ti-brand-whatsapp"></i> <span id="mob-share-lbl">Share update</span></button>
         <button class="btn gold" id="mob-add"><i class="ti ti-plus"></i> New lead</button>
       </div>
@@ -245,6 +272,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
         <select id="mob-f-when"><option value="">Any date</option><option value="week">Mobilising this week</option><option value="next">Next 14 days</option><option value="late">Overdue (date passed, not arrived)</option></select>
       </div>
       <div class="mob-grid" id="mob-list"></div>
+      <div class="xg-wrap hidden" id="mob-table"></div>
       <div class="muted" style="font-size:12px;margin-top:10px">Share update sends the leads shown (after filters) to WhatsApp, for the mobilisation group or, filtered by source, to that agency.</div>
     </section>
   </main>
@@ -1096,13 +1124,139 @@ function mobFiltered(){
               || (when === 'next' && m.mobilise_date && m.mobilise_date >= t && m.mobilise_date <= plus(14))
               || (when === 'late' && m.mobilise_date && m.mobilise_date < t && m.arrival !== 'all' && m.status === 'active')));
 }
+/* view: cards (phones) or excel-style table (computers) */
+let MOBVIEW = (() => { try { return localStorage.getItem('hr_mob_view'); } catch (e) { return null; } })() || (window.matchMedia('(min-width:900px)').matches ? 'table' : 'cards');
+const MSORT = { k: 'mobilise_date', dir: 1 };
+document.querySelectorAll('#mob-view button').forEach(b => b.onclick = () => { MOBVIEW = b.dataset.v; try { localStorage.setItem('hr_mob_view', MOBVIEW); } catch (e) {} renderMob(); });
+const MCOLS = [
+  { k: 'source', t: 'Source', w: 130, type: 'src' },
+  { k: 'conversation_id', t: 'Site', w: 160, type: 'site' },
+  { k: 'lead_name', t: 'Contact / gang leader', w: 190, type: 'text', req: true },
+  { k: 'lead_phone', t: 'Phone', w: 120, type: 'text' },
+  { k: 'trade', t: 'Trade', w: 160, type: 'text', list: true },
+  { k: 'skilled', t: 'Skilled', w: 74, type: 'int' },
+  { k: 'unskilled', t: 'Unskilled', w: 84, type: 'int' },
+  { k: '_total', t: 'Total', w: 66, type: 'calc' },
+  { k: 'mobilise_date', t: 'Mobilisation date', w: 140, type: 'date' },
+  { k: 'site_visit', t: 'Site visit', w: 130, type: 'opt', opts: [['pending', 'Pending'], ['done', 'Done'], ['not_required', 'Not required']] },
+  { k: 'site_visit_date', t: 'Visit date', w: 130, type: 'date' },
+  { k: 'arrival', t: 'Arrival', w: 130, type: 'opt', opts: [['not_yet', 'Not arrived'], ['partial', 'Partly arrived'], ['all', 'All arrived']] },
+  { k: 'arrived_count', t: 'Arrived', w: 74, type: 'int' },
+  { k: 'arrived_date', t: 'Arrival date', w: 130, type: 'date' },
+  { k: 'status', t: 'Status', w: 110, type: 'opt', opts: [['active', 'Active'], ['cancelled', 'Cancelled']] },
+  { k: 'remarks', t: 'Remarks', w: 280, type: 'text' },
+];
+function mobSortVal(m, k){ return k === '_total' ? m.skilled + m.unskilled : k === 'conversation_id' ? siteName(m.conversation_id) : (m[k] ?? ''); }
+function cellTone(m, k){
+  const t = today();
+  if (k === 'mobilise_date' && m.status === 'active' && m.arrival !== 'all' && m.mobilise_date && m.mobilise_date < t) return 'bad';
+  if (k === 'site_visit') return m.site_visit === 'done' ? 'good' : m.site_visit === 'pending' ? 'warn' : '';
+  if (k === 'arrival' || k === 'arrived_count') return m.arrival === 'all' ? 'good' : m.arrival === 'partial' ? 'warn' : '';
+  return '';
+}
+function cellHtml(m, c){
+  const v = m[c.k];
+  if (c.type === 'calc') return `<td class="num" data-k="_total">${m.skilled + m.unskilled}</td>`;
+  let inner;
+  if (c.type === 'src') { const srcs = [...new Set(MOB_SOURCES.concat(MOB.map(x => x.source)))]; inner = `<select data-k="source">${srcs.map(x => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}<option value="__other">Other agency…</option></select>`; }
+  else if (c.type === 'site') inner = `<select data-k="conversation_id"><option value="">—</option>${projects.filter(p => !/head office/i.test(p.name)).map(p => `<option value="${p.id}"${p.id === v ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+  else if (c.type === 'opt') inner = `<select data-k="${c.k}">${c.opts.map(([a, b]) => `<option value="${a}"${a === v ? ' selected' : ''}>${b}</option>`).join('')}</select>`;
+  else if (c.type === 'int') inner = `<input type="number" min="0" step="1" inputmode="numeric" data-k="${c.k}" value="${v ?? 0}">`;
+  else if (c.type === 'date') inner = `<input type="date" data-k="${c.k}" value="${v || ''}">`;
+  else inner = `<input type="text" data-k="${c.k}" value="${esc(v || '')}"${c.list ? ' list="mob-trades"' : ''}${c.req ? ' required' : ''}>`;
+  return `<td class="${cellTone(m, c.k)}" style="min-width:${c.w}px">${inner}</td>`;
+}
+function rowHtml(m, i){ return `<tr data-id="${m.id}" class="${m.status === 'cancelled' ? 'cx' : ''}"><td class="rn" title="Open full form">${i + 1}</td>${MCOLS.map(c => cellHtml(m, c)).join('')}</tr>`; }
+function renderTable(L){
+  const rows = L.slice().sort((a, b) => { const x = mobSortVal(a, MSORT.k), y = mobSortVal(b, MSORT.k); return (x > y ? 1 : x < y ? -1 : 0) * MSORT.dir; });
+  const act = rows.filter(m => m.status === 'active'), sum = (k) => act.reduce((t, m) => t + (k === '_total' ? m.skilled + m.unskilled : +m[k] || 0), 0);
+  const wrap = $('mob-table'), sx = wrap.scrollLeft, sy = wrap.scrollTop;
+  wrap.innerHTML = `<datalist id="mob-trades">${MOB_TRADES.map(x => `<option value="${esc(x)}">`).join('')}</datalist><table class="xg"><thead><tr><th class="rn ro">#</th>${MCOLS.map(c => `<th data-k="${c.k}">${c.t}${MSORT.k === c.k ? `<span class="ar">${MSORT.dir > 0 ? '▲' : '▼'}</span>` : ''}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(rowHtml).join('')}<tr class="addrow"><td class="rn">+</td><td colspan="${MCOLS.length}" id="mob-addrow"><i class="ti ti-plus"></i> Add row</td></tr></tbody>
+    <tfoot><tr><td class="rn"></td><td colspan="4">Total (active rows shown: ${act.length})</td>${MCOLS.slice(4).map(c => ['skilled', 'unskilled', '_total', 'arrived_count'].includes(c.k) ? `<td class="num">${sum(c.k)}</td>` : '<td></td>').join('')}</tr></tfoot></table>`;
+  wrap.scrollLeft = sx; wrap.scrollTop = sy;
+  wrap.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => { const k = th.dataset.k; if (MSORT.k === k) MSORT.dir *= -1; else { MSORT.k = k; MSORT.dir = 1; } renderTable(mobFiltered()); });
+  wrap.querySelectorAll('td.rn').forEach(td => { const tr = td.closest('tr'); if (tr.dataset.id) td.onclick = () => openMob(MOB.find(x => x.id === tr.dataset.id)); });
+  $('mob-addrow').onclick = mobAddRow;
+  wrap.querySelectorAll('tbody input, tbody select').forEach(el => {
+    el.onchange = () => mobCellSave(el);
+    el.onkeydown = (e) => {   // Enter = next row, same column (like Excel)
+      if (e.key !== 'Enter') return; e.preventDefault(); el.blur();
+      const td = el.closest('td'), idx = [...td.parentNode.children].indexOf(td), nx = td.parentNode.nextElementSibling;
+      const nxt = nx && nx.children[idx] && nx.children[idx].querySelector('input,select'); if (nxt) nxt.focus();
+    };
+  });
+}
+async function mobCellSave(el){
+  const tr = el.closest('tr'), id = tr.dataset.id, k = el.dataset.k, td = el.closest('td'), m = MOB.find(x => x.id === id); if (!m) return;
+  let v = el.value;
+  if (k === 'source' && v === '__other') { v = (prompt('Agency name') || '').trim(); if (!v) { el.value = m.source; return; } }
+  if (['skilled', 'unskilled', 'arrived_count'].includes(k)) v = Math.max(0, parseInt(v, 10) || 0);
+  if (['lead_phone', 'trade', 'remarks', 'conversation_id', 'mobilise_date', 'site_visit_date', 'arrived_date'].includes(k)) v = String(v).trim() || null;
+  if (k === 'lead_name' && !String(v).trim()) { td.classList.add('err'); toast('Contact name cannot be empty', true); el.value = m.lead_name; return; }
+  const patch = { [k]: v };
+  if (k === 'arrived_count') { const tot = m.skilled + m.unskilled; patch.arrival = v >= tot && tot > 0 ? 'all' : v > 0 ? 'partial' : 'not_yet'; }
+  td.classList.remove('err');
+  const { data, error } = await sb.from('hr_mobilisation').update(patch).eq('id', id).select().single();
+  if (error) { td.classList.add('err'); toast(error.message, true); return; }
+  Object.assign(m, data);
+  // refresh the computed / linked cells of this row only (keeps focus and scroll)
+  tr.className = m.status === 'cancelled' ? 'cx' : '';
+  [...tr.children].slice(1).forEach((cell, i) => {
+    const c = MCOLS[i]; if (c.type === 'calc') { cell.textContent = m.skilled + m.unskilled; return; }
+    cell.className = cellTone(m, c.k); const inp = cell.querySelector('input,select');
+    if (inp && inp !== el && document.activeElement !== inp) { if (c.type === 'src' && ![...inp.options].some(o => o.value === m.source)) inp.insertAdjacentHTML('afterbegin', `<option>${esc(m.source)}</option>`); inp.value = m[c.k] ?? (c.type === 'int' ? 0 : ''); }
+  });
+  td.classList.remove('saved'); void td.offsetWidth; td.classList.add('saved');
+  renderMobSummary(mobFiltered());
+  const foot = $('mob-table').querySelector('tfoot'); if (foot) { const act = mobFiltered().filter(x => x.status === 'active'); const cells = foot.querySelectorAll('td.num'); const vals = ['skilled', 'unskilled', '_total', 'arrived_count'].map(kk => act.reduce((t, x) => t + (kk === '_total' ? x.skilled + x.unskilled : +x[kk] || 0), 0)); cells.forEach((c, i) => c.textContent = vals[i]); }
+}
+async function mobAddRow(){
+  const row = { source: $('mob-f-src').value || 'CCI', lead_name: 'New lead', conversation_id: $('mob-f-site').value || null };
+  const { data, error } = await sb.from('hr_mobilisation').insert(row).select().single();
+  if (error) return toast(error.message, true);
+  MOB.push(data); MSORT.k = 'created_at'; MSORT.dir = 1; renderMob();
+  const inp = $('mob-table').querySelector(`tr[data-id="${data.id}"] input[data-k="lead_name"]`); if (inp) { inp.focus(); inp.select(); inp.scrollIntoView({ block: 'nearest' }); }
+}
+function renderMobSummary(L){
+  const act = L.filter(m => m.status === 'active'), sum = (f) => act.reduce((t, m) => t + f(m), 0);
+  const planned = sum(m => m.skilled + m.unskilled), arrived = sum(m => m.arrived_count);
+  $('mob-sum').innerHTML = [['Planned', planned], ['Skilled', sum(m => m.skilled)], ['Unskilled', sum(m => m.unskilled)], ['Arrived', arrived], ['Yet to arrive', Math.max(0, planned - arrived)], ['Visit pending', act.filter(m => m.site_visit === 'pending').length]]
+    .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
+}
+// Excel download of the rows shown
+$('mob-xlsx').onclick = async () => {
+  const L = mobFiltered(); if (!L.length) return toast('Nothing to download with these filters', true);
+  const btn = $('mob-xlsx'); btn.disabled = true;
+  try {
+    await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+    const lbl = (c, v) => c.opts ? (c.opts.find(o => o[0] === v) || [, v])[1] : v;
+    const head = ['#'].concat(MCOLS.map(c => c.t));
+    const rows = L.slice().sort((a, b) => { const x = mobSortVal(a, MSORT.k), y = mobSortVal(b, MSORT.k); return (x > y ? 1 : x < y ? -1 : 0) * MSORT.dir; })
+      .map((m, i) => [i + 1].concat(MCOLS.map(c => c.type === 'calc' ? m.skilled + m.unskilled : c.type === 'site' ? siteName(m.conversation_id) : c.type === 'date' ? (m[c.k] ? dmy(m[c.k]) : '') : c.type === 'int' ? (m[c.k] || 0) : (lbl(c, m[c.k]) ?? ''))));
+    const act = L.filter(m => m.status === 'active'), s = (f) => act.reduce((t, m) => t + f(m), 0);
+    const tot = ['', 'TOTAL (active)', '', '', '', '', s(m => m.skilled), s(m => m.unskilled), s(m => m.skilled + m.unskilled), '', '', '', '', s(m => m.arrived_count), '', '', ''];
+    const filt = [$('mob-f-src').value && 'Source: ' + $('mob-f-src').value, $('mob-f-site').value && 'Site: ' + siteName($('mob-f-site').value), $('mob-f-st').selectedOptions[0].text, $('mob-f-when').value && $('mob-f-when').selectedOptions[0].text].filter(Boolean).join(' · ');
+    const aoa = [['CCI Workers Mobilization'], [`Downloaded ${dmy(today())} · ${filt}`], [], head, ...rows, [], tot];
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws['!cols'] = [{ wch: 5 }].concat(MCOLS.map(c => ({ wch: Math.max(8, Math.round(c.w / 7)) })));
+    ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 3, c: 0 }, e: { r: 3 + rows.length, c: head.length - 1 } }) };
+    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Mobilization');
+    XLSX.writeFile(wb, `CCI_Workers_Mobilization_${dmy(today())}.xlsx`);
+    toast('Excel downloaded');
+  } catch (e) { toast(e.message || String(e), true); }
+  finally { btn.disabled = false; }
+};
 function renderMob(){
+  document.querySelectorAll('#mob-view button').forEach(b => b.classList.toggle('on', b.dataset.v === MOBVIEW));
+  $('mob-list').classList.toggle('hidden', MOBVIEW === 'table'); $('mob-table').classList.toggle('hidden', MOBVIEW !== 'table');
   const L = mobFiltered(), act = L.filter(m => m.status === 'active');
   const sum = (f) => act.reduce((t, m) => t + f(m), 0);
   const planned = sum(m => m.skilled + m.unskilled), arrived = sum(m => m.arrived_count);
   $('mob-sum').innerHTML = [['Planned', planned], ['Skilled', sum(m => m.skilled)], ['Unskilled', sum(m => m.unskilled)], ['Arrived', arrived], ['Yet to arrive', Math.max(0, planned - arrived)], ['Visit pending', act.filter(m => m.site_visit === 'pending').length]]
     .map(([k, v]) => `<div><b>${v}</b><span>${k}</span></div>`).join('');
   $('mob-share-lbl').textContent = $('mob-f-src').value ? 'Share to ' + $('mob-f-src').value : 'Share update';
+  if (MOBVIEW === 'table') { renderTable(L); return; }
   const t = today();
   $('mob-list').innerHTML = L.length ? L.map(m => {
     const tot = m.skilled + m.unskilled, late = m.status === 'active' && m.arrival !== 'all' && m.mobilise_date && m.mobilise_date < t;
