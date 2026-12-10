@@ -862,7 +862,12 @@
   .msg.mine .bubble{border-radius:20px 20px 6px 20px!important;background:linear-gradient(135deg,#F3DFAE 0%,#E9C982 100%)!important;color:#14203A!important;border-color:#E2C27D!important;}
   .msg.mine .bubble.rec,.msg .bubble.rec,.msg .bubble.digest{background:var(--bg-card)!important;color:var(--text-primary)!important;}
   .msg.system .bubble{border-radius:999px!important;box-shadow:none;background:rgba(16,36,58,.06)!important;border:0!important;}
-  .bubble.has-img img{border-radius:16px!important;}
+  /* photos: thin neutral edge, photo nearly edge-to-edge (no heavy gold frame) */
+  .msg .bubble.has-img,.msg.mine .bubble.has-img{padding:3px!important;background:var(--bg-card)!important;border:1px solid var(--border)!important;color:var(--text-primary)!important;}
+  .msg.mine .bubble.has-img{border-color:#E9D6A8!important;}
+  .bubble.has-img img{border-radius:17px!important;display:block;}
+  .bubble.has-img > div:not(.time){padding:6px 9px 0;}
+  .bubble.has-img .time{padding:0 9px 4px;}
   .day-sep span,.day-sep{border-radius:999px!important;}
   .chat-strip{background:transparent!important;border-bottom:0!important;padding:10px 12px 4px!important;}
   .chat-strip span{border-radius:999px!important;box-shadow:0 1px 2px rgba(16,32,63,.06);border:1px solid rgba(16,32,63,.05);}
