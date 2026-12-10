@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=86">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=87">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
 <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
@@ -241,6 +241,28 @@
   .indent-card .ih small{font-weight:600;opacity:.75;letter-spacing:0;}
   .indent-card ol{margin:0;padding-left:20px;font-size:13.5px;line-height:1.5;}
   .indent-card .inote{font-size:12.5px;margin-top:6px;opacity:.85;}
+  .lp-tag{display:inline-block;background:#E8590C;color:#fff;font-size:10.5px;font-weight:800;letter-spacing:.5px;padding:2px 7px;border-radius:4px;}
+  .lp-card .lp-amt{font-size:20px;font-weight:800;margin:2px 0 6px;}
+  .lp-card .lp-kv{display:flex;gap:8px;font-size:13px;padding:3px 0;} .lp-card .lp-kv span:first-child{min-width:62px;opacity:.7;}
+  .lp-photos{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 4px;}
+  .lp-photos .ph{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;background:#ddd;}
+  .lp-photos .ph img{width:100%;height:100%;object-fit:cover;}
+  .lp-photos .ph span{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;font-size:13px;cursor:pointer;}
+  .lp-pick{display:flex;gap:8px;margin:4px 0 6px;} .lp-pick .chat-action{flex:1;justify-content:center;}
+  .seg3{display:flex;gap:6px;flex-wrap:wrap;} .seg3 div{flex:1;min-width:96px;text-align:center;padding:9px 6px;border:1px solid var(--border);border-radius:8px;font-size:12.5px;font-weight:700;cursor:pointer;background:var(--bg-card);}
+  .seg3 div.on{background:var(--navy,#16243A);color:#fff;border-color:var(--navy,#16243A);}
+  /* continuous camera */
+  #mcam{position:fixed;inset:0;background:#000;z-index:90;display:none;flex-direction:column;}
+  #mcam.open{display:flex;}
+  #mcam video{flex:1;width:100%;object-fit:cover;min-height:0;}
+  #mcam .mc-top{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;color:#fff;background:linear-gradient(rgba(0,0,0,.55),transparent);font-weight:700;}
+  #mcam .mc-bot{background:#000;padding:12px 16px calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  #mcam .mc-shot{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25);cursor:pointer;flex-shrink:0;}
+  #mcam .mc-shot:active{background:#fff;}
+  #mcam .mc-thumbs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0;}
+  #mcam .mc-thumbs img{width:48px;height:48px;object-fit:cover;border-radius:6px;border:2px solid #fff;flex-shrink:0;}
+  #mcam .mc-done{background:var(--accent,#D9AB52);color:#14203A;border:none;border-radius:22px;padding:11px 18px;font-weight:800;font-size:14px;cursor:pointer;flex-shrink:0;}
+  #mcam .mc-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .15s;}
   .indent-card .istat{margin-top:8px;font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:8px;background:rgba(0,0,0,.06);display:inline-block;}
   .ind-row{display:grid;grid-template-columns:1fr 76px 88px 30px;gap:6px;margin-bottom:8px;align-items:center;}
   .ind-row input,.ind-row select{width:100%;padding:10px 8px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-primary);font-size:14px;}
@@ -892,10 +914,10 @@
         <div class="pp-label" id="photo-preview-label">Photo ready to send</div>
         <div class="pp-remove" id="btn-remove-photo">Remove</div>
       </div>
-      <div class="chat-actions" id="chat-actions"><div class="chat-action" id="btn-raise-indent"><i class="ti ti-clipboard-list"></i> Raise indent</div></div>
+      <div class="chat-actions" id="chat-actions"><div class="chat-action" id="btn-raise-indent"><i class="ti ti-clipboard-list"></i> Raise indent</div><div class="chat-action" id="btn-local-purchase"><i class="ti ti-building-store"></i> Local purchase</div></div>
       <div class="composer" id="composer-el">
         <div class="mention-pop" id="mention-pop" style="display:none;"></div>
-        <div class="photo-choice" id="photo-choice" style="display:none;"><div id="pc-camera"><i class="ti ti-camera"></i> Take photo</div><div id="pc-gallery"><i class="ti ti-photo"></i> Photos from gallery</div><div id="pc-file"><i class="ti ti-file-text"></i> Document / PDF</div></div>
+        <div class="photo-choice" id="photo-choice" style="display:none;"><div id="pc-camera"><i class="ti ti-camera"></i> Take photo</div><div id="pc-multicam"><i class="ti ti-camera-plus"></i> Take several photos</div><div id="pc-gallery"><i class="ti ti-photo"></i> Photos from gallery</div><div id="pc-file"><i class="ti ti-file-text"></i> Document / PDF</div></div>
         <div class="composer-pill">
           <div class="icon-btn" id="btn-attach-photo"><i class="ti ti-paperclip"></i></div>
           <textarea id="input-message" rows="1" placeholder="Message… type @ to tag someone or Head Office"></textarea>
@@ -1458,6 +1480,34 @@
       <button class="btn gold" id="ind-submit"><i class="ti ti-send"></i> Send indent</button>
       <div id="ind-err" style="color:var(--danger);font-size:13px;margin-top:8px;"></div>
     </div>
+  </div>
+
+  <!-- SHEET: local purchase -->
+  <div class="sheet-backdrop" id="lp-sheet-backdrop"></div>
+  <div class="sheet" id="lp-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span><span class="lp-tag">LOCAL PURCHASE</span> · <span id="lp-site">—</span></span><span class="sheet-close" data-close="lp-sheet">✕</span></div>
+    <div class="sheet-body">
+      <p style="font-size:12.5px;color:var(--text-secondary);margin:0 0 10px;line-height:1.45;">For material already bought at a local shop. The bill photos are posted in this chat, and it goes to the Head Office purchase desk as a task and an indent in CAMELS. Purchase raises the PO, then you do the GRN.</p>
+      <div class="field"><label>Shop name *</label><input type="text" id="lp-shop" placeholder="e.g. Sri Murugan Hardwares, Kelambakkam"></div>
+      <div class="field"><label>Shop phone</label><input type="tel" id="lp-phone" inputmode="tel" placeholder="Shop mobile number"></div>
+      <div class="ind-row" style="margin-bottom:4px;font-size:11px;color:var(--text-muted);font-weight:700;"><span>Material *</span><span>Qty</span><span>Unit</span><span></span></div>
+      <div id="lp-rows"></div>
+      <div class="chat-action" id="lp-add" style="margin:2px 0 12px;"><i class="ti ti-plus"></i> Add material</div>
+      <div class="field"><label>Bill amount (₹) *</label><input type="number" id="lp-amount" inputmode="decimal" min="0" step="any" placeholder="Total as per bill"></div>
+      <div class="field"><label>Paid by *</label><div class="seg3" id="lp-paid"><div data-v="site_cash">Site cash</div><div data-v="shop_credit">Shop credit<br><small style="font-weight:500">HO to pay shop</small></div><div data-v="own_money">My own money<br><small style="font-weight:500">to reimburse</small></div></div></div>
+      <div class="field"><label>Purpose *</label><textarea id="lp-purpose" rows="2" placeholder="e.g. Binding wire ran out during B2 slab steel fixing" style="width:100%;font-family:inherit;font-size:15px;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--bg-card);color:var(--text-primary);"></textarea></div>
+      <label style="font-size:12px;font-weight:700;color:var(--text-secondary);">Bill &amp; material photos *</label>
+      <div class="lp-pick"><div class="chat-action" id="lp-cam"><i class="ti ti-camera-plus"></i> Camera</div><div class="chat-action" id="lp-gal"><i class="ti ti-photo"></i> Gallery</div></div>
+      <input type="file" id="lp-gal-input" accept="image/*" multiple style="display:none;">
+      <div class="lp-photos" id="lp-photos"></div>
+      <button class="btn gold" id="lp-submit" style="margin-top:10px;"><i class="ti ti-send"></i> Post local purchase</button>
+      <div id="lp-err" style="color:var(--danger);font-size:13px;margin-top:8px;"></div>
+    </div>
+  </div>
+  <div id="mcam"><video id="mc-video" playsinline muted autoplay></video><div class="mc-flash" id="mc-flash"></div>
+    <div class="mc-top"><span id="mc-cancel" style="cursor:pointer"><i class="ti ti-x"></i> Cancel</span><span id="mc-count">0 photos</span></div>
+    <div class="mc-bot"><div class="mc-thumbs" id="mc-thumbs"></div><div class="mc-shot" id="mc-shot" title="Take photo"></div><button class="mc-done" id="mc-done">Done</button></div>
   </div>
 
   <!-- SHEET: pour report -->
@@ -2928,6 +2978,18 @@ function renderMessage(m, target){
     wrap.className = 'msg';
     const nl = String(m.content).split('\n'), ntitle = ((nl.shift() || '').split('|')[1] || 'LEAD TIME NOTE').trim();
     wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-clock-hour-4"></i> ${esc(ntitle)}</div><div style="font-size:14px;line-height:1.5;margin:6px 0 4px">${nl.filter(Boolean).map(x => esc(x)).join('<br><br>')}</div><div class="time">${time}</div></div>`;
+  } else if (m.msg_type === 'material' && /^\u{1F6CD}/u.test(m.content || '')) {
+    // LOCAL PURCHASE card: amount, shop, who paid, purpose, materials, CAMELS status
+    wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
+    const L = String(m.content || '').split('\n'), hd = L.shift() || '';
+    const stat = L.length && /^CAMELS:/.test(L[L.length - 1]) ? L.pop() : '';
+    const kv = {}; while (L.length && /^(Shop|Paid by|Purpose): /.test(L[0])) { const x = L.shift(); kv[x.split(': ')[0]] = x.slice(x.indexOf(': ') + 2); }
+    const sp = (kv.Shop || '').split(' · '), tel = (sp[1] || '').replace(/[^\d+]/g, '');
+    wrap.innerHTML = `${!mine ? `<div class="av">${esc(initials(m.ea_users?.name))}</div><div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>` : ''}<div class="bubble indent-card lp-card"><div class="ih"><span class="lp-tag">LOCAL PURCHASE</span></div><div class="lp-amt">${esc(hd.replace(/^\u{1F6CD}\s*LOCAL PURCHASE\s*·\s*/u, ''))}</div>
+      <div class="lp-kv"><span>Shop</span><span><b>${esc(sp[0] || '')}</b>${tel ? ` · <a href="tel:${esc(tel)}">${esc(sp[1])}</a>` : ''}</span></div>
+      <div class="lp-kv"><span>Paid by</span><span>${esc(kv['Paid by'] || '')}</span></div>
+      <div class="lp-kv"><span>Purpose</span><span>${esc(kv.Purpose || '')}</span></div>
+      <ol style="margin-top:6px">${L.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${stat ? `<div class="istat" data-istat>${esc(stat)}</div>` : ''}<div class="time">${time}</div></div>`;
   } else if (m.msg_type === 'material') {
     wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
     const lines = String(m.content || '').split('\n');
@@ -3247,7 +3309,7 @@ const IND_COMMON = ['Cement OPC 53','Cement PPC','M-Sand','P-Sand','20mm aggrega
 function indRow(v){
   const d = document.createElement('div'); d.className = 'ind-row';
   d.innerHTML = `<input type="text" list="ind-materials" placeholder="Material" value="${esc(v?.item||'')}"><input type="number" inputmode="decimal" min="0" step="any" placeholder="Qty" value="${v?.qty ?? ''}"><select>${IND_UNITS.map(u => `<option${(v?.unit||'nos').toLowerCase()===u.toLowerCase()?' selected':''}>${u}</option>`).join('')}</select><span class="rm" title="Remove"><i class="ti ti-x"></i></span>`;
-  d.querySelector('.rm').onclick = () => { d.remove(); if (!$('ind-rows').children.length) $('ind-rows').appendChild(indRow()); };
+  d.querySelector('.rm').onclick = () => { const box = d.parentNode; d.remove(); if (box && !box.children.length) box.appendChild(indRow()); };
   return d;
 }
 function parseIndentText(t){
@@ -3295,6 +3357,100 @@ $('ind-submit').onclick = async () => {
   finally { btn.disabled = false; btn.innerHTML = '<i class="ti ti-send"></i> Send indent'; }
 };
 
+
+/* ---------- continuous camera: keep taking photos, then Done ---------- */
+const MC = { stream: null, files: [], res: null };
+async function openMultiCam(){
+  if (!navigator.mediaDevices?.getUserMedia) return null;   // caller falls back to the phone camera
+  try { MC.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1440 } }, audio: false }); }
+  catch (e) { showToast('Allow camera access for EAGLES to take photos'); return null; }
+  MC.files = []; $('mc-thumbs').innerHTML = ''; $('mc-count').textContent = '0 photos';
+  const v = $('mc-video'); v.srcObject = MC.stream; try { await v.play(); } catch (e) {}
+  $('mcam').classList.add('open');
+  return new Promise(res => { MC.res = res; });
+}
+function closeMultiCam(keep){
+  if (MC.stream) MC.stream.getTracks().forEach(t => t.stop()); MC.stream = null;
+  $('mcam').classList.remove('open'); const r = MC.res; MC.res = null; if (r) r(keep ? MC.files.slice() : []);
+}
+$('mc-shot').onclick = () => {
+  const v = $('mc-video'); if (!v.videoWidth) return;
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  const f = $('mc-flash'); f.style.opacity = '.8'; setTimeout(() => f.style.opacity = '0', 120); if (navigator.vibrate) navigator.vibrate(15);
+  c.toBlob(b => { if (!b) return; const file = new File([b], `photo_${Date.now()}.jpg`, { type: 'image/jpeg' }); MC.files.push(file);
+    const im = document.createElement('img'); im.src = URL.createObjectURL(b); $('mc-thumbs').appendChild(im); $('mc-thumbs').scrollLeft = 1e6;
+    $('mc-count').textContent = MC.files.length + ' photo' + (MC.files.length === 1 ? '' : 's'); }, 'image/jpeg', 0.9);
+};
+$('mc-done').onclick = () => closeMultiCam(true);
+$('mc-cancel').onclick = () => closeMultiCam(false);
+$('pc-multicam').onclick = async () => {
+  $('photo-choice').style.display = 'none';
+  const fs = await openMultiCam();
+  if (fs === null) { $('chat-photo-input').click(); return; }
+  if (fs.length) { pendingPhotos = pendingPhotos.concat(fs).slice(0, 30); showPendingPhotos(); }
+};
+
+/* ---------- Local purchase (bought at a local shop): bill photos in chat + HO task + CAMELS indent for the PO, then GRN ---------- */
+let lpFiles = [], lpPaid = '';
+function lpThumbs(){
+  $('lp-photos').innerHTML = '';
+  lpFiles.forEach((f, i) => { const d = document.createElement('div'); d.className = 'ph'; d.innerHTML = `<img src="${URL.createObjectURL(f)}"><span title="Remove"><i class="ti ti-x"></i></span>`; d.querySelector('span').onclick = () => { lpFiles.splice(i, 1); lpThumbs(); }; $('lp-photos').appendChild(d); });
+}
+$('btn-local-purchase').onclick = () => {
+  if (!activeConversation) return;
+  $('lp-site').textContent = activeConversation.name;
+  ['lp-shop', 'lp-phone', 'lp-amount', 'lp-purpose'].forEach(id => $(id).value = '');
+  $('lp-rows').innerHTML = ''; $('lp-rows').appendChild(indRow()); $('ind-materials').innerHTML = IND_COMMON.map(x => `<option value="${esc(x)}">`).join('');
+  lpFiles = []; lpThumbs(); lpPaid = ''; document.querySelectorAll('#lp-paid div').forEach(x => x.classList.remove('on')); $('lp-err').textContent = '';
+  toggleSheet('lp-sheet', true);
+};
+$('lp-add').onclick = () => { const r = indRow(); $('lp-rows').appendChild(r); r.querySelector('input').focus(); };
+document.querySelectorAll('#lp-paid div').forEach(x => x.onclick = () => { lpPaid = x.dataset.v; document.querySelectorAll('#lp-paid div').forEach(y => y.classList.toggle('on', y === x)); });
+$('lp-gal').onclick = () => $('lp-gal-input').click();
+$('lp-gal-input').onchange = (e) => { lpFiles = lpFiles.concat([...e.target.files]).slice(0, 20); e.target.value = ''; lpThumbs(); };
+$('lp-cam').onclick = async () => {
+  const fs = await openMultiCam();
+  if (fs === null) { $('lp-gal-input').setAttribute('capture', 'environment'); $('lp-gal-input').click(); setTimeout(() => $('lp-gal-input').removeAttribute('capture'), 1000); return; }
+  lpFiles = lpFiles.concat(fs).slice(0, 20); lpThumbs();
+};
+$('lp-submit').onclick = async () => {
+  const items = [...$('lp-rows').children].map(r => { const [a, b] = r.querySelectorAll('input'); return { item: a.value.trim(), qty: b.value, unit: r.querySelector('select').value }; }).filter(x => x.item);
+  const shop = $('lp-shop').value.trim(), amount = Number($('lp-amount').value), purpose = $('lp-purpose').value.trim();
+  const err = (t) => { $('lp-err').textContent = t; };
+  err('');
+  if (!shop) return err('Enter the shop name.');
+  if (!items.length) return err('Add at least one material.');
+  const bad = items.find(x => !(Number(x.qty) > 0)); if (bad) return err(`Enter a quantity for "${bad.item}".`);
+  if (!(amount > 0)) return err('Enter the bill amount.');
+  if (!lpPaid) return err('Choose who paid.');
+  if (!purpose) return err('Enter the purpose.');
+  if (!lpFiles.length) return err('Add at least one photo of the bill.');
+  const btn = $('lp-submit'); btn.disabled = true; const conv = activeConversation;
+  try {
+    // 1. upload the bill / material photos
+    const urls = [];
+    for (let i = 0; i < lpFiles.length; i++) { btn.innerHTML = `<i class="ti ti-loader-2"></i> Uploading photo ${i + 1} of ${lpFiles.length}…`; urls.push(await uploadPhoto(lpFiles[i], conv.id)); }
+    // 2. local purchase card + Head Office task + CAMELS indent
+    btn.innerHTML = '<i class="ti ti-loader-2"></i> Sending to purchase desk…';
+    const lp = { shop, shop_phone: $('lp-phone').value.trim() || null, amount, paid_by: lpPaid, purpose, bills: urls };
+    const { data, error } = await sb.functions.invoke('raise-indent', { body: { mode: 'local', conv: conv.id, items, lp } });
+    if (error) { let msg = error.message; try { const j = await error.context.json(); msg = j.error || msg; } catch (e) {} throw new Error(msg); }
+    if (data?.error) throw new Error(data.error);
+    const { data: card } = await sb.from('ea_messages').select('*, ea_users(name, role)').eq('id', data.message_id).single();
+    if (card && !renderedMessageIds.has(card.id)) { renderMessage(card); }
+    // 3. the photos, as normal chat photos tagged LOCAL PURCHASE and replying to the card
+    const amtTxt = '₹' + amount.toLocaleString('en-IN');
+    for (let i = 0; i < urls.length; i++) {
+      const { data: row } = await sb.from('ea_messages').insert({ conversation_id: conv.id, sender_id: me.id, msg_type: 'image', image_url: urls[i], reply_to: i === 0 ? data.message_id : null, mentions: [],
+        content: i === 0 ? `🛍 LOCAL PURCHASE · ${shop} · ${amtTxt}${urls.length > 1 ? ` (${urls.length} photos)` : ''}` : null }).select('*, ea_users(name, role)').single();
+      if (row && !renderedMessageIds.has(row.id)) renderMessage(row);
+    }
+    scrollMessagesToBottom();
+    toggleSheet('lp-sheet', false);
+    showToast(data.camels?.ok ? `Local purchase sent · ${data.camels.indent_no}` : 'Local purchase sent to Head Office. CAMELS will get it shortly.');
+  } catch (e) { err(e.message || String(e)); }
+  finally { btn.disabled = false; btn.innerHTML = '<i class="ti ti-send"></i> Post local purchase'; }
+};
 
 /* ---------- reply to a message (WhatsApp style) ---------- */
 const msgById = {};
