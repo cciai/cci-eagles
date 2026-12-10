@@ -3150,7 +3150,7 @@ async function loadMessages(convId){
     if (more) addLoadEarlier();
     renderBatch(rows, box, null);
     if (!rows.length) box.innerHTML = '<div class="empty-state" style="margin:auto;"><div class="big"><i class="ti ti-message-circle"></i></div>No messages yet. Start the conversation — type @ to tag someone or Head Office.</div>';
-    scrollMessagesToBottom();
+    scrollMessagesToBottom(); pinChatToBottom();
     markChatSeen(convId, chatNewest);
   } catch (e) { box.innerHTML = `<div class="day-sep" style="color:var(--danger)">Could not load chat: ${esc(e.message || e)}</div>`; }
 }
@@ -3236,6 +3236,21 @@ function appendLive(m){
 $('new-msg-pill').onclick = () => { scrollMessagesToBottom(); $('new-msg-pill').style.display = 'none'; markChatSeen(chatConvId, chatNewest); };
 $('messages-list').addEventListener('scroll', () => { const b = $('messages-list'); if (b.scrollHeight - b.scrollTop - b.clientHeight < 60) { $('new-msg-pill').style.display = 'none'; if (chatConvId) markChatSeen(chatConvId, chatNewest); } });
 function scrollMessagesToBottom(){ const el = $('messages-list'); el.scrollTop = el.scrollHeight; }
+/* Keep a freshly opened chat pinned to the newest message while photos load and the status row appears.
+   Stops as soon as the person touches or scrolls the chat, and after 8 seconds. */
+let pinStop = null;
+function pinChatToBottom(){
+  if (pinStop) pinStop();
+  const el = $('messages-list'); let on = true;
+  const go = () => { if (on) el.scrollTop = el.scrollHeight; };
+  const off = () => { on = false; };
+  el.addEventListener('load', go, true);
+  el.addEventListener('touchstart', off, { passive: true }); el.addEventListener('wheel', off, { passive: true }); el.addEventListener('mousedown', off);
+  const ro = new ResizeObserver(go); ro.observe(el);
+  const t = setTimeout(() => pinStop && pinStop(), 8000);
+  pinStop = () => { on = false; clearTimeout(t); ro.disconnect(); el.removeEventListener('load', go, true); el.removeEventListener('touchstart', off); el.removeEventListener('wheel', off); el.removeEventListener('mousedown', off); pinStop = null; };
+  requestAnimationFrame(go); setTimeout(go, 300); setTimeout(go, 1000);
+}
 
 let renderedMessageIds = new Set();
 function renderMessage(m, target){
@@ -3547,7 +3562,7 @@ async function runChatSearch(){
   box.innerHTML = data.map(r => `<div class="sr" data-id="${r.id}" data-at="${r.created_at}"><div class="sm">${esc(r.sender_id === me.id ? 'You' : (r.ea_users?.name || ''))} · ${localISO(new Date(r.created_at)).split('-').reverse().join('-')}</div><div>${(r.msg_type === 'file' ? '📎 ' + esc(r.file_name || '') + (r.content ? ' · ' : '') : '') + esc(r.content || '').replace(rx, x => `<mark>${x}</mark>`)}</div></div>`).join('');
   box.querySelectorAll('.sr[data-id]').forEach(el => el.onclick = () => jumpToSearched(el.dataset.id, el.dataset.at));
 }
-async function jumpToSearched(id, at){
+async function jumpToSearched(id, at){ if (pinStop) pinStop();
   closeChatSearch();
   let guard = 0;
   while (!document.querySelector(`#messages-list [data-mid="${id}"]`) && guard++ < 20) {
@@ -3946,7 +3961,7 @@ async function fetchQuote(id){
   if (data) msgById[id] = Object.assign({ _quoteOnly: true }, data);
   return data;
 }
-function jumpTo(id){
+function jumpTo(id){ if (pinStop) pinStop();
   const el = document.querySelector(`#messages-list [data-mid="${id}"]`);
   if (!el) { showToast('That message is further up — tap “Load earlier messages”.'); return; }
   el.scrollIntoView({ behavior: 'smooth', block: 'center' });
