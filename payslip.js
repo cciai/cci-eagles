@@ -27,7 +27,7 @@
   const mask = a => { a = String(a || '').replace(/\s/g, ''); return a ? 'X'.repeat(Math.max(0, a.length - 4)) + a.slice(-4) : ''; };
   const ptHalfYear = monthlyGross => PT_SLABS.find(([lim]) => monthlyGross * 6 <= lim)[1];
 
-  /* sal: hr_salary row. att: {days, paid, wo, hol, present, nt, pl, ul, hd, absent, missLop}. extra: {tds, other, otherNote}
+  /* sal: hr_salary row. att: {days, paid, wo, hol, present, nt, pl, ul, hd, absent, missLop}. extra: {tds, advance, other}
      emp: {name, code, desig, dept, doj, pan, uan, esi_no, bank, account_no}. month: 'YYYY-MM' */
   function compute({ month, emp, sal, att, extra = {} }){
     const [y, m] = month.split('-').map(Number);
@@ -60,7 +60,8 @@
     }
     if (m === 12) { deds.push({ n: 'Labour Welfare Fund (TN)', amt: LWF }); }
     if (Number(extra.tds)) deds.push({ n: 'Income Tax (TDS)', amt: Math.round(extra.tds) });
-    if (Number(extra.other)) deds.push({ n: extra.otherNote ? String(extra.otherNote).slice(0, 34) : 'Other deduction', amt: Math.round(extra.other) });
+    deds.push({ n: 'Salary Advance', amt: Math.round(Number(extra.advance) || 0) });
+    deds.push({ n: 'Other Deductions', amt: Math.round(Number(extra.other) || 0) });
     const totalDed = deds.reduce((t, d) => t + d.amt, 0);
     const net = grossEarned - totalDed;
     const lop = Math.round((att.days - Math.min(att.paid, att.days)) * 10) / 10;
@@ -71,7 +72,7 @@
       v: 1, month, label: MONTHS[m - 1] + ' ' + y, from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}`,
       company: COMPANY,
       emp: { name: emp.name || '', code: emp.code || '', desig: emp.desig || '', dept: emp.dept || '', doj: emp.doj || '',
-        pan: emp.pan || '', uan: emp.uan || '', esi_no: emp.esi_no || '', bank: emp.bank || '', acct: mask(emp.account_no) },
+        pan: emp.pan || '', uan: emp.uan || '', esi_no: emp.esi_no || '', bank: emp.bank || '', acct: String(emp.account_no || '').replace(/\s/g, ''), pf: !!sal.pf_applicable },
       att, parts, grossRate, grossEarned, deds, totalDed, net, employer, notes, generated: new Date().toISOString().slice(0, 10)
     };
   }
@@ -112,8 +113,8 @@
     // employee block
     let y = 128; fill(SOFT); doc.roundedRect(M, y - 14, W - 2 * M, 96, 8, 8, 'F');
     const left = [['Employee name', s.emp.name], ['Employee code', s.emp.code], ['Designation', s.emp.desig], ['Department', s.emp.dept], ['Date of joining', dmy(s.emp.doj)]];
-    const right = [['PAN', s.emp.pan], ['UAN (PF)', s.emp.uan], ['Bank', s.emp.bank], ['Account no.', s.emp.acct], ['Payment mode', 'Bank transfer']];
-    if (s.emp.esi_no) right[4] = ['ESI no.', s.emp.esi_no];
+    const right = [['PAN', s.emp.pan]]; if (s.emp.pf !== false && s.emp.uan) right.push(['UAN (PF)', s.emp.uan]); if (s.emp.esi_no) right.push(['ESI no.', s.emp.esi_no]);
+    right.push(['Bank', s.emp.bank], ['Account no.', s.emp.acct], ['Payment mode', 'Bank transfer']);
     left.forEach(([k, v], i) => { T(k, M + 14, y + i * 17, { size: 8.5, color: MUTED }); T(v || '—', M + 124, y + i * 17, { size: 9.5, bold: true }); });
     right.forEach(([k, v], i) => { T(k, W / 2 + 10, y + i * 17, { size: 8.5, color: MUTED }); T(v || '—', W / 2 + 100, y + i * 17, { size: 9.5, bold: true }); });
 
@@ -121,7 +122,7 @@
     y += 112; T('Attendance and leave', M, y, { size: 10, bold: true, color: NAVY });
     const a = s.att, n1 = x => (Math.round(Number(x || 0) * 10) / 10).toFixed(2);
     const wage = Math.min(a.paid, a.days), cells = [['Working Days', n1(a.days)], ['Present Days', n1((a.present || 0) + (a.nt || 0) + (a.hd || 0) * 0.5)],
-      ['Paid Leaves', n1(a.pl)], ['Absent', n1(a.days - wage)], ['Wage Days', n1(wage)]];
+      ['Paid Leaves', n1((a.pl || 0) + (a.autoPl || 0))], ['Absent', n1(a.days - wage)], ['Wage Days', n1(wage)]];
     const cw = (W - 2 * M) / cells.length; y += 10;
     cells.forEach(([k, v], i) => {
       const x = M + i * cw; stroke(LINE); doc.rect(x, y, cw, 44);

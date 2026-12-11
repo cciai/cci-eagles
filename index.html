@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=98">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
-<script src="payslip.js?v=2" defer></script>
+<script src="payslip.js?v=3" defer></script>
 <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/barlow.css">
@@ -7291,11 +7291,15 @@ async function renderMyPay(){
     const y = new Date().getFullYear();
     const { data, error } = await sb.from('hr_day_status').select('day, kind, note').eq('user_id', me.id).in('kind', ['leave_paid','leave_unpaid','half_day']).gte('day', y + '-01-01').order('day', { ascending: false });
     if (error) throw error;
+    let allowTxt = '';
+    try { const { data: pr } = await sb.from('hr_staff_profiles').select('date_of_joining').eq('user_id', me.id).maybeSingle();
+      if (pr && pr.date_of_joining) { const [jy, jm, jd] = pr.date_of_joining.split('-').map(Number); const an = new Date(jy + 1, jm - 1, jd), mo = new Date(); mo.setDate(1); mo.setHours(0,0,0,0);
+        allowTxt = an <= mo ? 'Your allowance: <b>2 paid leaves a month</b> (more than 1 year with CCI).' : `Your allowance: <b>1 paid leave a month</b>. It becomes 2 a month after ${dmy(an.getFullYear() + '-' + String(an.getMonth() + 1).padStart(2,'0') + '-' + String(an.getDate()).padStart(2,'0'))}.`; } } catch (e) {}
     const L = data || [], lab = { leave_paid: 'Paid leave', leave_unpaid: 'Unpaid leave', half_day: 'Half day' }, col = { leave_paid: '#1F7A4D', leave_unpaid: '#B42318', half_day: '#B7791F' };
     const cnt = k => L.filter(x => x.kind === k).length;
     const tile = (n, t, c) => `<div style="flex:1;text-align:center;padding:10px 4px;border:1px solid var(--border);border-radius:14px"><div style="font-size:20px;font-weight:700;color:${c}">${n}</div><div style="font-size:11px;color:var(--text-muted)">${t}</div></div>`;
     lv.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:10px">${tile(cnt('leave_paid'), 'Paid leave', col.leave_paid)}${tile(cnt('leave_unpaid'), 'Unpaid leave', col.leave_unpaid)}${tile(cnt('half_day'), 'Half days', col.half_day)}</div>
-      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px">${y} so far, as marked by HR</div>` +
+      <div style="font-size:12.5px;margin-bottom:6px">${allowTxt || 'Paid leave allowance: 1 a month in the first year, 2 a month after 1 year.'} Unused leave does not carry forward.</div><div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px">${y} so far, as marked by HR. Absent days within your allowance are paid automatically — see your payslip.</div>` +
       (L.length ? L.slice(0, 30).map(x => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:13px"><span>${dmy(x.day)}</span><span style="color:${col[x.kind]};font-weight:600">${lab[x.kind]}</span>${x.note ? `<span style="flex:1;text-align:right;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.note)}</span>` : ''}</div>`).join('')
         : '<div style="font-size:12.5px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:8px">No leave taken this year.</div>');
   } catch (e) { lv.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);">Could not load leave.</div>'; }

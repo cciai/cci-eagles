@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png?v=4">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
-<script src="payslip.js?v=2" defer></script>
+<script src="payslip.js?v=3" defer></script>
 <link rel="stylesheet" href="fonts/barlow.css">
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=98">
 <style>
@@ -268,7 +268,7 @@ table input,table select,table textarea{border-radius:8px!important;}
       </div>
       <div class="card scroll" style="padding:0"><table class="tbl" id="pay-table"></table></div>
       <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">
-        Paid days = present (incl. manual present and on duty) + paid leave + week offs + holidays + ½ of half days + "not tracked" days. Not tracked = working days before attendance went live on 24 Nov 2026, paid in full. Days before a staff member's date of joining are not paid.
+        Paid days = present (incl. manual present and on duty) + paid leave (incl. the monthly allowance: 1 in the first year, 2 after 1 year, used against absent days and half days) + week offs + holidays + ½ of half days + "not tracked" days. Not tracked = working days before attendance went live on 24 Nov 2026, paid in full. Days before a staff member's date of joining are not paid.
         LOP days = absent + unpaid leave + ½ of half days + missed sign-out LOP. <b>Missed sign-out rule: every 3 days in the month without Mark Out (auto-closed) = ½ day LOP</b> (3 → ½ day, 6 → 1 day). Counted from 10-12-2026; earlier missed sign-outs are not counted. Untick "Apply missed sign-out LOP" to waive it for the month. Earned gross = monthly gross × paid days ÷ days in month. This is the base for payslips, which come next; PF, ESI and PT deductions are not calculated yet.
       </div>
     </section>
@@ -284,7 +284,7 @@ table input,table select,table textarea{border-radius:8px!important;}
       </div>
       <div class="card scroll" style="padding:0"><table class="tbl" id="slip-table"></table></div>
       <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">
-        Figures come from the Payroll summary (paid days and LOP) and each person's salary in Staff → Salary. Enter TDS and any other deduction (advance, food, etc.) before publishing.
+        Figures come from the Payroll summary (paid days and LOP) and each person's salary in Staff → Salary. Enter TDS, salary advance and other deductions before publishing. Paid leave allowance: 1 per month in the first year of service, 2 per month after 1 year (no carry forward); it covers absent days and half days automatically, after any paid leave HR has marked.
         <b>Publish</b> saves the payslip and staff can then download it in EAGLES → Me → Payslips (last 3 months). Publishing again for the same month replaces it.
         Deductions: PF 12% of earned basic up to the ₹25,000 wage ceiling (or full basic if ticked) · ESI 0.75% when gross is ₹21,000 or less · TN professional tax by half-yearly slab, recovered monthly · TN Labour Welfare Fund ₹20 in December.
       </div>
@@ -1119,6 +1119,13 @@ async function loadPayroll(){
 const MISS_PER_HALF_DAY = 3;
 // missed sign-outs are counted for LOP only from this date (earlier ones were waived)
 const MISS_FROM = '2026-12-10';
+// paid leave allowance: 1 a month in the first year of service, 2 a month once 1 year is completed (by the 1st of the month). No carry forward.
+function leaveAllowance(uid){
+  const doj = (P.profMap[uid] || {}).date_of_joining; if (!doj) return 1;
+  const [y, m, d] = doj.split('-').map(Number);
+  const anniv = `${y + 1}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  return anniv <= P.from ? 2 : 1;
+}
 function missedOuts(st){ return P.dates.filter(d => d >= MISS_FROM && (P.byE[st.id + '|' + d] || []).some(e => e.auto_closed)).length; }
 function payRow(st){
   const c = counts(P, st); const days = P.dates.length;
@@ -1126,16 +1133,19 @@ function payRow(st){
   const missed = missedOuts(st);
   const missLop = Math.floor(missed / MISS_PER_HALF_DAY) * 0.5;
   const applied = $('pay-miss-lop').checked ? missLop : 0;
-  const paid = Math.max(0, present + c.PL + c.WO + c.H + c.NT + c.HD * 0.5 - applied);
-  const lop = c.A + c.UL + c.HD * 0.5 + applied;
+  const allow = leaveAllowance(st.id);
+  // monthly paid leave allowance covers absent days and half days, after any paid leave HR has marked
+  const autoPL = Math.min(Math.max(0, allow - c.PL), c.A + c.HD * 0.5);
+  const paid = Math.max(0, present + c.PL + autoPL + c.WO + c.H + c.NT + c.HD * 0.5 - applied);
+  const lop = Math.max(0, c.A + c.UL + c.HD * 0.5 + applied - autoPL);
   const s = P.sal[st.id]; const gross = s ? ['basic','hra','conveyance','special_allowance','other_allowance'].reduce((t,k) => t + Number(s[k]||0), 0) : null;
   const earned = gross != null ? gross * Math.min(paid, days) / days : null;
-  return { st, c, days, present, paid, lop, gross, earned, missed, missLop, applied };
+  return { st, c, days, present, paid, lop, gross, earned, missed, missLop, applied, allow, autoPL };
 }
 function renderPayroll(){
   const rows = staff.filter(s => s.active !== false).map(payRow);
   $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th><th class="num">Paid leave</th><th class="num">Unpaid leave</th><th class="num">Half day</th><th class="num">Absent</th><th class="num">Week off</th><th class="num">Holiday</th><th class="num">Sun worked</th><th class="num" title="Working days before attendance went live on 24 Nov 2026 — paid in full">Not tracked</th><th class="num" title="Days without Mark Out (auto-closed)">Missed sign-out</th><th class="num" title="Every 3 missed sign-outs = ½ day">Sign-out LOP</th><th class="num">Paid days</th><th class="num">LOP days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td><b>${esc(r.st.name)}</b></td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td><td class="num">${r.c.PL}</td><td class="num">${r.c.UL}</td><td class="num">${r.c.HD}</td>
+    rows.map(r => `<tr><td><b>${esc(r.st.name)}</b></td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td><td class="num" title="Allowance ${r.allow}/month">${r.c.PL + r.autoPL}<span class="muted" style="font-size:11px"> /${r.allow}</span></td><td class="num">${r.c.UL}</td><td class="num">${r.c.HD}</td>
       <td class="num" style="color:${r.c.A?'var(--bad)':'inherit'}">${r.c.A}</td><td class="num">${r.c.WO}</td><td class="num">${r.c.H}</td><td class="num">${r.c.SunW}</td><td class="num">${r.c.NT}</td>
       <td class="num" style="${r.missed >= MISS_PER_HALF_DAY ? 'color:var(--bad);font-weight:700' : r.missed ? 'color:#B7791F;font-weight:700' : ''}">${r.missed}${r.missed && r.missed < MISS_PER_HALF_DAY ? ' <span class="muted" style="font-weight:400">(' + (MISS_PER_HALF_DAY - r.missed) + ' to LOP)</span>' : ''}</td>
       <td class="num" style="${r.missLop ? 'color:var(--bad);font-weight:700' : ''}">${r.missLop ? (r.applied ? '' : '<s>') + r.missLop + (r.applied ? '' : '</s> waived') : '–'}</td>
@@ -1159,7 +1169,8 @@ async function loadSlips(){
     P.sal = {}; sal.forEach(r => { if (!P.sal[r.user_id]) P.sal[r.user_id] = r; });
     SL = { mv, prof: Object.fromEntries(prof.map(r => [r.user_id, r])), bank: Object.fromEntries(bank.map(r => [r.user_id, r])), pub: Object.fromEntries(pub.map(r => [r.user_id, r])), extra: {} };
     pub.forEach(r => { const d = r.data || {}; const tds = (d.deds||[]).find(x => x.n === 'Income Tax (TDS)'); const oth = (d.deds||[]).find(x => !/^(Provident|ESI|Professional|Labour|Income Tax)/.test(x.n));
-      SL.extra[r.user_id] = { tds: tds ? tds.amt : 0, other: oth ? oth.amt : 0, otherNote: oth ? oth.n : '' }; });
+      const adv = (d.deds||[]).find(x => x.n === 'Salary Advance'), od = (d.deds||[]).find(x => x.n === 'Other Deductions');
+      SL.extra[r.user_id] = { tds: tds ? tds.amt : 0, advance: adv ? adv.amt : 0, other: od ? od.amt : (oth && oth !== adv ? oth.amt : 0) }; });
     renderSlips();
   } catch (e) { $('slip-table').innerHTML = `<tr><td style="padding:20px;color:var(--bad)">Could not load: ${esc(e.message)}</td></tr>`; }
 }
@@ -1170,30 +1181,30 @@ function slipFor(st){
   const p = SL.prof[st.id] || {}, b = SL.bank[st.id] || {};
   return CCIPay.compute({ month: SL.mv, sal: s, extra: SL.extra[st.id] || {},
     emp: { name: st.name, code: p.emp_code, desig: p.designation, dept: p.department, doj: p.date_of_joining, pan: b.pan, uan: b.uan, esi_no: b.esi_no, bank: b.bank_name, account_no: b.account_no },
-    att: { days: r.days, paid: Math.round(r.paid * 2) / 2, wo: r.c.WO, hol: r.c.H, present: r.present, nt: r.c.NT, pl: r.c.PL, ul: r.c.UL, hd: r.c.HD, absent: r.c.A, missLop: r.applied } });
+    att: { days: r.days, paid: Math.round(r.paid * 2) / 2, wo: r.c.WO, hol: r.c.H, present: r.present, nt: r.c.NT, pl: r.c.PL, autoPl: r.autoPL, allow: r.allow, ul: r.c.UL, hd: r.c.HD, absent: r.c.A, missLop: r.applied } });
 }
 function renderSlips(){
   const list = staff.filter(s => s.active !== false);
   const rows = list.map(st => {
     const sl = slipFor(st), pub = SL.pub[st.id], x = SL.extra[st.id] || {};
-    if (!sl) return `<tr><td></td><td><b>${esc(st.name)}</b></td><td colspan="9" class="muted">No salary set — add it in Staff → Salary</td></tr>`;
+    if (!sl) return `<tr><td></td><td><b>${esc(st.name)}</b></td><td colspan="12" class="muted">No salary set — add it in Staff → Salary</td></tr>`;
     const ded = n => (sl.deds.find(d => d.n.startsWith(n)) || {}).amt || 0;
     return `<tr data-u="${st.id}"><td><input type="checkbox" class="slip-ck" ${pub ? '' : 'checked'}></td><td><b>${esc(st.name)}</b></td>
       <td class="num">${sl.att.paid}/${sl.att.days}</td><td class="num">${money(sl.grossRate)}</td><td class="num">${money(sl.grossEarned)}</td>
       <td class="num">${money(ded('Provident'))}</td><td class="num">${money(ded('ESI'))}</td><td class="num">${money(ded('Professional') + ded('Labour'))}</td>
       <td class="num"><input type="number" class="slip-tds" min="0" value="${x.tds||''}" style="width:80px"></td>
-      <td><input type="number" class="slip-oth" min="0" value="${x.other||''}" style="width:80px"> <input type="text" class="slip-on" placeholder="Reason" value="${esc(x.otherNote||'')}" style="width:110px"></td>
+      <td class="num"><input type="number" class="slip-adv" min="0" value="${x.advance||''}" style="width:90px"></td>
+      <td class="num"><input type="number" class="slip-oth" min="0" value="${x.other||''}" style="width:90px"></td>
       <td class="num"><b>${money(sl.net)}</b></td>
       <td>${pub ? `<span style="color:var(--ok);font-weight:700">Published</span> <span class="muted" style="font-size:11px">${fmtDate(pub.published_at.slice(0,10))}</span>` : '<span class="muted">Not published</span>'}</td>
       <td><button class="btn slip-pdf" title="Preview PDF"><i class="ti ti-file-type-pdf"></i></button></td></tr>`;
   }).join('');
-  $('slip-table').innerHTML = `<thead><tr><th><input type="checkbox" id="slip-all"></th><th>Staff</th><th class="num">Paid days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th><th class="num">PF</th><th class="num">ESI</th><th class="num">PT / LWF</th><th class="num">TDS</th><th>Other deduction</th><th class="num">Net pay</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+  $('slip-table').innerHTML = `<thead><tr><th><input type="checkbox" id="slip-all"></th><th>Staff</th><th class="num">Paid days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th><th class="num">PF</th><th class="num">ESI</th><th class="num">PT / LWF</th><th class="num">TDS</th><th class="num">Salary advance</th><th class="num">Other deductions</th><th class="num">Net pay</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody>`;
   $('slip-all').onchange = e => document.querySelectorAll('.slip-ck').forEach(c => c.checked = e.target.checked);
   document.querySelectorAll('#slip-table tr[data-u]').forEach(tr => {
     const u = tr.dataset.u;
-    const sync = () => { SL.extra[u] = { tds: +tr.querySelector('.slip-tds').value || 0, other: +tr.querySelector('.slip-oth').value || 0, otherNote: tr.querySelector('.slip-on').value.trim() }; };
-    tr.querySelectorAll('.slip-tds,.slip-oth').forEach(i => i.onchange = () => { sync(); renderSlips(); });
-    tr.querySelector('.slip-on').onchange = sync;
+    const sync = () => { SL.extra[u] = { tds: +tr.querySelector('.slip-tds').value || 0, advance: +tr.querySelector('.slip-adv').value || 0, other: +tr.querySelector('.slip-oth').value || 0 }; };
+    tr.querySelectorAll('.slip-tds,.slip-adv,.slip-oth').forEach(i => i.onchange = () => { sync(); renderSlips(); });
     tr.querySelector('.slip-pdf').onclick = async () => { sync(); try { await CCIPay.save(slipFor(staff.find(s => s.id === u))); } catch (e) { toast(e.message, true); } };
   });
 }
