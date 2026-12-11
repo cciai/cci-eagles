@@ -9,7 +9,7 @@
   const PF_RATE = 0.12, PF_CEILING = 25000, ESI_LIMIT = 21000, ESI_RATE = 0.0075, LWF = 20;
   const PT_SLABS = [[21000, 0], [30000, 180], [45000, 425], [60000, 930], [75000, 1025], [Infinity, 1250]];
   const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  const COMPANY = { name: 'Cameo Constructions and Infrastructure', addr: '18, Corporation Road, Perungudi, Chennai 600 096', phone: '044 4990 0018' };
+  const COMPANY = { name: 'Cameo Constructions and Infrastructure', addr: '187, Habibulah Road, T Nagar, Chennai 600 017', phone: '044 4990 0018' };
 
   const inr = n => { n = Math.round(Number(n) || 0); const neg = n < 0; let s = String(Math.abs(n));
     if (s.length > 3) { let h = s.slice(0, -3); const t = s.slice(-3); const p = []; while (h.length > 2) { p.unshift(h.slice(-2)); h = h.slice(0, -2); } if (h) p.unshift(h); s = p.join(',') + ',' + t; }
@@ -97,7 +97,7 @@
     const doc = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4' });
     doc.addFileToVFS('D.ttf', window.PAYSLIP_FONTS.r); doc.addFont('D.ttf', 'D', 'normal');
     doc.addFileToVFS('DB.ttf', window.PAYSLIP_FONTS.b); doc.addFont('DB.ttf', 'D', 'bold');
-    doc.setProperties({ title: `Payslip - ${s.emp.name} - ${s.label}`, author: s.company.name });
+    doc.setProperties({ title: `Payslip - ${s.emp.name} - ${s.label}`, author: COMPANY.name });
     const W = 595.28, M = 40;
     const NAVY = '#1F3A7A', GOLD = '#B8913A', INK = '#1E2230', MUTED = '#6B7080', LINE = '#E3E0D8', SOFT = '#F7F4EC', RED = '#B42318';
     const T = (txt, x, y, { size = 9, bold = false, color = INK, align = 'left' } = {}) => { doc.setFont('D', bold ? 'bold' : 'normal'); doc.setFontSize(size); doc.setTextColor(color); doc.text(String(txt), x, y, { align }); };
@@ -107,7 +107,7 @@
     T('PAYSLIP', W - M, 52, { size: 15, bold: true, color: NAVY, align: 'right' });
     T(`${s.label}  ·  ${dmy(s.from)} to ${dmy(s.to)}`, W - M, 68, { size: 10.5, align: 'right' });
     stroke(GOLD, 1.6); doc.line(M, 92, W - M, 92);
-    T(`${s.company.name}  ·  ${s.company.addr}  ·  ${s.company.phone}`, M, 105, { size: 8, color: MUTED });
+    T(`${COMPANY.name}  ·  ${COMPANY.addr}`, M, 105, { size: 8, color: MUTED });
 
     // employee block
     let y = 128; fill(SOFT); doc.roundedRect(M, y - 14, W - 2 * M, 96, 8, 8, 'F');
@@ -119,16 +119,14 @@
 
     // attendance strip
     y += 112; T('Attendance and leave', M, y, { size: 10, bold: true, color: NAVY });
-    const a = s.att, cells = [['Days in month', a.days], ['Week offs', a.wo], ['Holidays', a.hol], ['Present', a.present]];
-    if (a.nt) cells.push(['Before go-live (paid)', a.nt]);
-    cells.push(['Paid leave', a.pl], ['Unpaid leave', a.ul], ['Half day', a.hd], ['Absent', a.absent]);
-    if (a.missLop) cells.push(['Sign-out LOP', a.missLop]);
-    cells.push(['Paid days', a.paid]);
+    const a = s.att, n1 = x => (Math.round(Number(x || 0) * 10) / 10).toFixed(2);
+    const wage = Math.min(a.paid, a.days), cells = [['Working Days', n1(a.days)], ['Present Days', n1((a.present || 0) + (a.nt || 0) + (a.hd || 0) * 0.5)],
+      ['Paid Leaves', n1(a.pl)], ['Absent', n1(a.days - wage)], ['Wage Days', n1(wage)]];
     const cw = (W - 2 * M) / cells.length; y += 10;
     cells.forEach(([k, v], i) => {
       const x = M + i * cw; stroke(LINE); doc.rect(x, y, cw, 44);
-      const red = (k === 'Absent' || k === 'Sign-out LOP' || k === 'Unpaid leave') && Number(v) > 0;
-      T(String(v ?? 0), x + cw / 2, y + 20, { size: 13, bold: true, color: red ? RED : (k === 'Paid days' ? NAVY : INK), align: 'center' });
+      const red = k === 'Absent' && Number(v) > 0;
+      T(String(v ?? 0), x + cw / 2, y + 20, { size: 13, bold: true, color: red ? RED : (k === 'Wage Days' ? NAVY : INK), align: 'center' });
       doc.setFont('D', 'normal'); doc.setFontSize(6.2);
       doc.splitTextToSize(k, cw - 6).slice(0, 2).forEach((ln, j) => T(ln, x + cw / 2, y + 31 + j * 7, { size: 6.2, color: MUTED, align: 'center' }));
     });
@@ -160,16 +158,6 @@
     T(`NET PAY FOR ${s.label.toUpperCase()}`, M + 18, y - 2, { size: 9, color: '#FFFFFF' });
     T(`Rupees ${words(s.net)} Only`, M + 18, y + 18, { size: 8.5, color: '#FFFFFF' });
     T('₹ ' + inr(s.net), W - M - 16, y + 12, { size: 20, bold: true, color: '#FFFFFF', align: 'right' });
-
-    // employer contributions
-    y += 62;
-    if (s.employer.length) {
-      T('Employer contributions (paid by CCI, not deducted from salary)', M, y, { size: 10, bold: true, color: NAVY }); y += 18;
-      s.employer.forEach((e, i) => { const x = M + i * 200; T(e.n, x, y, { size: 9, color: MUTED }); T('₹ ' + inr(e.amt), x + 112, y, { size: 9.5, bold: true }); });
-      y += 16; T(`Cost to company this month: ₹ ${inr(s.grossEarned + s.employer.reduce((t, e) => t + e.amt, 0))}`, M, y, { size: 8.5 }); y += 30;
-    }
-    T('Notes', M, y, { size: 9, bold: true, color: NAVY });
-    s.notes.forEach((n, i) => T('•  ' + n.replace(/Rs /g, '₹ '), M + 8, y + 14 + i * 12, { size: 8 }));
 
     stroke(LINE); doc.line(M, 790, W - M, 790);
     T('This is a system-generated payslip from EAGLES and does not require a signature.', M, 802, { size: 7.5, color: MUTED });
