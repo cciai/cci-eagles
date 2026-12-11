@@ -8,8 +8,9 @@
 <link rel="icon" href="icon-192.png?v=4">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
+<script src="payslip.js?v=1" defer></script>
 <link rel="stylesheet" href="fonts/barlow.css">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=96">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=98">
 <style>
 :root{
   --navy:#16243A; --navy-2:#1f3150; --gold:#D9AB52; --gold-d:#9A6A00;
@@ -204,6 +205,7 @@ table input,table select,table textarea{border-radius:8px!important;}
       <button class="tab active" data-tab="att">Attendance</button>
       <button class="tab" data-tab="staff">Staff</button>
       <button class="tab" data-tab="pay">Payroll summary</button>
+      <button class="tab" data-tab="slip">Payslips</button>
       <button class="tab" data-tab="hol">Holidays</button>
       <button class="tab" data-tab="mob">Workers Mobilization</button>
     </nav>
@@ -268,6 +270,23 @@ table input,table select,table textarea{border-radius:8px!important;}
       <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">
         Paid days = present (incl. manual present and on duty) + paid leave + week offs + holidays + ½ of half days + "not tracked" days. Not tracked = working days before attendance went live on 24 Nov 2026, paid in full. Days before a staff member's date of joining are not paid.
         LOP days = absent + unpaid leave + ½ of half days + missed sign-out LOP. <b>Missed sign-out rule: every 3 days in the month without Mark Out (auto-closed) = ½ day LOP</b> (3 → ½ day, 6 → 1 day). Counted from 10-12-2026; earlier missed sign-outs are not counted. Untick "Apply missed sign-out LOP" to waive it for the month. Earned gross = monthly gross × paid days ÷ days in month. This is the base for payslips, which come next; PF, ESI and PT deductions are not calculated yet.
+      </div>
+    </section>
+
+    <!-- PAYSLIPS -->
+    <section id="tab-slip" class="hidden">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="font-size:26px">Payslips</h2>
+        <div class="spacer"></div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap" title="Every 3 missed Mark Outs in the month = ½ day LOP"><input type="checkbox" id="slip-miss-lop" checked> Apply missed sign-out LOP</label>
+        <input type="month" id="slip-month" style="width:170px">
+        <button class="btn gold" id="slip-pub"><i class="ti ti-send"></i> Publish selected</button>
+      </div>
+      <div class="card scroll" style="padding:0"><table class="tbl" id="slip-table"></table></div>
+      <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">
+        Figures come from the Payroll summary (paid days and LOP) and each person's salary in Staff → Salary. Enter TDS and any other deduction (advance, food, etc.) before publishing.
+        <b>Publish</b> saves the payslip and staff can then download it in EAGLES → Me → Payslips (last 3 months). Publishing again for the same month replaces it.
+        Deductions: PF 12% of earned basic up to the ₹25,000 wage ceiling (or full basic if ticked) · ESI 0.75% when gross is ₹21,000 or less · TN professional tax by half-yearly slab, recovered monthly · TN Labour Welfare Fund ₹20 in December.
       </div>
     </section>
 
@@ -350,7 +369,7 @@ async function boot(){
   $('who-name').textContent = u.name + (isOwner ? ' · Owner' : ' · HR');
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   const m = new Date(); const mv = `${m.getFullYear()}-${pad(m.getMonth()+1)}`;
-  $('att-month').value = mv; $('pay-month').value = mv; $('hol-date').value = today(); $('day-pdf-date').value = today(); $('day-pdf-date').max = today();
+  $('att-month').value = mv; $('pay-month').value = mv; { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); $('slip-month').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); } $('hol-date').value = today(); $('day-pdf-date').value = today(); $('day-pdf-date').max = today();
   try { projects = await rpc('ea_hr_projects'); } catch { projects = []; }
   await loadStaff();
   showTab('att');
@@ -371,10 +390,11 @@ $('btn-signout').onclick = async () => { await sb.auth.signOut(); location.reloa
 /* ---------- tabs ---------- */
 function showTab(t){
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === t));
-  ['att','staff','pay','hol','mob'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
+  ['att','staff','pay','slip','hol','mob'].forEach(x => $('tab-' + x).classList.toggle('hidden', x !== t));
   if (t === 'att') loadAttendance();
   if (t === 'staff') { $('staff-detail-view').classList.add('hidden'); $('staff-list-view').classList.remove('hidden'); renderStaffList(); }
   if (t === 'pay') loadPayroll();
+  if (t === 'slip') loadSlips();
   if (t === 'hol') loadHolidays();
   if (t === 'mob') loadMob();
 }
@@ -886,14 +906,16 @@ async function openStaff(uid, tab){
       <div class="sec"><h3>Add salary / revision</h3>
         <div class="grid3"><label class="f">Effective from<input type="date" id="s-from" value="${today().slice(0,8)}01"></label>
           <label class="f">Basic (₹/month)<input type="number" id="s-basic" min="0"></label><label class="f">HRA<input type="number" id="s-hra" min="0"></label>
-          <label class="f">Conveyance<input type="number" id="s-conv" min="0"></label><label class="f">Special allowance<input type="number" id="s-spl" min="0"></label>
+          <label class="f">Conveyance<input type="number" id="s-conv" min="0"></label><label class="f">Medical allowance<input type="number" id="s-spl" min="0"></label>
           <label class="f">Other allowance<input type="number" id="s-oth" min="0"></label></div>
-        <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="s-pf"> PF applicable</label><label class="row" style="gap:6px"><input type="checkbox" id="s-esi"> ESI applicable</label>
+        <div class="row" style="margin:-2px 0 8px"><input type="number" id="s-gin" min="0" placeholder="Monthly gross, e.g. 40000" style="width:200px"><button class="btn" id="s-split" type="button">Split by CCI structure</button>
+          <span class="muted" style="font-size:12px">Basic 50% · HRA 25% · Conveyance 1.23% · Medical 3.77% · Other 20%</span></div>
+        <div class="row"><label class="row" style="gap:6px"><input type="checkbox" id="s-pf"> PF applicable</label><label class="row" style="gap:6px" title="Tick only if PF is to be paid on the full basic above ₹25,000"><input type="checkbox" id="s-pffull"> PF on full basic</label><label class="row" style="gap:6px"><input type="checkbox" id="s-esi"> ESI applicable</label><label class="row" style="gap:6px"><input type="checkbox" id="s-pt" checked> Professional tax</label>
           <input type="text" id="s-note" placeholder="Note, e.g. Annual increment" style="flex:1;min-width:200px"></div>
         <div class="row"><b id="s-gross">Gross: ₹0</b><span class="spacer"></span><button class="btn gold" id="s-add">Save salary</button></div></div>
       <h3 style="margin:14px 0 8px;font-size:16px">History</h3>
-      <div class="scroll"><table class="tbl"><thead><tr><th>From</th><th class="num">Basic</th><th class="num">HRA</th><th class="num">Conv.</th><th class="num">Special</th><th class="num">Other</th><th class="num">Gross</th><th>PF</th><th>ESI</th><th>Note</th></tr></thead><tbody>
-      ${sal.map(r => `<tr><td>${fmtDate(r.effective_from)}</td><td class="num">${money(r.basic)}</td><td class="num">${money(r.hra)}</td><td class="num">${money(r.conveyance)}</td><td class="num">${money(r.special_allowance)}</td><td class="num">${money(r.other_allowance)}</td><td class="num"><b>${money(gross(r))}</b></td><td>${r.pf_applicable?'Yes':''}</td><td>${r.esi_applicable?'Yes':''}</td><td>${esc(r.notes||'')}</td></tr>`).join('') || '<tr><td colspan="10" class="muted">No salary recorded yet.</td></tr>'}
+      <div class="scroll"><table class="tbl"><thead><tr><th>From</th><th class="num">Basic</th><th class="num">HRA</th><th class="num">Conv.</th><th class="num">Medical</th><th class="num">Other</th><th class="num">Gross</th><th>PF</th><th>ESI</th><th>PT</th><th>Note</th></tr></thead><tbody>
+      ${sal.map(r => `<tr><td>${fmtDate(r.effective_from)}</td><td class="num">${money(r.basic)}</td><td class="num">${money(r.hra)}</td><td class="num">${money(r.conveyance)}</td><td class="num">${money(r.special_allowance)}</td><td class="num">${money(r.other_allowance)}</td><td class="num"><b>${money(gross(r))}</b></td><td>${r.pf_applicable?(r.pf_full_basic?'Full basic':'Yes'):''}</td><td>${r.esi_applicable?'Yes':''}</td><td>${r.pt_applicable===false?'':'Yes'}</td><td>${esc(r.notes||'')}</td></tr>`).join('') || '<tr><td colspan="11" class="muted">No salary recorded yet.</td></tr>'}
       </tbody></table></div>`;
     if (k === 'bank') body.innerHTML = `<div class="grid3">
         <label class="f">Account holder name<input type="text" id="b-name" value="${esc(bank.account_name||'')}"></label>
@@ -943,10 +965,14 @@ async function openStaff(uid, tab){
       const ids = ['s-basic','s-hra','s-conv','s-spl','s-oth'];
       const upd = () => $('s-gross').textContent = 'Gross: ' + money(ids.reduce((t,i) => t + Number($(i).value||0), 0));
       ids.forEach(i => $(i).oninput = upd);
+      if (curSal) { const m = { 's-basic':'basic','s-hra':'hra','s-conv':'conveyance','s-spl':'special_allowance','s-oth':'other_allowance' }; ids.forEach(i => $(i).value = Number(curSal[m[i]]||0) || ''); $('s-pf').checked = !!curSal.pf_applicable; $('s-pffull').checked = !!curSal.pf_full_basic; $('s-esi').checked = !!curSal.esi_applicable; $('s-pt').checked = curSal.pt_applicable !== false; upd(); }
+      $('s-split').onclick = () => { const g = Math.round(+$('s-gin').value||0); if (!g) return toast('Enter the monthly gross', true);
+        const b = Math.round(g*0.5), h = Math.round(g*0.25), c = Math.round(g*0.0123), md = Math.round(g*0.0377);
+        $('s-basic').value = b; $('s-hra').value = h; $('s-conv').value = c; $('s-spl').value = md; $('s-oth').value = g - b - h - c - md; upd(); };
       $('s-add').onclick = async () => {
         if (!$('s-from').value) return toast('Choose the effective date', true);
         const row = { user_id: uid, effective_from: $('s-from').value, basic: +$('s-basic').value||0, hra: +$('s-hra').value||0, conveyance: +$('s-conv').value||0,
-          special_allowance: +$('s-spl').value||0, other_allowance: +$('s-oth').value||0, pf_applicable: $('s-pf').checked, esi_applicable: $('s-esi').checked, notes: val('s-note'), created_by: me.id };
+          special_allowance: +$('s-spl').value||0, other_allowance: +$('s-oth').value||0, pf_applicable: $('s-pf').checked, pf_full_basic: $('s-pf').checked && $('s-pffull').checked, esi_applicable: $('s-esi').checked, pt_applicable: $('s-pt').checked, notes: val('s-note'), created_by: me.id };
         if (!(row.basic + row.hra + row.conveyance + row.special_allowance + row.other_allowance)) return toast('Enter the salary amounts', true);
         const { error } = await sb.from('hr_salary').upsert(row, { onConflict: 'user_id,effective_from' });
         if (error) return toast(error.message, true);
@@ -1116,6 +1142,73 @@ function renderPayroll(){
       <td class="num"><b>${r.paid}</b></td><td class="num">${r.lop}</td><td class="num">${r.gross != null ? money(r.gross) : '<span class="muted">not set</span>'}</td><td class="num"><b>${r.earned != null ? money(r.earned) : ''}</b></td></tr>`).join('') + '</tbody>';
 }
 $('pay-month').onchange = loadPayroll;
+
+/* ---------- payslips ---------- */
+let SL = null;
+async function loadSlips(){
+  $('slip-table').innerHTML = '<tr><td style="padding:20px">Loading…</td></tr>';
+  try {
+    const mv = $('slip-month').value;
+    P = await loadMonth(mv);
+    const [sal, prof, bank, pub] = await Promise.all([
+      sb.from('hr_salary').select('*').lte('effective_from', P.to).order('effective_from', { ascending:false }).then(r => r.data || []),
+      sb.from('hr_staff_profiles').select('*').then(r => r.data || []),
+      sb.from('hr_bank').select('*').then(r => r.data || []),
+      sb.from('hr_payslips').select('user_id, net_pay, published_at, data').eq('month', mv + '-01').then(r => r.data || []),
+    ]);
+    P.sal = {}; sal.forEach(r => { if (!P.sal[r.user_id]) P.sal[r.user_id] = r; });
+    SL = { mv, prof: Object.fromEntries(prof.map(r => [r.user_id, r])), bank: Object.fromEntries(bank.map(r => [r.user_id, r])), pub: Object.fromEntries(pub.map(r => [r.user_id, r])), extra: {} };
+    pub.forEach(r => { const d = r.data || {}; const tds = (d.deds||[]).find(x => x.n === 'Income Tax (TDS)'); const oth = (d.deds||[]).find(x => !/^(Provident|ESI|Professional|Labour|Income Tax)/.test(x.n));
+      SL.extra[r.user_id] = { tds: tds ? tds.amt : 0, other: oth ? oth.amt : 0, otherNote: oth ? oth.n : '' }; });
+    renderSlips();
+  } catch (e) { $('slip-table').innerHTML = `<tr><td style="padding:20px;color:var(--bad)">Could not load: ${esc(e.message)}</td></tr>`; }
+}
+function slipFor(st){
+  const s = P.sal[st.id]; if (!s) return null;
+  const was = $('pay-miss-lop').checked; $('pay-miss-lop').checked = $('slip-miss-lop').checked;
+  const r = payRow(st); $('pay-miss-lop').checked = was;
+  const p = SL.prof[st.id] || {}, b = SL.bank[st.id] || {};
+  return CCIPay.compute({ month: SL.mv, sal: s, extra: SL.extra[st.id] || {},
+    emp: { name: st.name, code: p.emp_code, desig: p.designation, dept: p.department, doj: p.date_of_joining, pan: b.pan, uan: b.uan, esi_no: b.esi_no, bank: b.bank_name, account_no: b.account_no },
+    att: { days: r.days, paid: Math.round(r.paid * 2) / 2, wo: r.c.WO, hol: r.c.H, present: r.present, nt: r.c.NT, pl: r.c.PL, ul: r.c.UL, hd: r.c.HD, absent: r.c.A, missLop: r.applied } });
+}
+function renderSlips(){
+  const list = staff.filter(s => s.active !== false);
+  const rows = list.map(st => {
+    const sl = slipFor(st), pub = SL.pub[st.id], x = SL.extra[st.id] || {};
+    if (!sl) return `<tr><td></td><td><b>${esc(st.name)}</b></td><td colspan="9" class="muted">No salary set — add it in Staff → Salary</td></tr>`;
+    const ded = n => (sl.deds.find(d => d.n.startsWith(n)) || {}).amt || 0;
+    return `<tr data-u="${st.id}"><td><input type="checkbox" class="slip-ck" ${pub ? '' : 'checked'}></td><td><b>${esc(st.name)}</b></td>
+      <td class="num">${sl.att.paid}/${sl.att.days}</td><td class="num">${money(sl.grossRate)}</td><td class="num">${money(sl.grossEarned)}</td>
+      <td class="num">${money(ded('Provident'))}</td><td class="num">${money(ded('ESI'))}</td><td class="num">${money(ded('Professional') + ded('Labour'))}</td>
+      <td class="num"><input type="number" class="slip-tds" min="0" value="${x.tds||''}" style="width:80px"></td>
+      <td><input type="number" class="slip-oth" min="0" value="${x.other||''}" style="width:80px"> <input type="text" class="slip-on" placeholder="Reason" value="${esc(x.otherNote||'')}" style="width:110px"></td>
+      <td class="num"><b>${money(sl.net)}</b></td>
+      <td>${pub ? `<span style="color:var(--ok);font-weight:700">Published</span> <span class="muted" style="font-size:11px">${fmtDate(pub.published_at.slice(0,10))}</span>` : '<span class="muted">Not published</span>'}</td>
+      <td><button class="btn slip-pdf" title="Preview PDF"><i class="ti ti-file-type-pdf"></i></button></td></tr>`;
+  }).join('');
+  $('slip-table').innerHTML = `<thead><tr><th><input type="checkbox" id="slip-all"></th><th>Staff</th><th class="num">Paid days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th><th class="num">PF</th><th class="num">ESI</th><th class="num">PT / LWF</th><th class="num">TDS</th><th>Other deduction</th><th class="num">Net pay</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody>`;
+  $('slip-all').onchange = e => document.querySelectorAll('.slip-ck').forEach(c => c.checked = e.target.checked);
+  document.querySelectorAll('#slip-table tr[data-u]').forEach(tr => {
+    const u = tr.dataset.u;
+    const sync = () => { SL.extra[u] = { tds: +tr.querySelector('.slip-tds').value || 0, other: +tr.querySelector('.slip-oth').value || 0, otherNote: tr.querySelector('.slip-on').value.trim() }; };
+    tr.querySelectorAll('.slip-tds,.slip-oth').forEach(i => i.onchange = () => { sync(); renderSlips(); });
+    tr.querySelector('.slip-on').onchange = sync;
+    tr.querySelector('.slip-pdf').onclick = async () => { sync(); try { await CCIPay.save(slipFor(staff.find(s => s.id === u))); } catch (e) { toast(e.message, true); } };
+  });
+}
+$('slip-month').onchange = loadSlips;
+$('slip-miss-lop').onchange = () => SL && renderSlips();
+$('slip-pub').onclick = async () => {
+  const ids = [...document.querySelectorAll('#slip-table tr[data-u]')].filter(tr => tr.querySelector('.slip-ck').checked).map(tr => tr.dataset.u);
+  if (!ids.length) return toast('Tick the staff to publish', true);
+  if (SL.mv >= today().slice(0,7) && !confirm('This month is not over yet. Publish anyway?')) return;
+  const rows = ids.map(u => { const sl = slipFor(staff.find(s => s.id === u));
+    return { user_id: u, month: SL.mv + '-01', data: sl, gross_earned: sl.grossEarned, total_deductions: sl.totalDed, net_pay: sl.net, published_by: me.id, published_at: new Date().toISOString() }; });
+  const { error } = await sb.from('hr_payslips').upsert(rows, { onConflict: 'user_id,month' });
+  if (error) return toast(error.message, true);
+  toast(`Published ${rows.length} payslip${rows.length > 1 ? 's' : ''}`); loadSlips();
+};
 $('pay-miss-lop').onchange = () => { if (P) renderPayroll(); };
 $('pay-csv').onclick = () => {
   if (!P) return;

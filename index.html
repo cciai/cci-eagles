@@ -7,9 +7,10 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=4" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=96">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=98">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
+<script src="payslip.js?v=1" defer></script>
 <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/barlow.css">
@@ -1389,6 +1390,12 @@
           <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Downloads are CSV files — they open directly in Excel or Google Sheets.</div>
         </div>
         <div id="hr-att-home" style="display:none;"></div>
+      </div>
+      <div class="cs-section">
+        <div class="cs-heading">Payslips</div>
+        <div class="cs-card" id="my-slips"><div style="font-size:12.5px;color:var(--text-muted);">Loading…</div></div>
+        <div class="cs-heading" style="margin-top:14px;">My leave</div>
+        <div class="cs-card" id="my-leaves"><div style="font-size:12.5px;color:var(--text-muted);">Loading…</div></div>
       </div>
       <div class="cs-section">
         <div class="cs-heading">Your progress</div>
@@ -7253,6 +7260,45 @@ function renderSettings(){
   refreshPushUI();
   renderMyProgress();
   renderAttendanceCard();
+  renderMyPay();
+}
+
+/* ---------- payslips + leave (staff) ---------- */
+let MY_SLIPS = [];
+async function renderMyPay(){
+  if (!me) return;
+  const dmy = iso => iso.slice(8,10) + '-' + iso.slice(5,7) + '-' + iso.slice(0,4);
+  const box = $('my-slips'), lv = $('my-leaves');
+  try {
+    const { data, error } = await sb.from('hr_payslips').select('id, month, net_pay, data').eq('user_id', me.id).order('month', { ascending: false }).limit(3);
+    if (error) throw error;
+    MY_SLIPS = data || [];
+    box.innerHTML = MY_SLIPS.length ? MY_SLIPS.map((r, i) => `
+      <div class="slip-row" style="display:flex;align-items:center;gap:12px;padding:10px 0;${i ? 'border-top:1px solid var(--border);' : ''}">
+        <div style="width:40px;height:40px;border-radius:12px;background:var(--gold-soft,#F4E4BC);display:flex;align-items:center;justify-content:center;color:#8A6A1F;flex-shrink:0"><i class="ti ti-receipt-rupee" style="font-size:20px"></i></div>
+        <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14.5px">${esc(r.data.label || r.month)}</div>
+          <div style="font-size:12px;color:var(--text-muted)">Net pay ₹${window.CCIPay ? CCIPay.inr(r.net_pay) : r.net_pay} · ${r.data.att ? r.data.att.paid + '/' + r.data.att.days + ' paid days' : ''}</div></div>
+        <button class="btn secondary slip-dl" data-i="${i}" style="margin-top:0;width:auto;padding:0 14px;height:38px"><i class="ti ti-download"></i> PDF</button>
+      </div>`).join('') + '<div style="font-size:11px;color:var(--text-muted);margin-top:6px;">Last 3 months. For older payslips, ask HR.</div>'
+      : '<div style="font-size:12.5px;color:var(--text-muted);">No payslips published yet. HR publishes each month\'s payslip after the month closes.</div>';
+    box.querySelectorAll('.slip-dl').forEach(b => b.onclick = async () => {
+      const r = MY_SLIPS[+b.dataset.i]; const old = b.innerHTML; b.innerHTML = '<i class="ti ti-loader"></i> Preparing'; b.disabled = true;
+      try { await CCIPay.save(r.data); } catch (e) { showToast('Could not make the PDF: ' + e.message); }
+      b.innerHTML = old; b.disabled = false;
+    });
+  } catch (e) { box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);">Could not load payslips.</div>`; }
+  try {
+    const y = new Date().getFullYear();
+    const { data, error } = await sb.from('hr_day_status').select('day, kind, note').eq('user_id', me.id).in('kind', ['leave_paid','leave_unpaid','half_day']).gte('day', y + '-01-01').order('day', { ascending: false });
+    if (error) throw error;
+    const L = data || [], lab = { leave_paid: 'Paid leave', leave_unpaid: 'Unpaid leave', half_day: 'Half day' }, col = { leave_paid: '#1F7A4D', leave_unpaid: '#B42318', half_day: '#B7791F' };
+    const cnt = k => L.filter(x => x.kind === k).length;
+    const tile = (n, t, c) => `<div style="flex:1;text-align:center;padding:10px 4px;border:1px solid var(--border);border-radius:14px"><div style="font-size:20px;font-weight:700;color:${c}">${n}</div><div style="font-size:11px;color:var(--text-muted)">${t}</div></div>`;
+    lv.innerHTML = `<div style="display:flex;gap:8px;margin-bottom:10px">${tile(cnt('leave_paid'), 'Paid leave', col.leave_paid)}${tile(cnt('leave_unpaid'), 'Unpaid leave', col.leave_unpaid)}${tile(cnt('half_day'), 'Half days', col.half_day)}</div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px">${y} so far, as marked by HR</div>` +
+      (L.length ? L.slice(0, 30).map(x => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:13px"><span>${dmy(x.day)}</span><span style="color:${col[x.kind]};font-weight:600">${lab[x.kind]}</span>${x.note ? `<span style="flex:1;text-align:right;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.note)}</span>` : ''}</div>`).join('')
+        : '<div style="font-size:12.5px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:8px">No leave taken this year.</div>');
+  } catch (e) { lv.innerHTML = '<div style="font-size:12.5px;color:var(--text-muted);">Could not load leave.</div>'; }
 }
 
 $('btn-logout').onclick = async () => {
