@@ -974,6 +974,12 @@
   .sp-quick{display:flex;gap:6px;margin:12px 0 4px;}
   .sp-quick button{flex:1;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);font-weight:700;font-size:13.5px;color:var(--text-primary);cursor:pointer;}
   .sp-quick button.on{background:var(--accent,#D9AB52);border-color:transparent;color:#14203A;}
+
+  /* concrete pour: choose the date */
+  .pour-date-pick{display:flex;align-items:center;gap:8px;}
+  .pour-date-lbl{position:relative;cursor:pointer;padding:2px 4px;}
+  .pour-date-lbl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;}
+  #pour-date-next[disabled]{opacity:.35;pointer-events:none;}
 </style>
 </head>
 <body>
@@ -1312,9 +1318,14 @@
     <!-- POUR PANE -->
     <div id="pane-project-pour" style="flex:1;display:none;flex-direction:column;min-height:0;">
       <div class="chip-filter-row" style="align-items:center;">
-        <div>
-          <div style="font-family:var(--font-display);font-size:18px;font-weight:600;" id="pour-date-heading">—</div>
-          <div style="font-size:11px;color:var(--text-muted);" id="pour-date-sub">—</div>
+        <div class="pour-date-pick">
+          <button type="button" class="icon-btn" id="pour-date-prev" title="Previous day" style="width:32px;height:32px;font-size:14px;"><i class="ti ti-chevron-left"></i></button>
+          <label class="pour-date-lbl" title="Choose the pour date">
+            <span><span style="font-family:var(--font-display);font-size:18px;font-weight:600;" id="pour-date-heading">—</span> <i class="ti ti-calendar" style="font-size:14px;color:var(--accent-dark,#8A6A1F)"></i></span>
+            <span style="font-size:11px;color:var(--text-muted);display:block" id="pour-date-sub">Tap to change date</span>
+            <input type="date" id="pour-date-input">
+          </label>
+          <button type="button" class="icon-btn" id="pour-date-next" title="Next day" style="width:32px;height:32px;font-size:14px;"><i class="ti ti-chevron-right"></i></button>
         </div>
         <span class="icon-btn" id="btn-pour-report" style="margin-left:auto;width:32px;height:32px;font-size:13px;"><i class="ti ti-file-report"></i></span>
       </div>
@@ -3712,7 +3723,8 @@ async function postRecordCard(kind, d){
       const ds = String(d).split('-').reverse().join('-');
       content = `👷 DLR · ${tot} on site · ${ds}\n` + Object.entries(by).sort((a, b) => b[1] - a[1]).map(([t, n]) => `${t}: ${n}`).join('\n');
     } else if (kind === 'pour') {
-      content = `🧱 Concrete pour · ${d.type} ${d.grade} · ${Number(d.qty).toFixed(1)} m³\n${[d.member, d.location].filter(Boolean).join(' · ')}`;
+      const pd = d.date && d.date !== todayISO() ? d.date.slice(8,10) + '-' + d.date.slice(5,7) + '-' + d.date.slice(0,4) : '';
+      content = `🧱 Concrete pour · ${d.type} ${d.grade} · ${Number(d.qty).toFixed(1)} m³\n${[d.member, d.location, pd && 'poured ' + pd].filter(Boolean).join(' · ')}`;
     } else {
       content = `⚠️ Hindrance · ${d.cat} · ${d.hours} h\n${d.reason}`;
     }
@@ -6013,10 +6025,25 @@ let pourSelectedMember = null;
 const CONCRETE_GRADES = ['M10','M15','M20','M25','M30','M35','M40','M45','M50'];
 
 function pourDateStr(d){ return localISO(d); }
+function setPourDate(d, convId){
+  const today = new Date(); today.setHours(0,0,0,0);
+  const x = new Date(d); x.setHours(0,0,0,0);
+  if (x > today) x.setTime(today.getTime());                     // no future pours
+  pourCurrentDate = x;
+  const isToday = x.getTime() === today.getTime();
+  const dd = String(x.getDate()).padStart(2,'0') + '-' + String(x.getMonth()+1).padStart(2,'0') + '-' + x.getFullYear();
+  $('pour-date-heading').textContent = isToday ? 'Today' : x.toLocaleDateString('en-GB',{weekday:'short'}) + ', ' + dd;
+  $('pour-date-sub').textContent = isToday ? dd + ' · tap to change date' : 'Pour date · tap to change';
+  $('pour-date-input').value = pourDateStr(x); $('pour-date-input').max = pourDateStr(today);
+  $('pour-date-next').disabled = isToday;
+  if (convId) { renderPourGradeGrid(); renderPourEntries(convId); }
+}
+$('pour-date-input').onchange = (e) => { if (e.target.value) setPourDate(new Date(e.target.value + 'T00:00:00'), activeConversation && activeConversation.id); };
+$('pour-date-prev').onclick = () => { const d = new Date(pourCurrentDate); d.setDate(d.getDate() - 1); setPourDate(d, activeConversation.id); };
+$('pour-date-next').onclick = () => { const d = new Date(pourCurrentDate); d.setDate(d.getDate() + 1); setPourDate(d, activeConversation.id); };
 
 async function initPour(convId){
-  pourCurrentDate = new Date();
-  $('pour-date-heading').textContent = pourCurrentDate.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'});
+  setPourDate(new Date());
   renderPourGradeGrid(); renderPourMemberGrid();
   await renderPourEntries(convId);
   await loadRecentPourLocations(convId);
@@ -6046,10 +6073,7 @@ async function renderPourHistory(convId){
   }).join('') : `<p style="font-size:12px;color:var(--text-muted);">No pours in the last 7 days.</p>`;
   $('pour-history-list').querySelectorAll('[data-history-date]').forEach(card=>{
     card.onclick = () => {
-      pourCurrentDate = new Date(card.getAttribute('data-history-date') + 'T00:00:00');
-      $('pour-date-heading').textContent = pourCurrentDate.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'});
-      renderPourGradeGrid();
-      renderPourEntries(convId);
+      setPourDate(new Date(card.getAttribute('data-history-date') + 'T00:00:00'), convId);
     };
   });
 }
@@ -6131,7 +6155,7 @@ $('btn-pour-enter').onclick = async () => {
   });
   if (error) { alert('Could not save: ' + error.message); return; }
   $('pour-qty-input').value = '';
-  postRecordCard('pour', { type: pourActiveType, grade: pourSelectedGrade, qty, member: pourSelectedMember, location });
+  postRecordCard('pour', { type: pourActiveType, grade: pourSelectedGrade, qty, member: pourSelectedMember, location, date: pourDateStr(pourCurrentDate) });
   renderPourMemberGrid();
   await renderPourEntries(activeConversation.id);
   await loadRecentPourLocations(activeConversation.id);
