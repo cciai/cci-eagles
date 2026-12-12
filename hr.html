@@ -311,6 +311,7 @@ table input,table select,table textarea{border-radius:8px!important;}
         <div class="seg" id="mob-view"><button data-v="cards"><i class="ti ti-layout-grid"></i> Cards</button><button data-v="table"><i class="ti ti-table"></i> Table</button></div>
         <button class="btn" id="mob-xlsx"><i class="ti ti-file-spreadsheet"></i> Download Excel</button>
         <button class="btn" id="mob-pdf"><i class="ti ti-file-type-pdf"></i> Share PDF</button>
+        <button class="btn" id="mob-vcf" title="Save the leads shown (after filters) to your phone contacts"><i class="ti ti-address-book"></i> Save to contacts</button>
         <button class="btn navy" id="mob-share"><i class="ti ti-brand-whatsapp"></i> <span id="mob-share-lbl">Share update</span></button>
         <button class="btn gold" id="mob-add"><i class="ti ti-plus"></i> New lead</button>
       </div>
@@ -1461,7 +1462,7 @@ function renderMob(){
     const tel = (m.lead_phone || '').replace(/[^\d+]/g, '');
     return `<div class="mob-card${m.status === 'cancelled' ? ' cancelled' : ''}" data-id="${m.id}">
       <div class="top"><span class="src-pill ${srcCls(m.source)}">${esc(m.source)}</span><span class="site">${esc(siteName(m.conversation_id) || 'Site not set')}</span>${m.status === 'cancelled' ? '<span class="pill grey">Cancelled</span>' : ''}</div>
-      <div class="mwho"><b style="color:var(--text)">${esc(m.lead_name)}</b>${tel ? ` · <a href="tel:${esc(tel)}" onclick="event.stopPropagation()">${esc(m.lead_phone)}</a> · <a href="https://wa.me/${tel.length === 10 ? '91' + tel : tel.replace('+', '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a>` : ''}${m.trade ? ' · ' + esc(m.trade) : ''}</div>
+      <div class="mwho"><b style="color:var(--text)">${esc(m.lead_name)}</b>${tel ? ` · <a href="tel:${esc(tel)}" onclick="event.stopPropagation()">${esc(m.lead_phone)}</a> · <a href="https://wa.me/${tel.length === 10 ? '91' + tel : tel.replace('+', '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a> · <a href="#" data-vcf="${m.id}">Save</a>` : ''}${m.trade ? ' · ' + esc(m.trade) : ''}</div>
       <div class="nums"><span><b>${tot}</b> planned</span><span class="muted">Skilled <b style="font-size:18px;color:var(--text)">${m.skilled}</b> · Unskilled <b style="font-size:18px;color:var(--text)">${m.unskilled}</b></span></div>
       <div class="st"><span class="pill ${late ? 'bad' : 'grey'}"><i class="ti ti-calendar"></i> ${m.mobilise_date ? (late ? 'Was due ' : 'Mobilising ') + dmy(m.mobilise_date) : 'Date not set'}</span>
         <span class="pill ${m.site_visit === 'done' ? 'ok' : m.site_visit === 'pending' ? 'gold' : 'grey'}">${VISIT[m.site_visit]}${m.site_visit === 'done' && m.site_visit_date ? ' ' + dmy(m.site_visit_date) : ''}</span>
@@ -1470,13 +1471,35 @@ function renderMob(){
       ${m.status === 'active' ? `<div class="qa">${m.site_visit === 'pending' ? `<button class="btn small" data-qa="visit"><i class="ti ti-check"></i> Site visit done</button>` : ''}${m.arrival !== 'all' ? `<button class="btn small" data-qa="arrived"><i class="ti ti-user-check"></i> Mark arrived</button>` : ''}<button class="btn small" data-qa="edit"><i class="ti ti-pencil"></i> Edit</button></div>` : ''}
     </div>`; }).join('') : '<div class="card muted">No mobilisation leads match. Tap “New lead” to add one.</div>';
   $('mob-list').querySelectorAll('.mob-card').forEach(c => c.onclick = (e) => {
-    const m = MOB.find(x => x.id === c.dataset.id); const qa = e.target.closest('[data-qa]')?.dataset.qa;
+    const m = MOB.find(x => x.id === c.dataset.id);
+    if (e.target.closest('[data-vcf]')) { e.preventDefault(); return mobSaveContacts([m]); }
+    const qa = e.target.closest('[data-qa]')?.dataset.qa;
     if (qa === 'visit') return mobQuick(m, { site_visit: 'done', site_visit_date: today() });
     if (qa === 'arrived') return mobArrived(m);
     openMob(m);
   });
 }
 ['mob-f-src', 'mob-f-site', 'mob-f-st', 'mob-f-when'].forEach(id => $(id).onchange = renderMob);
+/* save leads to the phone's contacts as one vCard file: "Name · Trade · CCI", company "CCI", +91 numbers */
+function mobSaveContacts(list){
+  const clean = v => String(v || '').replace(/[\r\n;,]/g, ' ').replace(/\s+/g, ' ').trim();
+  const seen = new Set(), cards = [];
+  list.forEach(m => {
+    const d = String(m.lead_phone || '').replace(/\D/g, ''); if (d.length < 10) return;
+    const tel = d.length === 10 ? '+91' + d : (d.length === 12 && d.startsWith('91') ? '+' + d : '+' + d);
+    if (seen.has(tel)) return; seen.add(tel);
+    const label = [clean(m.lead_name), clean(m.trade), 'CCI'].filter(Boolean).join(' · ');
+    const note = ['Workers Mobilization', m.source ? 'Source: ' + clean(m.source) : '', siteName(m.conversation_id) ? 'Site: ' + clean(siteName(m.conversation_id)) : ''].filter(Boolean).join(' / ');
+    cards.push(['BEGIN:VCARD', 'VERSION:3.0', `N:;${label};;;`, `FN:${label}`, 'ORG:CCI', m.trade ? `TITLE:${clean(m.trade)}` : '', `TEL;TYPE=CELL:${tel}`, `NOTE:${note}`, 'CATEGORIES:CCI', 'END:VCARD'].filter(Boolean).join('\r\n'));
+  });
+  if (!cards.length) return toast('No phone numbers in the leads shown', true);
+  const blob = new Blob([cards.join('\r\n') + '\r\n'], { type: 'text/vcard;charset=utf-8' });
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = cards.length === 1 ? (list[0].lead_name || 'contact').replace(/[^A-Za-z0-9]+/g, '_') + '_CCI.vcf' : `CCI_Workers_${cards.length}_contacts.vcf`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  if (cards.length > 1) toast(`${cards.length} contacts ready — import them into your “CCI Workers” list`);
+}
+$('mob-vcf').onclick = () => mobSaveContacts(mobFiltered());
 async function mobQuick(m, patch){
   const { error } = await sb.from('hr_mobilisation').update(patch).eq('id', m.id);
   if (error) return toast(error.message, true);
