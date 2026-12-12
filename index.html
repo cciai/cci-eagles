@@ -5531,19 +5531,26 @@ $('btn-copy-yesterday-dlr').onclick = async () => {
     if (fetchErr) throw fetchErr;
     if (!yEntries || !yEntries.length) { alert("No DLR entries found for yesterday to copy."); return; }
 
-    const { data: existingToday } = await sb.from('ea_dlr_entries').select('id').eq('conversation_id', activeConversation.id).eq('entry_date', todayForView);
-    if (existingToday && existingToday.length) {
-      if (!confirm(`Today already has ${existingToday.length} entr${existingToday.length>1?'ies':'y'}. Add ${yEntries.length} more from yesterday anyway?`)) return;
-    }
+    const { data: existingToday } = await sb.from('ea_dlr_entries').select('trade, subcontractor').eq('conversation_id', activeConversation.id).eq('entry_date', todayForView);
+    const key = (t, su) => String(t || '').toLowerCase() + '|' + String(su || '').trim().toLowerCase();
+    const have = new Set((existingToday || []).map(e => key(e.trade, e.subcontractor)));
+    const toAdd = yEntries.filter(e => !have.has(key(e.trade, e.subcontractor)));
+    if (!toAdd.length) { alert("Everything from yesterday is already in today's DLR. Tap a number to change it."); return; }
+    if (have.size && !confirm(`Add the ${toAdd.length} trade${toAdd.length>1?'s':''} from yesterday that are not in today's DLR yet?`)) return;
 
     const { error: insertErr } = await sb.from('ea_dlr_entries').insert(
-      yEntries.map(e => ({ conversation_id: activeConversation.id, entry_date: todayForView, trade: e.trade, subcontractor: e.subcontractor, headcount: e.headcount, created_by: me.id }))
+      toAdd.map(e => ({ conversation_id: activeConversation.id, entry_date: todayForView, trade: e.trade, subcontractor: e.subcontractor, headcount: e.headcount, created_by: me.id }))
     );
     if (insertErr) throw insertErr;
     await renderDLR(activeConversation.id);
   } catch (e) { alert("Could not copy yesterday's DLR: " + (e.message||e)); }
 };
 
+async function dlrSetCount(convId, entryId, n){
+  const { data, error } = await sb.from('ea_dlr_entries').update({ headcount: n }).eq('id', entryId).select('id');
+  if (error || !data || !data.length) showToast('Could not change the number: ' + (error ? error.message : 'the DLR for this day is already submitted — ask the PM'));
+  await renderDLR(convId);
+}
 async function renderDLR(convId){
   const dateStr = dlrDateStr(dlrCurrentDate);
   const isToday = dateStr === todayISO();
@@ -5575,9 +5582,9 @@ async function renderDLR(convId){
       <div class="dlr-stepper">
         ${editable ? `
         <button data-step="-1" data-entry="${r.id}">−</button>
-        <span class="count">${r.headcount}</span>
+        <span class="count" data-set-count="${r.id}" title="Tap to type the number" style="cursor:pointer;min-width:34px;text-align:center;border-bottom:1.5px dashed var(--border);">${r.headcount}</span>
         <button data-step="1" data-entry="${r.id}">+</button>` : `<span style="font-size:16px;font-weight:700;">${r.headcount}</span>`}
-        ${canManage ? `<span class="icon-btn" data-delete-entry="${r.id}" style="width:26px;height:26px;font-size:11px;color:var(--danger);margin-left:6px;"><i class="ti ti-trash"></i></span>` : ''}
+        ${(canManage || editable) ? `<span class="icon-btn" data-delete-entry="${r.id}" style="width:26px;height:26px;font-size:11px;color:var(--danger);margin-left:6px;"><i class="ti ti-trash"></i></span>` : ''}
       </div>
     </div>`).join('') : `<p style="font-size:13px;color:var(--text-muted);padding:8px 0;">No trades logged for this date yet.</p>`;
 
@@ -5588,15 +5595,25 @@ async function renderDLR(convId){
         const entryId = btn.getAttribute('data-entry');
         const row = rows.find(r=>r.id===entryId);
         const newCount = Math.max(0, row.headcount + delta);
-        await sb.from('ea_dlr_entries').update({ headcount: newCount }).eq('id', entryId);
-        await renderDLR(convId);
+        await dlrSetCount(convId, entryId, newCount);
+      };
+    });
+    $('dlr-entries-list').querySelectorAll('[data-set-count]').forEach(el => {
+      el.onclick = async () => {
+        const row = rows.find(r => r.id === el.getAttribute('data-set-count'));
+        const v = prompt(`${row.trade}${row.subcontractor ? ' · ' + row.subcontractor : ''}\nHow many today?`, String(row.headcount));
+        if (v === null) return;
+        const n = parseInt(String(v).replace(/\D/g, ''), 10);
+        if (isNaN(n)) return;
+        await dlrSetCount(convId, row.id, Math.max(0, n));
       };
     });
   }
   $('dlr-entries-list').querySelectorAll('[data-delete-entry]').forEach(btn=>{
     btn.onclick = async () => {
       if (!confirm('Remove this entry from the day\'s DLR?')) return;
-      await sb.from('ea_dlr_entries').delete().eq('id', btn.getAttribute('data-delete-entry'));
+      const { data: del, error } = await sb.from('ea_dlr_entries').delete().eq('id', btn.getAttribute('data-delete-entry')).select('id');
+      if (error || !del || !del.length) showToast('Could not remove: ' + (error ? error.message : 'the DLR for this day is already submitted'));
       await renderDLR(convId);
     };
   });
@@ -5685,6 +5702,14 @@ $('btn-add-dlr-entry').onclick = async () => {
   const count = parseInt($('dlr-count-input').value, 10) || 0;
   const dateStr = dlrDateStr(dlrCurrentDate);
   if (!dlrSelectedTrade) { alert('Pick a trade'); return; }
+  const key = (t, su) => String(t || '').toLowerCase() + '|' + String(su || '').trim().toLowerCase();
+  const dup = (currentDlrEntries || []).find(r => key(r.trade, r.subcontractor) === key(dlrSelectedTrade, sub));
+  if (dup) {
+    if (!confirm(`${dlrSelectedTrade}${sub ? ' · ' + sub : ''} is already in today's DLR with ${dup.headcount}. Change it to ${count}?`)) return;
+    const { data: upd, error: ue } = await sb.from('ea_dlr_entries').update({ headcount: count }).eq('id', dup.id).select('id');
+    if (ue || !upd || !upd.length) { alert('Could not update: ' + (ue ? ue.message : 'you do not have permission to change this entry')); return; }
+    $('dlr-sub-input').value=''; $('dlr-count-input').value=''; renderDlrTradeGrid(); await renderDLR(activeConversation.id); return;
+  }
   const { error } = await sb.from('ea_dlr_entries').insert({ conversation_id: activeConversation.id, entry_date: dateStr, trade: dlrSelectedTrade, subcontractor: sub||null, headcount: count, created_by: me.id });
   if (error) { alert('Could not add entry: ' + error.message); return; }
   $('dlr-sub-input').value=''; $('dlr-count-input').value='';
