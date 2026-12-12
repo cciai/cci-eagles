@@ -64,7 +64,7 @@
     deds.push({ n: 'Other Deductions', amt: Math.round(Number(extra.other) || 0) });
     const totalDed = deds.reduce((t, d) => t + d.amt, 0);
     const net = grossEarned - totalDed;
-    const lop = Math.round((att.days - Math.min(att.paid, att.days)) * 10) / 10;
+    const lop = Math.round((att.days - Math.min(att.paid, att.days)) * 100) / 100;
     notes.unshift(`Pay = monthly rate × paid days ÷ days in month (${att.paid}/${att.days})` + (lop ? `; ${lop} day(s) loss of pay.` : '.'));
     if (att.nt) notes.push('Days before attendance went live on EAGLES (24-11-2026) are paid in full.');
     const last = new Date(y, m, 0).getDate();
@@ -120,9 +120,11 @@
 
     // attendance strip
     y += 112; T('Attendance and leave', M, y, { size: 10, bold: true, color: NAVY });
-    const a = s.att, n1 = x => (Math.round(Number(x || 0) * 10) / 10).toFixed(2);
+    const a = s.att, n1 = x => (Math.round(Number(x || 0) * 100) / 100).toFixed(2);
     const wage = Math.min(a.paid, a.days), cells = [['Working Days', n1(a.days)], ['Present Days', n1((a.present || 0) + (a.nt || 0) + (a.hd || 0) * 0.5)],
-      ['Paid Leaves', n1((a.pl || 0) + (a.autoPl || 0))], ['Absent', n1(a.days - wage)], ['Wage Days', n1(wage)]];
+      ['Paid Leaves', n1((a.pl || 0) + (a.autoPl || 0))]];
+    if (a.compOff) cells.push(['Comp Off (Sundays worked)', n1(a.compOff)]);
+    cells.push(['Absent', n1(a.days - wage)], ['Wage Days', n1(wage)]);
     const cw = (W - 2 * M) / cells.length; y += 10;
     cells.forEach(([k, v], i) => {
       const x = M + i * cw; stroke(LINE); doc.rect(x, y, cw, 44);

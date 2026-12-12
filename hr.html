@@ -8,7 +8,7 @@
 <link rel="icon" href="icon-192.png?v=4">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
-<script src="payslip.js?v=3" defer></script>
+<script src="payslip.js?v=4" defer></script>
 <link rel="stylesheet" href="fonts/barlow.css">
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=102">
 <style>
@@ -1131,6 +1131,8 @@ async function loadPayroll(){
 }
 // days in the month where the staff member did not Mark Out (closed automatically)
 const MISS_PER_HALF_DAY = 3;
+// comp off earned for every Sunday worked (fraction of a day)
+const COMP_OFF_PER_SUNDAY = 0.75;
 // missed sign-outs are counted for LOP only from this date (earlier ones were waived)
 const MISS_FROM = '2026-12-10';
 // paid leave allowance: 1 a month in the first year of service, 2 a month once 1 year is completed (by the 1st of the month). No carry forward.
@@ -1150,17 +1152,21 @@ function payRow(st){
   const allow = leaveAllowance(st.id);
   // monthly paid leave allowance covers absent days and half days, after any paid leave HR has marked
   const autoPL = Math.min(Math.max(0, allow - c.PL), c.A + c.HD * 0.5);
-  const paid = Math.max(0, present + c.PL + autoPL + c.WO + c.H + c.NT + c.HD * 0.5 - applied);
-  const lop = Math.max(0, c.A + c.UL + c.HD * 0.5 + applied - autoPL);
+  // each Sunday worked = 0.75 day comp off, adjusted against absent days / half days left after paid leave (same month)
+  const compEarned = c.SunW * COMP_OFF_PER_SUNDAY;
+  const compUsed = Math.min(compEarned, Math.max(0, c.A + c.HD * 0.5 - autoPL));
+  // a worked Sunday is still the paid weekly off (counted with week offs)
+  const paid = Math.max(0, present + c.PL + autoPL + compUsed + c.WO + c.SunW + c.H + c.NT + c.HD * 0.5 - applied);
+  const lop = Math.max(0, c.A + c.UL + c.HD * 0.5 + applied - autoPL - compUsed);
   const s = P.sal[st.id]; const gross = s ? ['basic','hra','conveyance','special_allowance','other_allowance'].reduce((t,k) => t + Number(s[k]||0), 0) : null;
   const earned = gross != null ? gross * Math.min(paid, days) / days : null;
-  return { st, c, days, present, paid, lop, gross, earned, missed, missLop, applied, allow, autoPL };
+  return { st, c, days, present, paid, lop, gross, earned, missed, missLop, applied, allow, autoPL, compEarned, compUsed };
 }
 function renderPayroll(){
   const rows = staff.filter(s => s.active !== false).map(payRow);
-  $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th><th class="num">Paid leave</th><th class="num">Unpaid leave</th><th class="num">Half day</th><th class="num">Absent</th><th class="num">Week off</th><th class="num">Holiday</th><th class="num">Sun worked</th><th class="num" title="Working days before attendance went live on 24 Nov 2026 — paid in full">Not tracked</th><th class="num" title="Days without Mark Out (auto-closed)">Missed sign-out</th><th class="num" title="Every 3 missed sign-outs = ½ day">Sign-out LOP</th><th class="num">Paid days</th><th class="num">LOP days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
+  $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th><th class="num">Paid leave</th><th class="num">Unpaid leave</th><th class="num">Half day</th><th class="num">Absent</th><th class="num">Week off</th><th class="num">Holiday</th><th class="num">Sun worked</th><th class="num" title="0.75 day per Sunday worked, adjusted against absent days in the same month">Comp off used</th><th class="num" title="Working days before attendance went live on 24 Nov 2026 — paid in full">Not tracked</th><th class="num" title="Days without Mark Out (auto-closed)">Missed sign-out</th><th class="num" title="Every 3 missed sign-outs = ½ day">Sign-out LOP</th><th class="num">Paid days</th><th class="num">LOP days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
     rows.map(r => `<tr><td><b>${esc(r.st.name)}</b></td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td><td class="num" title="Allowance ${r.allow}/month">${r.c.PL + r.autoPL}<span class="muted" style="font-size:11px"> /${r.allow}</span></td><td class="num">${r.c.UL}</td><td class="num">${r.c.HD}</td>
-      <td class="num" style="color:${r.c.A?'var(--bad)':'inherit'}">${r.c.A}</td><td class="num">${r.c.WO}</td><td class="num">${r.c.H}</td><td class="num">${r.c.SunW}</td><td class="num">${r.c.NT}</td>
+      <td class="num" style="color:${r.c.A?'var(--bad)':'inherit'}">${r.c.A}</td><td class="num">${r.c.WO}</td><td class="num">${r.c.H}</td><td class="num">${r.c.SunW}</td><td class="num" title="Earned ${r.compEarned}">${r.compUsed ? r.compUsed : (r.compEarned ? '0' : '–')}${r.compEarned ? '<span class="muted" style="font-size:11px"> /' + r.compEarned + '</span>' : ''}</td><td class="num">${r.c.NT}</td>
       <td class="num" style="${r.missed >= MISS_PER_HALF_DAY ? 'color:var(--bad);font-weight:700' : r.missed ? 'color:#B7791F;font-weight:700' : ''}">${r.missed}${r.missed && r.missed < MISS_PER_HALF_DAY ? ' <span class="muted" style="font-weight:400">(' + (MISS_PER_HALF_DAY - r.missed) + ' to LOP)</span>' : ''}</td>
       <td class="num" style="${r.missLop ? 'color:var(--bad);font-weight:700' : ''}">${r.missLop ? (r.applied ? '' : '<s>') + r.missLop + (r.applied ? '' : '</s> waived') : '–'}</td>
       <td class="num"><b>${r.paid}</b></td><td class="num">${r.lop}</td><td class="num">${r.gross != null ? money(r.gross) : '<span class="muted">not set</span>'}</td><td class="num"><b>${r.earned != null ? money(r.earned) : ''}</b></td></tr>`).join('') + '</tbody>';
@@ -1195,7 +1201,7 @@ function slipFor(st){
   const p = SL.prof[st.id] || {}, b = SL.bank[st.id] || {};
   return CCIPay.compute({ month: SL.mv, sal: s, extra: SL.extra[st.id] || {},
     emp: { name: st.name, code: p.emp_code, desig: p.designation, dept: p.department, doj: p.date_of_joining, pan: b.pan, uan: b.uan, esi_no: b.esi_no, bank: b.bank_name, account_no: b.account_no },
-    att: { days: r.days, paid: Math.round(r.paid * 2) / 2, wo: r.c.WO, hol: r.c.H, present: r.present, nt: r.c.NT, pl: r.c.PL, autoPl: r.autoPL, allow: r.allow, ul: r.c.UL, hd: r.c.HD, absent: r.c.A, missLop: r.applied } });
+    att: { days: r.days, paid: Math.round(r.paid * 4) / 4, compOff: r.compUsed, sunW: r.c.SunW, wo: r.c.WO, hol: r.c.H, present: r.present, nt: r.c.NT, pl: r.c.PL, autoPl: r.autoPL, allow: r.allow, ul: r.c.UL, hd: r.c.HD, absent: r.c.A, missLop: r.applied } });
 }
 function renderSlips(){
   const list = staff.filter(s => s.active !== false);
