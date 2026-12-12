@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=4" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=100">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=102">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
 <script src="payslip.js?v=3" defer></script>
@@ -980,6 +980,30 @@
   .pour-date-lbl{position:relative;cursor:pointer;padding:2px 4px;}
   .pour-date-lbl input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;}
   #pour-date-next[disabled]{opacity:.35;pointer-events:none;}
+
+  /* DPR */
+  .dpr-days{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:2px -2px 12px;scrollbar-width:none;}
+  .dpr-days::-webkit-scrollbar{display:none}
+  .dpr-day{flex:0 0 auto;min-width:58px;padding:7px 8px;border-radius:14px;border:1px solid var(--border);background:var(--bg-card);text-align:center;cursor:pointer;font-family:inherit;color:var(--text-primary);}
+  .dpr-day b{display:block;font-size:15px;line-height:1.1}
+  .dpr-day small{display:block;font-size:10.5px;color:var(--text-muted);font-weight:600}
+  .dpr-day .st{display:block;font-size:11px;font-weight:800;margin-top:2px}
+  .dpr-day .st.ok{color:#1D6B42} .dpr-day .st.miss{color:#B42318} .dpr-day .st.na{color:var(--text-muted)}
+  .dpr-day.sel{border-color:transparent;background:var(--navy,#16243A);color:#fff;}
+  .dpr-day.sel small{color:rgba(255,255,255,.7)} .dpr-day.sel .st.ok{color:#8FE0B0} .dpr-day.sel .st.miss{color:#FFB4A8}
+  .dpr-day.more{display:flex;align-items:center;justify-content:center;position:relative;color:var(--accent-dark,#8A6A1F);font-weight:700;font-size:12px}
+  .dpr-day.more input{position:absolute;inset:0;opacity:0;width:100%;height:100%;}
+  .dpr-head{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-bottom:8px}
+  .dpr-head .badge{margin-left:auto;font-size:11.5px;font-weight:800;padding:4px 10px;border-radius:999px}
+  .dpr-head .badge.ok{background:#E6F5EC;color:#1D6B42} .dpr-head .badge.miss{background:#FDECEA;color:#B42318}
+  .dpr-file{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:14px;background:var(--bg-card);margin-bottom:6px;cursor:pointer}
+  .dpr-file .ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#EEF2F9;color:#2B4C8C;font-size:18px;flex-shrink:0}
+  .dpr-file .nm{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dpr-file .mt{font-size:11.5px;color:var(--text-muted)}
+  .dpr-empty{padding:14px;border:1.5px dashed var(--border);border-radius:14px;text-align:center;color:var(--text-muted);font-size:13px}
+  .bubble.rec.r-dpr .rh{color:#2B4C8C}
+  .dlr-dpr{margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--bg-card);display:flex;align-items:center;gap:10px;cursor:pointer}
+  .dlr-dpr .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -1297,6 +1321,7 @@
           <button class="btn secondary" id="btn-whatsapp-dlr" style="margin-top:0;"><i class="ti ti-brand-whatsapp"></i> WhatsApp</button>
         </div>
         <div id="dlr-submitted-note" style="text-align:center;margin-top:10px;"></div>
+        <div id="dlr-dpr-box"></div>
         <div class="cs-heading" style="margin-top:22px;">Last 7 days</div>
         <div id="dlr-history-list"></div>
       </div>
@@ -1617,6 +1642,22 @@
       <div id="members-current-list" style="display:flex;flex-direction:column;gap:8px;"></div>
       <div id="members-add-section-heading" style="font-size:12px;color:var(--text-muted);margin:16px 0 6px;text-transform:uppercase;letter-spacing:0.5px;">Add more</div>
       <div id="members-add-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- SHEET: Daily Progress Report -->
+  <div class="sheet-backdrop" id="dpr-sheet-backdrop"></div>
+  <div class="sheet" id="dpr-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title"><span><i class="ti ti-file-report" style="color:var(--accent-dark,#8A6A1F)"></i> Daily Progress Report</span><span class="sheet-close" data-close="dpr-sheet">✕</span></div>
+    <div class="sheet-body">
+      <div class="dpr-days" id="dpr-days"></div>
+      <div class="dpr-head" id="dpr-day-head"></div>
+      <div id="dpr-files"></div>
+      <div class="field" style="margin:10px 0 8px"><input type="text" id="dpr-note" placeholder="Note (optional) — e.g. Tower 1 slab work"></div>
+      <button class="btn gold" id="btn-dpr-pick"><i class="ti ti-upload"></i> <span id="dpr-pick-lbl">Upload DPR</span></button>
+      <div style="font-size:11.5px;color:var(--text-muted);text-align:center;margin-top:8px">PDF, photos, Excel or Word · you can pick several files at once</div>
+      <input type="file" id="dpr-input" multiple accept="application/pdf,image/*,.pdf,.xlsx,.xls,.csv,.doc,.docx" style="display:none">
     </div>
   </div>
 
@@ -2959,7 +3000,7 @@ async function renderChatList(){
   if (!rows) rows = await Promise.all(conversations.map(async c => {
     const seen = chatSeen(c.id);
     const [{ data }, { count }] = await Promise.all([
-      sb.from('ea_messages').select('content, msg_type, file_name, duration_sec, deleted_at, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).or('msg_type.neq.system,content.like.👷 DLR*,content.like.🧱 Concrete pour*,content.like.⚠️ Hindrance*').order('created_at', {ascending:false}).limit(1),
+      sb.from('ea_messages').select('content, msg_type, file_name, duration_sec, deleted_at, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).or('msg_type.neq.system,content.like.👷 DLR*,content.like.🧱 Concrete pour*,content.like.⚠️ Hindrance*,content.like.📄 DPR*').order('created_at', {ascending:false}).limit(1),
       seen ? sb.from('ea_messages').select('id', { count: 'exact', head: true }).eq('conversation_id', c.id).neq('msg_type', 'system').neq('sender_id', me.id).gt('created_at', seen) : Promise.resolve({ count: 0 }),
     ]);
     return { c, last: data && data[0], unread: count || 0 };
@@ -3403,6 +3444,7 @@ function renderMessage(m, target){
     wrap.className = 'msg' + (mine ? ' mine' : '');
     wrap.innerHTML = `${head}${recCardHtml(m, time)}`;
     wrap.querySelectorAll('[data-open]').forEach(a => a.onclick = () => { const t = document.querySelector(`[data-psub="${a.getAttribute('data-open')}"]`); if (t) t.click(); });
+    wrap.querySelectorAll('[data-dpr]').forEach(a => a.onclick = () => openDpr(a.getAttribute('data-dpr')));
   } else if (m.msg_type === 'system') {
     wrap.className = 'msg system';
     wrap.innerHTML = `<div class="bubble">${esc(m.content)} · ${time}</div>`;
@@ -3703,12 +3745,16 @@ function digestHtml(t){
 
 
 /* ================= CHAT-FIRST: record cards, status strip, ＋ sheet, site info ================= */
-function isRecCard(t){ return /^(👷 DLR|🧱 Concrete pour|⚠️ Hindrance) · /u.test(t || ''); }
+function isRecCard(t){ return /^(👷 DLR|🧱 Concrete pour|⚠️ Hindrance|📄 DPR) · /u.test(t || ''); }
 function recCardHtml(m, time){
   const L = String(m.content || '').split('\n'), hd = L.shift().split(' · '), by = esc((m.ea_users?.name || '').split(' ')[0]);
   if (hd[0].startsWith('👷')) {
     const rows = L.filter(Boolean).map(x => { const i = x.lastIndexOf(': '); return i < 0 ? `<span>${esc(x)}</span>` : `<span>${esc(x.slice(0, i))} <b>${esc(x.slice(i + 2))}</b></span>`; }).join('');
     return `<div class="bubble rec r-dlr"><div class="rh">Daily labour · ${esc(hd[1] || '')}<small>${esc(hd[2] || '')}</small></div><div class="rb rg">${rows || '<span>No trades entered</span>'}</div><div class="rf"><a data-open="dlr">Open DLR</a><div class="time">${time}</div></div></div>`;
+  }
+  if (hd[0].startsWith('📄')) {
+    const iso = String(hd[1] || '').split('-').reverse().join('-');
+    return `<div class="bubble rec r-dpr"><div class="rh">Daily progress report · ${esc(hd[1] || '')}<small>${by ? 'by ' + by : ''}</small></div><div class="rb">${L.filter(Boolean).map(x => `<span style="display:block"><i class="ti ti-paperclip"></i> ${esc(x)}</span>`).join('') || esc(hd[2] || '')}</div><div class="rf"><a data-dpr="${esc(iso)}">Open DPR</a><div class="time">${time}</div></div></div>`;
   }
   if (hd[0].startsWith('🧱')) return `<div class="bubble rec r-pour"><div class="rh">Concrete pour · ${esc(hd[1] || '')}<small>${by ? 'by ' + by : ''}</small></div><div class="rb"><span class="big">${esc(hd[2] || '')}</span> ${L[0] ? '· ' + esc(L[0]) : ''}</div><div class="rf"><a data-open="pour">Open pour log</a><div class="time">${time}</div></div></div>`;
   return `<div class="bubble rec r-hin"><div class="rh">Hindrance · ${esc(hd[1] || '')} · ${esc(hd[2] || '')}<small>${by ? 'by ' + by : ''}</small></div><div class="rb">${bodyHtml(L.join('\n'))}</div><div class="rf"><a data-open="hindrance">Open hindrances</a><div class="time">${time}</div></div></div>`;
@@ -3736,7 +3782,7 @@ async function loadSiteStats(conv){
   const id = conv.id, today = todayISO();
   const wk = new Date(); wk.setDate(wk.getDate() - 6); const wkStr = dlrDateStr(wk);
   const y = new Date(); y.setDate(y.getDate() - 1); const yStr = dlrDateStr(y);
-  const [prog, dlr, day, pours, hins, tasks, pm, mem] = await Promise.all([
+  const [prog, dlr, day, pours, hins, tasks, pm, mem, dpr] = await Promise.all([
     computeProjectProgress(id).catch(() => ({ currentPct: null })),
     sb.from('ea_dlr_entries').select('entry_date, headcount').eq('conversation_id', id).in('entry_date', [today, yStr]),
     sb.from('ea_dlr_days').select('submitted').eq('conversation_id', id).eq('entry_date', today).maybeSingle(),
@@ -3745,6 +3791,7 @@ async function loadSiteStats(conv){
     sb.from('ea_tasks').select('*, ea_task_assignees(*)').eq('conversation_id', id).eq('status', 'active'),
     sb.from('ea_pm_items').select('status').eq('conversation_id', id),
     sb.from('ea_conversation_members').select('user_id', { count: 'exact', head: true }).eq('conversation_id', id),
+    sb.from('ea_dprs').select('id', { count: 'exact', head: true }).eq('conversation_id', id).eq('report_date', yStr),
   ]);
   const sum = (a, f) => (a || []).reduce((n, r) => n + Number(r[f] || 0), 0);
   const openT = (tasks.data || []).filter(t => !taskClosed(t));
@@ -3759,6 +3806,7 @@ async function loadSiteStats(conv){
     tasksOpen: openT.length, tasksDue: openT.filter(t => t.due_date && t.due_date <= today).length,
     pmTotal: (pm.data || []).length, pmRepair: (pm.data || []).filter(r => r.status === 'repair').length,
     members: mem.count || 0,
+    dprYday: dpr.count || 0, yStr, yIsSunday: y.getDay() === 0,
   };
 }
 async function refreshChatStrip(){
@@ -3769,6 +3817,7 @@ async function refreshChatStrip(){
   const chip = (cls, txt, go) => `<span class="${cls}" data-go="${go}">${txt}</span>`;
   el.innerHTML = [
     st.dlrDone ? chip('ok', `DLR ✓ ${st.dlrToday}`, 'dlr') : chip('warn', st.dlrToday ? `DLR ${st.dlrToday} · not submitted` : 'DLR not done', 'dlr'),
+    st.dprYday ? chip('ok', 'DPR ✓ yesterday', 'dpr') : (st.yIsSunday && !st.dlrYday ? '' : chip('bad', '📄 Yesterday\'s DPR pending', 'dpr')),
     st.pct !== null && st.pct !== undefined ? chip('', `Progress ${st.pct.toFixed(1)}%`, 'progress') : '',
     st.pourToday ? chip('', `Pour ${st.pourToday.toFixed(1)} m³ today`, 'pour') : '',
     st.hinOpen ? chip('bad', `${st.hinOpen} hindrance${st.hinOpen > 1 ? 's' : ''} open`, 'hindrance') : '',
@@ -3776,7 +3825,7 @@ async function refreshChatStrip(){
     st.pmRepair ? chip('bad', `${st.pmRepair} machine${st.pmRepair > 1 ? 's' : ''} in repair`, 'pm') : '',
     chip('', '<i class="ti ti-info-circle"></i> Site info', 'info'),
   ].join('');
-  el.querySelectorAll('[data-go]').forEach(c => c.onclick = () => { const g = c.getAttribute('data-go'); if (g === 'info') openSiteInfo(); else document.querySelector(`[data-psub="${g}"]`)?.click(); });
+  el.querySelectorAll('[data-go]').forEach(c => c.onclick = () => { const g = c.getAttribute('data-go'); if (g === 'info') openSiteInfo(); else if (g === 'dpr') openDpr(st.yStr); else document.querySelector(`[data-psub="${g}"]`)?.click(); });
 }
 /* ＋ sheet */
 const PL_SHARE = [
@@ -3789,6 +3838,7 @@ const PL_SHARE = [
 const PL_REC = [
   ['indent', 'Raise indent', 'ti-clipboard-list', '#FFF0DB', '#8A5A00'],
   ['lp', 'Local purchase', 'ti-building-store', '#FFE6D5', '#B4460B'],
+  ['dpr', 'DPR', 'ti-file-report', '#E3EEFB', '#1F4FA0'],
   ['dlr', 'DLR', 'ti-users', '#E6F5EC', '#1D6B42'],
   ['pour', 'Concrete pour', 'ti-bucket', '#EEF2F9', '#2B4C8C'],
   ['progress', 'Progress', 'ti-chart-line', '#EEF2F9', '#2B4C8C'],
@@ -3804,7 +3854,7 @@ function openPlus(){
   $('pl-title').textContent = 'Send to ' + (activeConversation?.name || '');
   $('pl-rec-wrap').style.display = ho ? 'none' : '';
   const st = siteStats, n = $('pl-note');
-  if (!ho && st) { $('pl-note-t').innerHTML = `Today: <b>${st.dlrDone ? 'DLR submitted' : 'DLR not submitted'}</b>${st.hinOpen ? ` · ${st.hinOpen} hindrance open` : ''}`; n.classList.add('show'); } else n.classList.remove('show');
+  if (!ho && st) { $('pl-note-t').innerHTML = `Today: <b>${st.dlrDone ? 'DLR submitted' : 'DLR not submitted'}</b>${st.dprYday || (st.yIsSunday && !st.dlrYday) ? '' : ' · <b style="color:#B42318">yesterday\'s DPR pending</b>'}${st.hinOpen ? ` · ${st.hinOpen} hindrance open` : ''}`; n.classList.add('show'); } else n.classList.remove('show');
   $('plus-sheet').classList.add('open');
 }
 const closePlus = () => $('plus-sheet').classList.remove('open');
@@ -3820,6 +3870,7 @@ document.querySelectorAll('#plus-sheet [data-pl]').forEach(b => b.onclick = asyn
   if (k === 'gallery') return $('chat-gallery-input').click();
   if (k === 'file') return $('chat-file-input').click();
   if (k === 'location') return shareLocation();
+  if (k === 'dpr') return openDpr();
   if (k === 'indent') return $('btn-raise-indent').click();
   if (k === 'lp') return $('btn-local-purchase').click();
   if (k === 'task') { await goSub('tasks'); setTimeout(() => $('qa-input').focus(), 150); return; }
@@ -5654,6 +5705,7 @@ async function renderDLR(convId){
   $('btn-show-add-trade').style.display = editable ? 'block' : 'none';
   $('btn-copy-yesterday-dlr').style.display = editable ? 'block' : 'none';
   $('dlr-add-form').style.display = 'none';
+  renderDlrDprBox(convId, dateStr);
 
   // stats
   const since = new Date(); since.setDate(since.getDate()-7);
@@ -5809,6 +5861,117 @@ $('btn-whatsapp-dlr').onclick = () => {
   } catch (e) { alert('Could not prepare WhatsApp message: ' + (e.message||e)); }
 };
 
+
+/* ================= DPR (Daily Progress Report) ================= */
+let dprDate = null, dprCounts = {};
+const DPR_START = '2026-12-11';   // DPRs are required from this date on
+const dprDMY = iso => iso.slice(8,10) + '-' + iso.slice(5,7) + '-' + iso.slice(0,4);
+const dprShift = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return localISO(d); };
+const dprIcon = (name, mime) => /pdf/i.test(mime || name) ? 'ti-file-type-pdf' : /^image\//.test(mime || '') || /\.(jpe?g|png|heic|webp)$/i.test(name) ? 'ti-photo' : /sheet|excel|\.xlsx?$|\.csv$/i.test((mime || '') + name) ? 'ti-file-spreadsheet' : 'ti-file-text';
+async function dprLoadCounts(convId){
+  const since = dprShift(todayISO(), -45);
+  const { data } = await sb.from('ea_dprs').select('report_date').eq('conversation_id', convId).gte('report_date', since);
+  dprCounts = {}; (data || []).forEach(r => { dprCounts[r.report_date] = (dprCounts[r.report_date] || 0) + 1; });
+}
+async function openDpr(iso){
+  if (!activeConversation) return;
+  dprDate = iso || dprShift(todayISO(), -1);
+  $('dpr-note').value = '';
+  toggleSheet('dpr-sheet', true);
+  await dprLoadCounts(activeConversation.id);
+  dprRender();
+}
+function dprRender(){
+  const t = todayISO(), days = [];
+  for (let i = 0; i < 10; i++) days.push(dprShift(t, -i));
+  if (!days.includes(dprDate)) days.push(dprDate);
+  const wd = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' });
+  $('dpr-days').innerHTML = days.map(d => {
+    const n = dprCounts[d] || 0, lbl = d === t ? 'Today' : d === dprShift(t, -1) ? 'Yest.' : wd(d);
+    const st = n ? `<span class="st ok">✓ ${n}</span>` : d === t || d < DPR_START ? '<span class="st na">—</span>' : `<span class="st miss">Pending</span>`;
+    return `<button type="button" class="dpr-day${d === dprDate ? ' sel' : ''}" data-d="${d}"><small>${lbl}</small><b>${d.slice(8,10)}</b>${st}</button>`;
+  }).join('') + `<label class="dpr-day more"><i class="ti ti-calendar"></i>&nbsp;Older<input type="date" id="dpr-older" max="${t}"></label>`;
+  $('dpr-days').querySelectorAll('[data-d]').forEach(b => b.onclick = () => { dprDate = b.dataset.d; dprRender(); });
+  $('dpr-older').onchange = (e) => { if (e.target.value) { dprDate = e.target.value; dprRender(); } };
+  const box = $('dpr-days'), sel = box.querySelector('.sel'); if (sel) box.scrollLeft = Math.max(0, sel.offsetLeft - box.clientWidth / 2 + sel.offsetWidth / 2);   // not scrollIntoView: it would scroll the whole page
+  dprRenderFiles();
+}
+async function dprRenderFiles(){
+  const conv = activeConversation, d = dprDate;
+  const n = dprCounts[d] || 0;
+  $('dpr-day-head').innerHTML = `<i class="ti ti-calendar-event"></i> ${new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'long' })}, ${dprDMY(d)}<span class="badge ${n ? 'ok' : 'miss'}">${n ? 'DPR uploaded' : 'No DPR yet'}</span>`;
+  $('dpr-pick-lbl').textContent = n ? 'Add more files' : `Upload DPR for ${dprDMY(d)}`;
+  $('dpr-files').innerHTML = '<div class="dpr-empty">Loading…</div>';
+  const { data, error } = await sb.from('ea_dprs').select('*, ea_users(name)').eq('conversation_id', conv.id).eq('report_date', d).order('created_at');
+  if (dprDate !== d) return;
+  if (error) { $('dpr-files').innerHTML = `<div class="dpr-empty">Could not load: ${esc(error.message)}</div>`; return; }
+  const rows = data || [];
+  $('dpr-files').innerHTML = rows.length ? rows.map(r => {
+    const late = r.created_at.slice(0, 10) > dprShift(r.report_date, 1);
+    const at = new Date(r.created_at), when = dprDMY(localISO(at)) + ' ' + at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    const canDel = r.uploaded_by === me.id || me.role === 'owner' || me.role === 'pm';
+    return `<div class="dpr-file" data-f="${r.id}"><div class="ic"><i class="ti ${dprIcon(r.file_name, r.mime)}"></i></div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(r.file_name)}</div><div class="mt">${esc((r.ea_users?.name || '').split(' ')[0])} · ${when}${late ? ' · <b style="color:#B7791F">late</b>' : ''}${r.note ? ' · ' + esc(r.note) : ''}</div></div>
+      <i class="ti ti-eye" style="color:var(--text-muted);font-size:18px"></i>${canDel ? `<span class="icon-btn" data-del-dpr="${r.id}" style="width:30px;height:30px;font-size:13px;color:var(--danger)"><i class="ti ti-trash"></i></span>` : ''}</div>`;
+  }).join('') : `<div class="dpr-empty"><i class="ti ti-file-upload" style="font-size:26px;display:block;margin-bottom:4px"></i>No DPR uploaded for ${dprDMY(d)} yet.</div>`;
+  $('dpr-files').querySelectorAll('[data-f]').forEach(el => el.onclick = async (e) => {
+    const r = rows.find(x => x.id === el.dataset.f);
+    if (e.target.closest('[data-del-dpr]')) {
+      if (!confirm(`Remove “${r.file_name}” from the DPR of ${dprDMY(r.report_date)}?`)) return;
+      const { data: del, error: de } = await sb.from('ea_dprs').delete().eq('id', r.id).select('id');
+      if (de || !del || !del.length) { showToast('Could not remove: ' + (de ? de.message : 'only the uploader (within 2 days) or the PM can remove it')); return; }
+      sb.storage.from('eagles-dpr').remove([r.file_path]).catch(() => {});
+      dprCounts[r.report_date] = Math.max(0, (dprCounts[r.report_date] || 1) - 1); dprRender(); refreshChatStrip(); return;
+    }
+    const w = window.open('', '_blank');
+    const { data: su, error: se } = await sb.storage.from('eagles-dpr').createSignedUrl(r.file_path, 3600);
+    if (se || !su) { if (w) w.close(); showToast('Could not open the file: ' + (se ? se.message : '')); return; }
+    if (w) w.location = su.signedUrl; else location.href = su.signedUrl;
+  });
+}
+$('btn-dpr-pick').onclick = () => $('dpr-input').click();
+$('dpr-input').onchange = async (e) => {
+  const files = [...(e.target.files || [])]; e.target.value = '';
+  if (!files.length || !activeConversation) return;
+  const conv = activeConversation, d = dprDate, note = $('dpr-note').value.trim() || null;
+  const big = files.find(f => f.size > 25 * 1024 * 1024); if (big) { alert(`“${big.name}” is larger than 25 MB.`); return; }
+  const btn = $('btn-dpr-pick'); btn.disabled = true;
+  const done = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      $('dpr-pick-lbl').textContent = `Uploading ${i + 1} of ${files.length}…`;
+      const safe = f.name.replace(/[^A-Za-z0-9._-]+/g, '_').slice(-80) || 'file';
+      const path = `${conv.id}/${d}/${crypto.randomUUID()}-${safe}`;
+      const up = await sb.storage.from('eagles-dpr').upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
+      if (up.error) throw up.error;
+      const { error } = await sb.from('ea_dprs').insert({ conversation_id: conv.id, report_date: d, file_path: path, file_name: f.name, mime: f.type || null, size_bytes: f.size, note, uploaded_by: me.id });
+      if (error) { sb.storage.from('eagles-dpr').remove([path]).catch(() => {}); throw error; }
+      done.push(f.name);
+    }
+  } catch (err) { alert('Upload stopped: ' + (err.message || err) + (done.length ? `\n${done.length} file(s) were uploaded before that.` : '')); }
+  btn.disabled = false;
+  if (done.length) {
+    const content = `📄 DPR · ${dprDMY(d)} · ${done.length} file${done.length > 1 ? 's' : ''}\n` + done.slice(0, 6).join('\n') + (done.length > 6 ? `\n+${done.length - 6} more` : '');
+    await sb.from('ea_messages').insert({ conversation_id: conv.id, sender_id: me.id, msg_type: 'system', content });
+    showToast(`DPR for ${dprDMY(d)} uploaded`);
+    $('dpr-note').value = '';
+    dprCounts[d] = (dprCounts[d] || 0) + done.length;
+    if (activeConversation === conv) { dprRender(); refreshChatStrip(); if (document.querySelector('[data-psub="dlr"].active')) renderDLR(conv.id); }
+  } else dprRender();
+};
+async function renderDlrDprBox(convId, dateStr){
+  const box = $('dlr-dpr-box'); if (!box) return;
+  if (dateStr > todayISO()) { box.innerHTML = ''; return; }
+  const { data } = await sb.from('ea_dprs').select('file_name').eq('conversation_id', convId).eq('report_date', dateStr);
+  const n = (data || []).length, isToday = dateStr === todayISO();
+  box.innerHTML = `<div class="dlr-dpr" id="dlr-dpr-open">
+    <div class="ic" style="background:${n ? '#E6F5EC' : isToday || dateStr < DPR_START ? '#EEF2F9' : '#FDECEA'};color:${n ? '#1D6B42' : isToday || dateStr < DPR_START ? '#2B4C8C' : '#B42318'}"><i class="ti ti-file-report"></i></div>
+    <div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">DPR for this day</div>
+      <div style="font-size:12px;color:var(--text-muted)">${n ? `${n} file${n > 1 ? 's' : ''} · ${esc(data.map(r => r.file_name).join(', ')).slice(0, 80)}` : isToday ? 'Upload tomorrow morning (or today if ready)' : dateStr < DPR_START ? 'Not required before 11-12-2026 · tap to upload' : '<b style="color:#B42318">Not uploaded</b> — tap to upload'}</div></div>
+    <i class="ti ti-chevron-right" style="color:var(--text-muted)"></i></div>`;
+  $('dlr-dpr-open').onclick = () => openDpr(dateStr);
+}
 /* ================= P&M (PLANT & MACHINERY) ================= */
 let pmActiveFilter = 'all';
 let currentPmList = [];
