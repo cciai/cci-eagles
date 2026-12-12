@@ -1,9 +1,9 @@
 /* EAGLES service worker — web push + fast loading.
-   - App pages (index.html, hr.html): network first, so updates show at once; saved copy used only when the network is slow (>4 s) or offline.
+   - App pages (index.html, hr.html): network first, so updates show at once; saved copy used only when the network is slow (>2 s) or offline.
    - Libraries, fonts, icons: served from cache instantly and refreshed in the background.
    - Supabase data and any non-GET request: never cached. */
-const STATIC_CACHE = 'eagles-static-v22';
-const PAGE_CACHE = 'eagles-pages-v22';
+const STATIC_CACHE = 'eagles-static-v23';
+const PAGE_CACHE = 'eagles-pages-v23';
 const CDN_HOSTS = ['cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {
@@ -34,7 +34,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith((async () => {
       const cache = await caches.open(PAGE_CACHE);
       const network = fetch(req).then(res => { if (res.ok) cache.put(req, res.clone()); return res; });
-      const timeout = new Promise(r => setTimeout(r, 4000));
+      const timeout = new Promise(r => setTimeout(r, 2000));
       try {
         const res = await Promise.race([network, timeout.then(() => null)]);
         if (res) return res;
