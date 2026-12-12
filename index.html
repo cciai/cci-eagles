@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png?v=4" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
-<link rel="stylesheet" href="fonts/tabler-subset.css?v=98">
+<link rel="stylesheet" href="fonts/tabler-subset.css?v=99">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
 <script src="payslip.js?v=3" defer></script>
@@ -3330,7 +3330,7 @@ function renderMessage(m, target){
     const pci = pl.findIndex(x => /^Supplier phone:/.test(x)), pc = pci >= 0 ? pl.splice(pci, 1)[0] : '', pnum = (pc.match(/[+\d][\d\s\-+]{6,}/) || [''])[0].replace(/[^\d+]/g, '');
     const pono = (ph.match(/PO\s+(\S+)/) || ['', ''])[1];
     const pwho = (pc.match(/\(([^)]*)\)\s*$/) || ['', ''])[1], pshow = pnum ? (pwho ? pwho + ' \u00B7 ' : '') + pc.replace(/^Supplier phone:\s*/, '').replace(/\s*\([^)]*\)\s*$/, '') : '';
-    wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-file-text"></i> PURCHASE ORDER <small>${esc(ph.replace(/^\u{1F4C4} PO /u, ''))}</small></div><div style="font-size:14px;line-height:1.45;margin:6px 0 8px">The following materials have been ordered. Please follow up with the supplier for delivery.</div>${pnum ? `<a href="tel:${esc(pnum)}" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:8px 12px;border-radius:6px;background:var(--navy,#16243A);color:#fff;font-size:13px;font-weight:700;text-decoration:none"><i class="ti ti-phone"></i> Call supplier \u00B7 ${esc(pshow)}</a>` : ''}${pono ? `<a href="${CAMELS_SITE_URL}?grn=${encodeURIComponent(pono)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin:0 0 8px 6px;padding:8px 12px;border-radius:6px;background:var(--accent,#D9AB52);color:#14203A;font-size:13px;font-weight:800;text-decoration:none"><i class="ti ti-truck-delivery"></i> GRN</a>` : ''}<ol>${pl.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${pf ? `<div class="meta" style="margin-top:4px;font-size:12px;opacity:.75">${esc(pf)}</div>` : ''}<div class="time">${time}</div></div>`;
+    wrap.innerHTML = `<div class="av"><i class="ti ti-building-store"></i></div><div class="sender">Purchase Desk <span class="role">\u00B7 CCI Head Office</span></div><div class="bubble indent-card"><div class="ih"><i class="ti ti-file-text"></i> PURCHASE ORDER <small>${esc(ph.replace(/^\u{1F4C4} PO /u, ''))}</small></div><div style="font-size:14px;line-height:1.45;margin:6px 0 8px">The following materials have been ordered. Please follow up with the supplier for delivery.</div>${pnum ? `<a href="tel:${esc(pnum)}" style="display:inline-flex;align-items:center;gap:6px;margin-bottom:8px;padding:8px 12px;border-radius:6px;background:var(--navy,#16243A);color:#fff;font-size:13px;font-weight:700;text-decoration:none"><i class="ti ti-phone"></i> Call supplier \u00B7 ${esc(pshow)}</a><a href="#" data-save-contact="1" data-n="${esc(pwho || pf.replace(/^Issued to supplier[:\s]*/i, '').split(/[\u00B7(,]/)[0].trim() || 'Supplier')}" data-p="${esc(pnum)}" data-t="Supplier${pwho && pf ? ' \u00B7 ' + esc(pf.replace(/^Issued to supplier[:\s]*/i, '').split(/[\u00B7(,]/)[0].trim()) : ''}" style="display:inline-flex;align-items:center;gap:6px;margin:0 0 8px 6px;padding:8px 12px;border-radius:6px;border:1px solid var(--border);color:inherit;font-size:13px;font-weight:700;text-decoration:none"><i class="ti ti-address-book"></i> Save</a>` : ''}${pono ? `<a href="${CAMELS_SITE_URL}?grn=${encodeURIComponent(pono)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin:0 0 8px 6px;padding:8px 12px;border-radius:6px;background:var(--accent,#D9AB52);color:#14203A;font-size:13px;font-weight:800;text-decoration:none"><i class="ti ti-truck-delivery"></i> GRN</a>` : ''}<ol>${pl.filter(Boolean).map(x => `<li>${esc(x)}</li>`).join('')}</ol>${pf ? `<div class="meta" style="margin-top:4px;font-size:12px;opacity:.75">${esc(pf)}</div>` : ''}<div class="time">${time}</div></div>`;
   } else if (m.msg_type === 'material' && /^\u{1F6D2} PURCHASE DESK/u.test(m.content || '')) {
     // standing note from the Purchase Desk after an indent is raised (lead-time reminder)
     wrap.className = 'msg';
@@ -5017,6 +5017,24 @@ $('btn-delete-project').onclick = async () => {
     renderProjectsList();
   } catch (e) { alert('Could not delete project: ' + (e.message||e)); }
 };
+/* ---------- save a person to the phone's contacts (vCard) ---------- */
+function saveContact(name, phone, org, title){
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (!digits) { showToast('No phone number saved for ' + (name || 'this person')); return; }
+  const tel = digits.length === 10 ? '+91' + digits : (digits.startsWith('91') && digits.length === 12 ? '+' + digits : digits);
+  const clean = v => String(v || '').replace(/[\r\n;,]/g, ' ').trim();
+  const nm = clean(name), parts = nm.split(/\s+/), first = parts.shift() || nm, last = parts.join(' ');
+  const card = ['BEGIN:VCARD', 'VERSION:3.0', `N:${last};${first};;;`, `FN:${nm}`, `ORG:${clean(org || 'Cameo Constructions and Infrastructure')}`]
+    .concat(title ? [`TITLE:${clean(title)}`] : [], [`TEL;TYPE=CELL:${tel}`, 'NOTE:Saved from EAGLES', 'END:VCARD']).join('\r\n');
+  const blob = new Blob([card], { type: 'text/vcard;charset=utf-8' });
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = nm.replace(/[^A-Za-z0-9]+/g, '_') + '.vcf';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+const saveBtn = (name, phone, title) => phone ? `<span class="icon-btn" data-save-contact="1" data-n="${esc(name||'')}" data-p="${esc(phone)}" data-t="${esc(title||'')}" style="width:32px;height:32px;font-size:15px;" title="Save to phone contacts"><i class="ti ti-address-book"></i></span>` : '';
+document.addEventListener('click', e => { const b = e.target.closest('[data-save-contact]'); if (!b) return; e.preventDefault(); e.stopPropagation(); saveContact(b.dataset.n, b.dataset.p, null, b.dataset.t); }, true);
+
 async function refreshMembersSheet(){
   const canManage = (me.role === 'owner' || me.role === 'pm');
   const { data: current } = await sb.from('ea_conversation_members').select('user_id, role, ea_users!user_id(id, name, phone)').eq('conversation_id', activeConversation.id);
@@ -5025,6 +5043,7 @@ async function refreshMembersSheet(){
     <div style="padding:8px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;">
       <div class="avatar" style="width:36px;height:36px;font-size:12px;">${(m.ea_users?.name||'?').slice(0,2).toUpperCase()}</div>
       <div style="flex:1;"><div style="font-weight:700;font-size:13.5px;">${esc(m.ea_users?.name)}</div><div style="font-size:11px;color:var(--text-muted);">${m.role==='pm'?'Project PM':'Staff'} · ${esc(m.ea_users?.phone||'')}</div></div>
+      ${m.user_id !== me.id ? saveBtn(m.ea_users?.name, m.ea_users?.phone, (activeConversation?.name || '') + (m.role==='pm' ? ' · Project PM' : ' · Staff')) : ''}
       ${(canManage && m.user_id !== me.id) ? `<div class="icon-btn" data-remove="${m.user_id}" style="width:32px;height:32px;font-size:13px;"><i class="ti ti-x"></i></div>` : ''}
     </div>`).join('') || `<p style="font-size:13px;color:var(--text-muted);">No one on this project yet.</p>`;
   $('members-current-list').querySelectorAll('[data-remove]').forEach(el => {
@@ -6721,6 +6740,7 @@ async function renderConsoleUsers(){
           ${(membershipsByUser[u.id]||[]).length ? `<div style="font-size:11px;color:var(--accent-dark);margin-top:3px;">${membershipsByUser[u.id].map(esc).join(' · ')}</div>` : (u.role!=='owner' ? `<div style="font-size:11px;color:var(--danger);margin-top:3px;">Not on any project</div>` : '')}
         </div>
         <div style="display:flex;align-items:center;gap:8px;">
+          ${u.id !== me.id && u.active !== false ? saveBtn(u.name, u.phone, 'CCI ' + (u.role==='owner'?'Owner':'Staff')) : ''}
           <span class="role-badge ${u.active===false?'pending':u.role}">${u.active===false?'inactive':u.role==='owner'?'owner':'account'}</span>
           ${u.active!==false && u.role!=='owner' ? `<span class="icon-btn" data-set-schedule="${u.id}" data-schedule-name="${esc(u.name)}" style="width:28px;height:28px;font-size:11px;" title="Set work schedule"><i class="ti ti-clock"></i></span>` : ''}
           ${u.phone!=='9941200159' ? (u.active===false
