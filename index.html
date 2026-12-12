@@ -5740,13 +5740,42 @@ $('btn-print-dlr').onclick = async () => {
     );
   } catch (e) { alert('Could not prepare PDF: ' + (e.message||e)); }
 };
+/* DLR as a WhatsApp message: one block per subcontractor (same name clubbed), trades with counts underneath */
+function dlrWhatsAppText(rows, siteName, date){
+  const order = (t) => { const i = DLR_TRADES.findIndex(x => x.toLowerCase() === String(t || '').toLowerCase()); return i < 0 ? 99 : i; };
+  const groups = new Map();
+  rows.forEach(r => {
+    const n = Number(r.headcount) || 0; if (!n) return;
+    const name = String(r.subcontractor || '').trim().replace(/\s+/g, ' ');
+    const k = name.toLowerCase() || '~cci';
+    if (!groups.has(k)) groups.set(k, { name: name || 'CCI direct', trades: new Map(), total: 0 });
+    const g = groups.get(k), tk = String(r.trade || 'Others');
+    g.trades.set(tk, (g.trades.get(tk) || 0) + n); g.total += n;
+  });
+  const list = [...groups.entries()].sort((a, b) => (a[0] === '~cci') - (b[0] === '~cci') || b[1].total - a[1].total).map(e => e[1]);
+  const total = list.reduce((t, g) => t + g.total, 0);
+  const byTrade = new Map(); list.forEach(g => g.trades.forEach((n, t) => byTrade.set(t, (byTrade.get(t) || 0) + n)));
+  const d = date, dd = String(d.getDate()).padStart(2, '0') + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + d.getFullYear();
+  const wd = d.toLocaleDateString('en-GB', { weekday: 'short' });
+  const L = [];
+  L.push(`👷 *DAILY LABOUR REPORT*`, `🏗️ *${siteName}*`, `📅 ${wd}, ${dd}`, '');
+  if (!list.length) L.push('_No labour logged for this day._');
+  list.forEach((g, i) => {
+    L.push(`*${i + 1}. ${g.name}* — *${g.total}*`);
+    [...g.trades.entries()].sort((a, b) => order(a[0]) - order(b[0])).forEach(([t, n]) => L.push(`      ▫️ ${t}: ${n}`));
+    L.push('');
+  });
+  if (list.length) {
+    L.push('━━━━━━━━━━━━', '*Trade-wise*');
+    [...byTrade.entries()].sort((a, b) => order(a[0]) - order(b[0])).forEach(([t, n]) => L.push(`${t}: ${n}`));
+    L.push('━━━━━━━━━━━━', `✅ *Total on site: ${total}*`, `👥 Subcontractors: ${list.filter(g => g.name !== 'CCI direct').length}`);
+  }
+  L.push('', '_Sent from EAGLES · CCI_');
+  return L.join('\n');
+}
 $('btn-whatsapp-dlr').onclick = () => {
   try {
-    const rows = currentDlrEntries;
-    const total = rows.reduce((s,r)=>s+r.headcount,0);
-    let text = `*${activeConversation.name} — Daily Labour Report*\n${dlrCurrentDate.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'short',year:'numeric'})}\n\n`;
-    rows.forEach(r => { text += `${r.trade}${r.subcontractor?' ('+r.subcontractor+')':''}: ${r.headcount}\n`; });
-    text += `\n*Total on site: ${total}*`;
+    const text = dlrWhatsAppText(currentDlrEntries || [], activeConversation.name, dlrCurrentDate);
     window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
   } catch (e) { alert('Could not prepare WhatsApp message: ' + (e.message||e)); }
 };
