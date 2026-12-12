@@ -2913,7 +2913,14 @@ async function renderChatList(){
   refreshAttBar();
   if (!conversations.length) { el.innerHTML = `<div class="cl-empty"><i class="ti ti-message-circle" style="font-size:34px;display:block;margin-bottom:6px"></i>No chats yet.</div>`; return; }
   if (!el.children.length) el.innerHTML = conversations.map(c => `<div class="chat-list-row"><div class="avatar group">${avatarInnerHTML(c.name, c.icon_url)}</div><div class="pc-main"><div class="name">${esc(c.name)}</div><div class="preview">…</div></div></div>`).join('');
-  const rows = await Promise.all(conversations.map(async c => {
+  // one round trip for all chats (ea_chat_list); falls back to per-chat queries if the RPC is unavailable
+  let rows = null;
+  try {
+    const seenMap = {}; conversations.forEach(c => { const s = chatSeen(c.id); if (s) seenMap[c.id] = s; });
+    const { data, error } = await sb.rpc('ea_chat_list', { p_ids: conversations.map(c => c.id), p_seen: seenMap });
+    if (!error && Array.isArray(data)) { const by = Object.fromEntries(data.map(r => [r.conversation_id, r])); rows = conversations.map(c => ({ c, last: by[c.id]?.last || undefined, unread: Number(by[c.id]?.unread) || 0 })); }
+  } catch (e) {}
+  if (!rows) rows = await Promise.all(conversations.map(async c => {
     const seen = chatSeen(c.id);
     const [{ data }, { count }] = await Promise.all([
       sb.from('ea_messages').select('content, msg_type, file_name, duration_sec, deleted_at, created_at, sender_id, ea_users(name)').eq('conversation_id', c.id).or('msg_type.neq.system,content.like.👷 DLR*,content.like.🧱 Concrete pour*,content.like.⚠️ Hindrance*').order('created_at', {ascending:false}).limit(1),
