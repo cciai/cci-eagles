@@ -97,7 +97,13 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .temp-seg{display:inline-flex;margin-left:auto;border:1px solid var(--line,#E3E0D8);border-radius:999px;overflow:hidden;flex-shrink:0}
 .temp-seg button{border:0;background:transparent;padding:4px 9px;font-size:11px;font-weight:800;letter-spacing:.3px;color:var(--muted,#8A8F9C);cursor:pointer;font-family:inherit}
 .temp-seg button.on.hot{background:#D92D20;color:#fff} .temp-seg button.on.warm{background:#E8A317;color:#fff} .temp-seg button.on.cold{background:#2E6FD8;color:#fff}
-.mob-card.t-hot{border-left:4px solid #D92D20} .mob-card.t-warm{border-left:4px solid #E8A317} .mob-card.t-cold{border-left:4px solid #2E6FD8}
+.mob-card.t-hot{border:2px solid #D92D20!important;box-shadow:0 0 0 3px rgba(217,45,32,.08),var(--lux-sh,0 2px 10px rgba(0,0,0,.05))!important}
+.mob-card.t-warm{border:2px solid #E8A317!important;box-shadow:0 0 0 3px rgba(232,163,23,.10),var(--lux-sh,0 2px 10px rgba(0,0,0,.05))!important}
+.mob-card.t-cold{border:2px solid #2E6FD8!important;box-shadow:0 0 0 3px rgba(46,111,216,.08),var(--lux-sh,0 2px 10px rgba(0,0,0,.05))!important}
+.mob-cold-head{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:14px 0 2px;padding:10px 14px;border-radius:14px;background:#EAF1FC;color:#1F4FA0;font-weight:800;font-size:14px;cursor:pointer;user-select:none}
+.mob-cold-head .n{background:#2E6FD8;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
+.mob-cold-head i.chev{margin-left:auto;transition:transform .2s} .mob-cold-head.shut i.chev{transform:rotate(-90deg)}
+.mob-cold-sub{grid-column:1/-1;font-size:12px;color:var(--muted);margin:-2px 2px 2px}
 .xg td.saved{animation:xgsave 1s} @keyframes xgsave{0%{background:#C8F0D6}100%{}}
 .xg td.err{box-shadow:inset 0 0 0 2px var(--bad)}
 .xg tfoot td{position:sticky;bottom:0;background:#EEF1F6;font-weight:800;padding:0 8px;border-top:2px solid #C9D0DB}
@@ -1468,7 +1474,9 @@ function renderMob(){
   if (MOBVIEW === 'table') { renderTable(L); return; }
   const t = today();
   L.sort((a, b) => (TEMP_RANK[a.temperature] ?? 1) - (TEMP_RANK[b.temperature] ?? 1) || mobDateCmp(a, b));
-  $('mob-list').innerHTML = L.length ? L.map(m => {
+  let coldShut = false; try { coldShut = localStorage.getItem('hr_mob_cold_shut') === '1'; } catch (e) {}
+  const coldN = L.filter(m => (m.temperature || 'warm') === 'cold').length;
+  const card = (m) => {
     const tot = m.skilled + m.unskilled, late = m.status === 'active' && m.arrival !== 'all' && m.mobilise_date && m.mobilise_date < t;
     const tel = (m.lead_phone || '').replace(/[^\d+]/g, '');
     const tp = m.temperature || 'warm';
@@ -1482,7 +1490,14 @@ function renderMob(){
         <span class="pill ${m.arrival === 'all' ? 'ok' : m.arrival === 'partial' ? 'gold' : 'grey'}">${m.arrival === 'not_yet' ? 'Not arrived' : `Arrived ${m.arrived_count}/${tot}`}${m.arrival !== 'not_yet' && m.arrived_date ? ' · ' + dmy(m.arrived_date) : ''}</span></div>
       ${m.remarks ? `<div class="rem">${esc(m.remarks)}</div>` : ''}
       ${m.status === 'active' ? `<div class="qa">${m.site_visit === 'pending' ? `<button class="btn small" data-qa="visit"><i class="ti ti-check"></i> Site visit done</button>` : ''}${m.arrival !== 'all' ? `<button class="btn small" data-qa="arrived"><i class="ti ti-user-check"></i> Mark arrived</button>` : ''}<button class="btn small" data-qa="edit"><i class="ti ti-pencil"></i> Edit</button></div>` : ''}
-    </div>`; }).join('') : '<div class="card muted">No mobilisation leads match. Tap “New lead” to add one.</div>';
+    </div>`; };
+  const hotWarm = L.filter(m => (m.temperature || 'warm') !== 'cold'), cold = L.filter(m => (m.temperature || 'warm') === 'cold');
+  $('mob-list').innerHTML = L.length
+    ? (hotWarm.length ? hotWarm.map(card).join('') : '<div class="card muted" style="grid-column:1/-1">No hot or warm leads.</div>')
+      + (coldN ? `<div class="mob-cold-head${coldShut ? ' shut' : ''}" id="mob-cold-toggle">❄️ Cold leads <span class="n">${coldN}</span><span style="font-weight:600;font-size:12px;opacity:.8">${coldShut ? 'tap to show' : 'tap to hide'}</span><i class="ti ti-chevron-down chev"></i></div>`
+        + (coldShut ? '' : `<div class="mob-cold-sub">Not active right now — mark 🔥 Hot or Warm to move a lead back up.</div>` + cold.map(card).join('')) : '')
+    : '<div class="card muted">No mobilisation leads match. Tap “New lead” to add one.</div>';
+  const ct = $('mob-cold-toggle'); if (ct) ct.onclick = () => { try { localStorage.setItem('hr_mob_cold_shut', coldShut ? '0' : '1'); } catch (e) {} renderMob(); };
   $('mob-list').querySelectorAll('.mob-card').forEach(c => c.onclick = (e) => {
     const m = MOB.find(x => x.id === c.dataset.id);
     if (e.target.closest('[data-vcf]')) { e.preventDefault(); return mobSaveContacts([m]); }
