@@ -7210,12 +7210,16 @@ async function renderConsoleAttendance(){
     const marked = new Set((entries||[]).map(e => e.conversation_id + '|' + e.user_id));
     const todayStr = localISO(new Date());
     const absent = dateStr > todayStr ? [] : (mems||[]).filter(m => m.ea_users && m.ea_users.active !== false && m.ea_users.role !== 'owner' && !marked.has(m.conversation_id + '|' + m.user_id));
+    const entIds = (entries||[]).map(e => e.id);
+    const { data: allBrks } = entIds.length ? await sb.from('ea_attendance_breaks').select('*').in('attendance_entry_id', entIds) : { data: [] };
     const rows = await Promise.all((entries||[]).map(async e => {
-      const { data: breaks } = await sb.from('ea_attendance_breaks').select('*').eq('attendance_entry_id', e.id);
+      const breaks = (allBrks||[]).filter(b => b.attendance_entry_id === e.id);
       const totalBreakMs = (breaks||[]).reduce((s,b)=> s + ((b.break_end?new Date(b.break_end):new Date()) - new Date(b.break_start)), 0);
       const siteT = e.ea_conversations && e.ea_conversations.work_in ? { in_time: e.ea_conversations.work_in, out_time: e.ea_conversations.work_out } : null;
       const hasSched = !!(siteT || scheduleByUser[e.user_id]);
-      const sched = siteT || scheduleByUser[e.user_id] || { in_time:'09:00:00', out_time:'18:00:00' };
+      const sched0 = siteT || scheduleByUser[e.user_id] || { in_time:'09:00:00', out_time:'18:00:00' };
+      // Sundays: in time as per site/staff schedule, out time 1 PM
+      const sched = new Date(e.entry_date + 'T00:00:00').getDay() === 0 ? { ...sched0, out_time: '13:00:00' } : sched0;
       const late = isLate(e.mark_in_at, sched.in_time);
       const early = e.mark_out_at ? isEarly(e.mark_out_at, sched.out_time) : false;
       let hoursWorked = null;
