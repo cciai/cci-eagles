@@ -1181,7 +1181,7 @@
         <div class="photo-choice" id="photo-choice" style="display:none;"><div id="pc-camera"><i class="ti ti-camera"></i> Take photo</div><div id="pc-multicam"><i class="ti ti-camera-plus"></i> Take several photos</div><div id="pc-gallery"><i class="ti ti-photo"></i> Photos from gallery</div><div id="pc-file"><i class="ti ti-file-text"></i> Document / PDF</div></div>
         <div class="composer-pill">
           <div class="icon-btn" id="btn-attach-photo" title="Photos, documents, DLR, indent and more"><i class="ti ti-plus" style="font-size:22px"></i></div>
-          <textarea id="input-message" rows="1" placeholder="Message · @ to tag"></textarea>
+          <textarea id="input-message" enterkeyhint="enter" rows="1" placeholder="Message · @ to tag"></textarea>
           <div class="icon-btn" id="btn-pill-cam" title="Take photo"><i class="ti ti-camera"></i></div>
           <div class="icon-btn" id="btn-voice" title="Record voice note" style="color:var(--accent-dark);"><i class="ti ti-microphone"></i></div>
         </div>
@@ -4448,7 +4448,8 @@ $('input-message').addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); pickMention(pop._opts[mentionSel], pop._m); return; }
     if (e.key === 'Escape') { pop.style.display = 'none'; return; }
   }
-  if (e.key === 'Enter' && !e.shiftKey) {
+  // Enter = new line (like WhatsApp on the phone). Send with the send button, or Ctrl/⌘ + Enter on a computer.
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
     e.preventDefault();
     $('btn-send-message').click();
   }
