@@ -103,6 +103,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .mob-cold-head{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:14px 0 2px;padding:10px 14px;border-radius:14px;background:#EAF1FC;color:#1F4FA0;font-weight:800;font-size:14px;cursor:pointer;user-select:none}
 .mob-cold-head .n{background:#2E6FD8;color:#fff;border-radius:999px;padding:1px 9px;font-size:12px}
 .mob-cold-head i.chev{margin-left:auto;transition:transform .2s} .mob-cold-head.shut i.chev{transform:rotate(-90deg)}
+.mob-card .lead-no{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:15px;color:var(--text,#1E2230);background:#F1EEE6;border-radius:8px;padding:1px 7px}
 .mob-cold-sub{grid-column:1/-1;font-size:12px;color:var(--muted);margin:-2px 2px 2px}
 .xg td.saved{animation:xgsave 1s} @keyframes xgsave{0%{background:#C8F0D6}100%{}}
 .xg td.err{box-shadow:inset 0 0 0 2px var(--bad)}
@@ -1318,7 +1319,12 @@ function cellHtml(m, c){
   else inner = `<input type="text" data-k="${c.k}" value="${esc(v || '')}"${c.list ? ' list="mob-trades"' : ''}${c.req ? ' required' : ''}>`;
   return `<td class="${cellTone(m, c.k)}" style="min-width:${c.w}px">${inner}</td>`;
 }
-function rowHtml(m, i){ return `<tr data-id="${m.id}" class="${m.status === 'cancelled' ? 'cx' : ''}"><td class="rn" title="Open full form">${i + 1}</td>${MCOLS.map(c => cellHtml(m, c)).join('')}</tr>`; }
+/* one lead per phone number: compare the last 10 digits */
+const phoneKey = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : (d || null); };
+function phoneTaken(phone, exceptId){ const k = phoneKey(phone); return k ? MOB.find(x => x.id !== exceptId && phoneKey(x.lead_phone) === k) : null; }
+const dupMsg = (o) => `This number is already Lead #${o.lead_no} — ${o.lead_name}${o.source ? ' (' + o.source + ')' : ''}${o.status === 'cancelled' ? ', cancelled' : ''}. One phone number can have only one lead — update that lead instead.`;
+const mobErr = (e) => /hr_mobilisation_phone_key|duplicate key/i.test(e.message || '') ? 'This phone number is already used by another lead. One phone number can have only one lead.' : e.message;
+function rowHtml(m, i){ return `<tr data-id="${m.id}" class="${m.status === 'cancelled' ? 'cx' : ''}"><td class="rn" title="Lead #${m.lead_no ?? ''} — open full form">${m.lead_no ?? i + 1}</td>${MCOLS.map(c => cellHtml(m, c)).join('')}</tr>`; }
 function renderTable(L){
   const rows = L.slice().sort((a, b) => { const x = mobSortVal(a, MSORT.k), y = mobSortVal(b, MSORT.k); return (x > y ? 1 : x < y ? -1 : 0) * MSORT.dir || mobDateCmp(a, b); });
   const act = rows.filter(m => m.status === 'active'), sum = (k) => act.reduce((t, m) => t + (k === '_total' ? m.skilled + m.unskilled : +m[k] || 0), 0);
@@ -1346,11 +1352,12 @@ async function mobCellSave(el){
   if (['skilled', 'unskilled', 'arrived_count'].includes(k)) v = Math.max(0, parseInt(v, 10) || 0);
   if (['lead_phone', 'trade', 'remarks', 'conversation_id', 'mobilise_date', 'site_visit_date', 'arrived_date'].includes(k)) v = String(v).trim() || null;
   if (k === 'lead_name' && !String(v).trim()) { td.classList.add('err'); toast('Contact name cannot be empty', true); el.value = m.lead_name; return; }
+  if (k === 'lead_phone' && v) { const o = phoneTaken(v, id); if (o) { td.classList.add('err'); toast(dupMsg(o), true); el.value = m.lead_phone || ''; return; } }
   const patch = { [k]: v };
   if (k === 'arrived_count') { const tot = m.skilled + m.unskilled; patch.arrival = v >= tot && tot > 0 ? 'all' : v > 0 ? 'partial' : 'not_yet'; }
   td.classList.remove('err');
   const { data, error } = await sb.from('hr_mobilisation').update(patch).eq('id', id).select().single();
-  if (error) { td.classList.add('err'); toast(error.message, true); return; }
+  if (error) { td.classList.add('err'); toast(mobErr(error), true); if (k === 'lead_phone') el.value = m.lead_phone || ''; return; }
   Object.assign(m, data);
   // refresh the computed / linked cells of this row only (keeps focus and scroll)
   tr.className = m.status === 'cancelled' ? 'cx' : '';
@@ -1406,8 +1413,8 @@ $('mob-pdf').onclick = async () => {
     const VIS = { pending: 'Pending', done: 'Done', not_required: 'Not required' };
     doc.autoTable({
       startY: y, margin: { left: 36, right: 36 },
-      head: [['#', 'Source', 'Site', 'Contact / gang leader', 'Phone', 'Trade', 'Skilled', 'Unskilled', 'Total', 'Mobilising', 'Site visit', 'Arrived', 'Remarks']],
-      body: rows.map((m, i) => { const tot = m.skilled + m.unskilled; return [i + 1, m.source, siteName(m.conversation_id) || '—', m.lead_name, m.lead_phone || '', m.trade || '', m.skilled, m.unskilled, tot, dmy(m.mobilise_date),
+      head: [['Lead #', 'Source', 'Site', 'Contact / gang leader', 'Phone', 'Trade', 'Skilled', 'Unskilled', 'Total', 'Mobilising', 'Site visit', 'Arrived', 'Remarks']],
+      body: rows.map((m, i) => { const tot = m.skilled + m.unskilled; return ['#' + (m.lead_no ?? i + 1), m.source, siteName(m.conversation_id) || '—', m.lead_name, m.lead_phone || '', m.trade || '', m.skilled, m.unskilled, tot, dmy(m.mobilise_date),
         VIS[m.site_visit] + (m.site_visit === 'done' && m.site_visit_date ? ' ' + dmy(m.site_visit_date) : ''), m.arrival === 'not_yet' ? 'Not yet' : `${m.arrived_count}/${tot}` + (m.arrived_date ? ' · ' + dmy(m.arrived_date) : ''), m.remarks || '']; }),
       foot: [['', 'TOTAL', '', '', '', '', s(m => m.skilled), s(m => m.unskilled), planned, '', '', `${arrived}/${planned}`, '']],
       styles: { font: 'helvetica', fontSize: 8.5, cellPadding: 4, lineColor: [227, 230, 236], lineWidth: 0.5, textColor: [20, 32, 58], valign: 'middle' },
@@ -1446,9 +1453,9 @@ $('mob-xlsx').onclick = async () => {
   try {
     await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
     const lbl = (c, v) => c.opts ? (c.opts.find(o => o[0] === v) || [, v])[1] : v;
-    const head = ['#'].concat(MCOLS.map(c => c.t));
+    const head = ['Lead #'].concat(MCOLS.map(c => c.t));
     const rows = L.slice().sort((a, b) => { const x = mobSortVal(a, MSORT.k), y = mobSortVal(b, MSORT.k); return (x > y ? 1 : x < y ? -1 : 0) * MSORT.dir; })
-      .map((m, i) => [i + 1].concat(MCOLS.map(c => c.type === 'calc' ? m.skilled + m.unskilled : c.type === 'site' ? siteName(m.conversation_id) : c.type === 'date' ? (m[c.k] ? dmy(m[c.k]) : '') : c.type === 'int' ? (m[c.k] || 0) : (lbl(c, m[c.k]) ?? ''))));
+      .map((m, i) => [m.lead_no ?? i + 1].concat(MCOLS.map(c => c.type === 'calc' ? m.skilled + m.unskilled : c.type === 'site' ? siteName(m.conversation_id) : c.type === 'date' ? (m[c.k] ? dmy(m[c.k]) : '') : c.type === 'int' ? (m[c.k] || 0) : (lbl(c, m[c.k]) ?? ''))));
     const act = L.filter(m => m.status === 'active'), s = (f) => act.reduce((t, m) => t + f(m), 0);
     const tot = ['', 'TOTAL (active)', '', '', '', '', '', s(m => m.skilled), s(m => m.unskilled), s(m => m.skilled + m.unskilled), '', '', '', '', s(m => m.arrived_count), '', '', ''];
     const filt = [$('mob-f-src').value && 'Source: ' + $('mob-f-src').value, $('mob-f-site').value && 'Site: ' + siteName($('mob-f-site').value), $('mob-f-st').selectedOptions[0].text, $('mob-f-when').value && $('mob-f-when').selectedOptions[0].text].filter(Boolean).join(' · ');
@@ -1481,7 +1488,7 @@ function renderMob(){
     const tel = (m.lead_phone || '').replace(/[^\d+]/g, '');
     const tp = m.temperature || 'warm';
     return `<div class="mob-card t-${tp}${m.status === 'cancelled' ? ' cancelled' : ''}" data-id="${m.id}">
-      <div class="top"><span class="src-pill ${srcCls(m.source)}">${esc(m.source)}</span><span class="site">${esc(siteName(m.conversation_id) || 'Site not set')}</span>${m.status === 'cancelled' ? '<span class="pill grey">Cancelled</span>' : ''}
+      <div class="top"><span class="lead-no" title="Lead number">#${m.lead_no ?? ''}</span><span class="src-pill ${srcCls(m.source)}">${esc(m.source)}</span><span class="site">${esc(siteName(m.conversation_id) || 'Site not set')}</span>${m.status === 'cancelled' ? '<span class="pill grey">Cancelled</span>' : ''}
         <span class="temp-seg">${[['hot', '🔥 HOT'], ['warm', 'WARM'], ['cold', '❄️ COLD']].map(([v, l]) => `<button type="button" class="${v}${tp === v ? ' on' : ''}" data-temp="${v}" title="Mark ${v}">${l}</button>`).join('')}</span></div>
       <div class="mwho"><b style="color:var(--text)">${esc(m.lead_name)}</b>${tel ? ` · <a href="tel:${esc(tel)}" onclick="event.stopPropagation()">${esc(m.lead_phone)}</a> · <a href="https://wa.me/${tel.length === 10 ? '91' + tel : tel.replace('+', '')}" target="_blank" rel="noopener" onclick="event.stopPropagation()">WhatsApp</a> · <a href="#" data-vcf="${m.id}">Save</a>` : ''}${m.trade ? ' · ' + esc(m.trade) : ''}</div>
       <div class="nums"><span><b>${tot}</b> planned</span><span class="muted">Skilled <b style="font-size:18px;color:var(--text)">${m.skilled}</b> · Unskilled <b style="font-size:18px;color:var(--text)">${m.unskilled}</b></span></div>
@@ -1544,11 +1551,11 @@ function openMob(m){
   m = m || { temperature: 'warm', source: '', lead_name: '', lead_phone: '', conversation_id: '', trade: '', skilled: 0, unskilled: 0, mobilise_date: '', site_visit: 'pending', site_visit_date: '', arrival: 'not_yet', arrived_count: 0, arrived_date: '', status: 'active', remarks: '' };
   const other = m.source && !MOB_SOURCES.includes(m.source);
   const chip = (name, val, cur, lbl) => `<button type="button" class="chip${cur === val ? ' on' : ''}" data-g="${name}" data-v="${esc(val)}">${esc(lbl || val)}</button>`;
-  drawer(m.id ? 'Edit mobilisation lead' : 'New mobilisation lead', `
+  drawer(m.id ? `Edit lead #${m.lead_no ?? ''}` : 'New mobilisation lead', `
     <div class="sec"><h3>Lead</h3><div class="chips">${chip('temp', 'hot', m.temperature || 'warm', '🔥 Hot')}${chip('temp', 'warm', m.temperature || 'warm', '☀️ Warm')}${chip('temp', 'cold', m.temperature || 'warm', '❄️ Cold')}</div></div>
     <div class="sec"><h3>Source *</h3><div class="chips" id="mf-src">${MOB_SOURCES.map(x => chip('src', x, m.source, x)).join('')}${chip('src', '__other', other ? '__other' : '', 'Other agency')}</div>
       <input type="text" id="mf-src-other" placeholder="Agency name" value="${other ? esc(m.source) : ''}" class="${other ? '' : 'hidden'}"></div>
-    <div class="sec"><h3>Lead</h3><div class="grid2"><label class="f">Contact / gang leader *<input type="text" id="mf-name" value="${esc(m.lead_name)}" placeholder="e.g. Rafiq (Labour Bridges)"></label><label class="f">Phone<input type="tel" id="mf-phone" inputmode="tel" value="${esc(m.lead_phone || '')}"></label></div>
+    <div class="sec"><h3>Lead</h3><div class="grid2"><label class="f">Contact / gang leader *<input type="text" id="mf-name" value="${esc(m.lead_name)}" placeholder="e.g. Rafiq (Labour Bridges)"></label><label class="f">Phone<input type="tel" id="mf-phone" inputmode="tel" value="${esc(m.lead_phone || '')}"><span id="mf-phone-warn" style="display:none;color:#B42318;font-size:12px;font-weight:600;line-height:1.35;margin-top:4px"></span></label></div>
       <div class="grid2"><label class="f">Site<select id="mf-site"><option value="">— choose site —</option>${projects.filter(p => !/head office/i.test(p.name)).map(p => `<option value="${p.id}"${p.id === m.conversation_id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
       <label class="f">Trade<input type="text" id="mf-trade" list="mf-trades" value="${esc(m.trade || '')}" placeholder="e.g. Steel fitters"><datalist id="mf-trades">${MOB_TRADES.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label></div></div>
     <div class="sec"><h3>Numbers</h3><div class="grid3" style="grid-template-columns:repeat(3,minmax(0,1fr))"><label class="f">Skilled<input type="number" id="mf-sk" inputmode="numeric" min="0" value="${m.skilled}"></label><label class="f">Unskilled<input type="number" id="mf-un" inputmode="numeric" min="0" value="${m.unskilled}"></label><label class="f">Total planned<input type="text" id="mf-tot" disabled value="${m.skilled + m.unskilled}"></label></div>
@@ -1567,6 +1574,7 @@ function openMob(m){
   });
   const tot = () => $('mf-tot').value = (parseInt($('mf-sk').value, 10) || 0) + (parseInt($('mf-un').value, 10) || 0);
   $('mf-sk').oninput = tot; $('mf-un').oninput = tot;
+  $('mf-phone').oninput = () => { const o = phoneTaken($('mf-phone').value, m.id), w = $('mf-phone-warn'); w.textContent = o ? '⚠ ' + dupMsg(o) : ''; w.style.display = o ? 'block' : 'none'; $('mf-phone').style.borderColor = o ? '#B42318' : ''; };
   $('mf-save').onclick = async () => {
     const source = sel.src === '__other' ? $('mf-src-other').value.trim() : sel.src;
     const row = { temperature: sel.temp, source, lead_name: $('mf-name').value.trim(), lead_phone: $('mf-phone').value.trim() || null, conversation_id: $('mf-site').value || null, trade: $('mf-trade').value.trim() || null,
@@ -1576,8 +1584,9 @@ function openMob(m){
     if (!row.lead_name) return $('mf-err').textContent = 'Enter the contact / gang leader name.';
     if (row.skilled + row.unskilled === 0) return $('mf-err').textContent = 'Enter how many skilled and unskilled workers are planned.';
     if (row.arrival === 'partial' && !(row.arrived_count > 0)) return $('mf-err').textContent = 'Enter how many have arrived.';
+    const dupe = phoneTaken(row.lead_phone, m.id); if (dupe) { $('mf-phone').oninput(); $('mf-phone').focus(); return $('mf-err').textContent = dupMsg(dupe); }
     const q = m.id ? sb.from('hr_mobilisation').update(row).eq('id', m.id) : sb.from('hr_mobilisation').insert(row);
-    const { error } = await q; if (error) return $('mf-err').textContent = error.message;
+    const { error } = await q; if (error) return $('mf-err').textContent = mobErr(error);
     closeDrawer(); toast(m.id ? 'Saved' : 'Lead added'); loadMob();
   };
   if (m.id) {
@@ -1596,7 +1605,7 @@ $('mob-share').onclick = async () => {
   L.sort((a, b) => (TEMP_RANK[a.temperature] ?? 1) - (TEMP_RANK[b.temperature] ?? 1) || mobDateCmp(a, b));
   L.forEach((m, i) => {
     const tot = m.skilled + m.unskilled;
-    txt += `\n${i + 1}. ${m.temperature === 'hot' ? '🔥 ' : m.temperature === 'cold' ? '❄️ ' : ''}*${siteName(m.conversation_id) || 'Site TBC'}*${m.trade ? ' — ' + m.trade : ''}\n   ${m.lead_name}${src ? '' : ' (' + m.source + ')'}${m.lead_phone ? ' · ' + m.lead_phone : ''}\n   ${tot} men (Skilled ${m.skilled}, Unskilled ${m.unskilled}) · Mobilising ${dmy(m.mobilise_date)}\n   ${VISIT[m.site_visit]} · ${m.arrival === 'not_yet' ? 'Not arrived yet' : 'Arrived ' + m.arrived_count + '/' + tot}${m.remarks ? '\n   Note: ' + m.remarks : ''}\n`;
+    txt += `\n*#${m.lead_no ?? i + 1}* ${m.temperature === 'hot' ? '🔥 ' : m.temperature === 'cold' ? '❄️ ' : ''}*${siteName(m.conversation_id) || 'Site TBC'}*${m.trade ? ' — ' + m.trade : ''}\n   ${m.lead_name}${src ? '' : ' (' + m.source + ')'}${m.lead_phone ? ' · ' + m.lead_phone : ''}\n   ${tot} men (Skilled ${m.skilled}, Unskilled ${m.unskilled}) · Mobilising ${dmy(m.mobilise_date)}\n   ${VISIT[m.site_visit]} · ${m.arrival === 'not_yet' ? 'Not arrived yet' : 'Arrived ' + m.arrived_count + '/' + tot}${m.remarks ? '\n   Note: ' + m.remarks : ''}\n`;
   });
   txt += src ? `\nPlease confirm the mobilisation dates and share the workers' details before travel. — CCI HR` : `\n— CCI HR`;
   try { if (navigator.share) { await navigator.share({ text: txt }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
