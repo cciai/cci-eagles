@@ -957,6 +957,13 @@
   .messages{position:relative;}
   .swipe-reply-ico{position:absolute;left:10px;width:32px;height:32px;border-radius:50%;background:var(--bg-card);border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:17px;opacity:0;pointer-events:none;z-index:2;transition:background .15s,color .15s;}
   .swipe-reply-ico.armed{background:var(--accent,#D9AB52);color:#14203A;border-color:transparent;}
+
+  /* install help on the sign-in screen */
+  .install-help{width:100%;max-width:340px;margin:18px auto 0;padding:14px 16px;border-radius:16px;background:var(--bg-card);border:1px solid var(--border);text-align:left;font-size:13.5px;line-height:1.5;color:var(--text-primary);}
+  .install-help b.t{display:block;font-size:14.5px;margin-bottom:6px;}
+  .install-help ol{margin:4px 0 0;padding-left:20px;} .install-help li{margin:3px 0;}
+  .install-help .warn{background:#FFF4DB;color:#7A5A12;border-radius:10px;padding:8px 10px;margin-bottom:8px;font-size:13px;}
+  .install-help .ib{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:4px;padding:12px;border:none;border-radius:12px;background:linear-gradient(135deg,#E6C27A,#B8913A);color:#14203A;font-weight:800;font-size:14.5px;cursor:pointer;}
 </style>
 </head>
 <body>
@@ -974,6 +981,7 @@
     <button class="btn" id="btn-login-pin">Sign in</button>
     <div id="login-status"></div>
     <div class="login-footer">First time? Entering a new PIN creates your account.</div>
+    <div id="install-help" class="install-help" style="display:none"></div>
   </div>
 
   <!-- DESKTOP SIDEBAR -->
@@ -7383,6 +7391,37 @@ $('btn-logout').onclick = async () => {
 };
 
 /* ---------------- INIT ---------------- */
+
+/* ---------- help people install EAGLES on their phone ---------- */
+(function installHelp(){
+  const box = document.getElementById('install-help'); if (!box) return;
+  const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  if (standalone) return;
+  const ua = navigator.userAgent || '';
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  if (!ios && !android) return;                                   // computers: nothing to install
+  const inApp = /FBAN|FBAV|Instagram|Line\/|WhatsApp|; wv\)|GSA\//i.test(ua);
+  const iosOtherBrowser = ios && /CriOS|FxiOS|EdgiOS/.test(ua);
+  let deferred = null;
+  const show = (html) => { box.innerHTML = html; box.style.display = 'block'; };
+  const iosSteps = () => show(`<b class="t">Install EAGLES on your iPhone</b>
+    ${inApp ? '<div class="warn">You opened this inside another app. Open it in <b>Safari</b> first: tap ⋯ or the compass icon, then “Open in Safari”.</div>' : ''}
+    <ol>${iosOtherBrowser ? '<li>Tap the <b>Share</b> icon in the address bar</li>' : '<li>In <b>Safari</b>, tap the <b>Share</b> button <span style="white-space:nowrap">(square with ↑ arrow)</span> at the bottom</li>'}
+    <li>Scroll down and tap <b>Add to Home Screen</b></li><li>Tap <b>Add</b>, then open EAGLES from your home screen and sign in there</li></ol>
+    <div style="font-size:12px;color:var(--text-muted);margin-top:6px">If you opened the link from WhatsApp, it may open inside WhatsApp: use “Open in Safari” first.</div>`);
+  const androidSteps = () => show(`<b class="t">Install EAGLES on your phone</b>
+    ${inApp ? '<div class="warn">You opened this inside another app. Tap ⋮ (top right) → <b>Open in Chrome</b> first.</div>' : ''}
+    <ol><li>In <b>Chrome</b>, tap <b>⋮</b> (top right)</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b></li><li>Open EAGLES from your home screen and sign in there</li></ol>`);
+  if (ios) iosSteps(); else androidSteps();
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); deferred = e;
+    show(`<b class="t">Install EAGLES on your phone</b><button class="ib" id="btn-install-app"><i class="ti ti-download"></i> Install EAGLES app</button>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:8px">It adds the gold eagle icon to your home screen.</div>`);
+    document.getElementById('btn-install-app').onclick = async () => { deferred.prompt(); const r = await deferred.userChoice; deferred = null; if (r.outcome === 'accepted') box.style.display = 'none'; else androidSteps(); };
+  });
+  window.addEventListener('appinstalled', () => { box.style.display = 'none'; });
+})();
 (async function init(){
   registerSW();
   const { data:{ session: s } } = await sb.auth.getSession();
