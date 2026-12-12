@@ -952,6 +952,11 @@
   .msg.mine:not(.system) .bubble{font-weight:400;}
   .msg:not(.system) .bubble .quote .qt{font-family:var(--font-chat);}
   .composer-pill textarea{font-family:var(--font-chat)!important;font-size:16px;}
+
+  /* swipe-to-reply arrow */
+  .messages{position:relative;}
+  .swipe-reply-ico{position:absolute;left:10px;width:32px;height:32px;border-radius:50%;background:var(--bg-card);border:1px solid var(--border);box-shadow:0 2px 8px rgba(0,0,0,.08);display:flex;align-items:center;justify-content:center;color:var(--text-secondary);font-size:17px;opacity:0;pointer-events:none;z-index:2;transition:background .15s,color .15s;}
+  .swipe-reply-ico.armed{background:var(--accent,#D9AB52);color:#14203A;border-color:transparent;}
 </style>
 </head>
 <body>
@@ -4046,16 +4051,39 @@ function attachReply(wrap, m){
   const btn = document.createElement('div'); btn.className = 'reply-btn'; btn.title = 'Reply'; btn.innerHTML = '<i class="ti ti-arrow-back-up"></i>';
   btn.onclick = (e) => { e.stopPropagation(); startReply(msgById[m.id] || m); };
   wrap.appendChild(btn);
-  // phone: swipe right on the bubble, or long-press
-  let x0 = null, y0 = null, dx = 0, lp = null, moved = false;
-  b.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; dx = 0; moved = false;
-    lp = setTimeout(() => { if (!moved) { if (navigator.vibrate) navigator.vibrate(15); openMsgMenu(msgById[m.id] || m, b); x0 = null; } }, 550); }, { passive: true });
-  b.addEventListener('touchmove', (e) => { if (x0 == null) return; const t = e.touches[0]; dx = t.clientX - x0; const dy = t.clientY - y0;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { moved = true; clearTimeout(lp); }
-    if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) { x0 = null; b.style.transform = ''; return; }
-    if (dx > 0) b.style.transform = `translateX(${Math.min(dx, 70)}px)`; }, { passive: true });
-  const end = () => { clearTimeout(lp); if (x0 != null && dx > 55) startReply(msgById[m.id] || m); x0 = null; b.style.transform = ''; };
-  b.addEventListener('touchend', end); b.addEventListener('touchcancel', end);
+  // phone: swipe right anywhere on the message to reply (like WhatsApp), or long-press for the menu
+  let x0 = null, y0 = null, dx = 0, lp = null, moved = false, axis = null, armed = false, ico = null;
+  const TRIGGER = 60, MAX = 84;
+  const reset = (animate) => {
+    wrap.style.transition = animate ? 'transform .22s cubic-bezier(.2,.8,.2,1)' : ''; wrap.style.transform = '';
+    if (ico) { ico.style.transition = 'opacity .18s'; ico.style.opacity = '0'; const old = ico; setTimeout(() => old.remove(), 220); ico = null; }
+  };
+  wrap.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    const t = e.touches[0];
+    if (t.clientX < 24) { x0 = null; return; }               // leave the screen edge to the phone's back gesture
+    x0 = t.clientX; y0 = t.clientY; dx = 0; moved = false; axis = null; armed = false; wrap.style.transition = '';
+    lp = setTimeout(() => { if (!moved) { if (navigator.vibrate) navigator.vibrate(15); openMsgMenu(msgById[m.id] || m, b); x0 = null; } }, 550);
+  }, { passive: true });
+  wrap.addEventListener('touchmove', (e) => {
+    if (x0 == null) return;
+    const t = e.touches[0], ddx = t.clientX - x0, ddy = t.clientY - y0;
+    if (Math.abs(ddx) > 6 || Math.abs(ddy) > 6) { moved = true; clearTimeout(lp); }
+    if (!axis && (Math.abs(ddx) > 8 || Math.abs(ddy) > 8)) axis = Math.abs(ddx) > Math.abs(ddy) * 1.2 && ddx > 0 ? 'x' : 'y';
+    if (axis !== 'x') return;
+    e.preventDefault();                                         // horizontal swipe: hold the chat still
+    dx = Math.max(0, ddx);
+    const pull = dx <= TRIGGER ? dx : TRIGGER + (dx - TRIGGER) * 0.3;   // rubber-band past the trigger
+    wrap.style.transform = `translateX(${Math.min(pull, MAX)}px)`;
+    if (!ico) { ico = document.createElement('div'); ico.className = 'swipe-reply-ico'; ico.innerHTML = '<i class="ti ti-arrow-back-up"></i>'; wrap.parentNode.insertBefore(ico, wrap); ico.style.top = (wrap.offsetTop + wrap.offsetHeight / 2 - 16) + 'px'; }
+    const k = Math.min(1, dx / TRIGGER);
+    ico.style.opacity = String(k); ico.style.transform = `scale(${0.5 + 0.5 * k})`;
+    const nowArmed = dx >= TRIGGER;
+    if (nowArmed && !armed && navigator.vibrate) navigator.vibrate(10);
+    armed = nowArmed; ico.classList.toggle('armed', armed);
+  }, { passive: false });
+  const end = () => { clearTimeout(lp); if (x0 != null && axis === 'x' && armed) startReply(msgById[m.id] || m); x0 = null; axis = null; reset(true); };
+  wrap.addEventListener('touchend', end); wrap.addEventListener('touchcancel', end);
   b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!matchMedia('(hover:none)').matches) openMsgMenu(msgById[m.id] || m, b); });
   const more = document.createElement('div'); more.className = 'reply-btn'; more.title = 'More'; more.style.marginTop = '32px'; more.innerHTML = '<i class="ti ti-dots"></i>';
   more.onclick = (e) => { e.stopPropagation(); openMsgMenu(msgById[m.id] || m, b); };
