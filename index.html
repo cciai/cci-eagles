@@ -945,6 +945,13 @@
   html.theme-force-light .cl-att{box-shadow:none!important;}
   html.theme-force-light .plus-sheet .pl-it i{box-shadow:none!important;}
   html.theme-force-light .owner-dash-card{box-shadow:0 6px 18px rgba(16,32,63,.16)!important;}
+
+  /* WhatsApp-style chat text: the phone's own font (San Francisco on iPhone, Roboto on Android) */
+  :root{--font-chat:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;}
+  .msg:not(.system) .bubble{font-family:var(--font-chat);font-size:15.5px;line-height:1.38;font-weight:400;letter-spacing:-0.1px;}
+  .msg.mine:not(.system) .bubble{font-weight:400;}
+  .msg:not(.system) .bubble .quote .qt{font-family:var(--font-chat);}
+  .composer-pill textarea{font-family:var(--font-chat)!important;font-size:16px;}
 </style>
 </head>
 <body>
