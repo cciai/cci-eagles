@@ -3407,7 +3407,11 @@ function renderMessage(m, target){
   const time = m.created_at ? new Date(m.created_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) : '';
   const tick = mine ? (m._pending ? ' <i class="ti ti-clock"></i>' : m._failed ? ' <i class="ti ti-alert-circle"></i> Not sent' : ' ' + tickHtml(m)) : '';
   const head = !mine ? `<div class="av">${esc(initials(m.ea_users?.name))}</div><div class="sender">${esc(m.ea_users?.name||'')} <span class="role">· ${esc(m.ea_users?.role||'')}</span></div>` : '';
-  if (m.msg_type === 'material' && /^\u{1F4C4} PO /u.test(m.content || '')) {
+  if (m.deleted_at) {
+    // any deleted message (incl. cards and system lines removed by the owner)
+    wrap.className = 'msg' + (mine ? ' mine' : '') + (cont ? ' cont' : '');
+    wrap.innerHTML = `${head}${delBubble(m, time)}`;
+  } else if (m.msg_type === 'material' && /^\u{1F4C4} PO /u.test(m.content || '')) {
     // PO issued to the supplier (posted by CAMELS): items and quantities only - no rates, no download
     wrap.className = 'msg';   // never 'mine' / grouped: posted by the Purchase Desk, not by the person it is filed under
     const pl = String(m.content).split('\n'), ph = pl.shift() || '', pf = pl.length && /^Issued to supplier/.test(pl[pl.length - 1]) ? pl.pop() : '';
@@ -3471,7 +3475,8 @@ function renderMessage(m, target){
       : `${head}<div class="bubble">${bodyHtml(m.content)}<div class="time">${m.edited_at ? '<span class="edited-tag">edited</span>' : ''}${time}${tick}</div></div>`;
   }
   if (m.id) { wrap.dataset.mid = m.id; msgById[m.id] = m; }
-  if ((m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'file' || m.msg_type === 'audio') && !m.deleted_at) {
+  // owner gets the message menu (reply / delete) on cards and system lines too
+  if ((m.msg_type === 'text' || m.msg_type === 'image' || m.msg_type === 'file' || m.msg_type === 'audio' || (me.role === 'owner' && m.id)) && !m.deleted_at) {
     if (m.reply_to) addQuote(wrap, m.reply_to);
     if (m.id || m._pending) attachReply(wrap, m);
   }
@@ -4265,7 +4270,7 @@ async function openMsgMenu(m, anchor){
   if (m.deleted_at) return;
   const mineMsg = m.sender_id === me.id, age = Date.now() - new Date(m.created_at).getTime();
   const canEdit = mineMsg && m.id && (m.msg_type === 'text' || m.msg_type === 'image') && age < 15 * 60000;
-  const canDel = m.id && ['text','image','file','audio'].includes(m.msg_type) && ((mineMsg && age < 2 * 86400000) || me.role === 'owner');
+  const canDel = m.id && (me.role === 'owner' || (['text','image','file','audio'].includes(m.msg_type) && mineMsg && age < 3 * 3600000));
   menu.innerHTML = `<div data-a="reply"><i class="ti ti-arrow-back-up"></i> Reply</div>${can ? '<div data-a="task"><i class="ti ti-checklist"></i> Make task</div>' : ''}${m.content ? '<div data-a="copy"><i class="ti ti-copy"></i> Copy text</div>' : ''}${m.msg_type === 'image' ? '<div data-a="save"><i class="ti ti-download"></i> Save photo</div>' : ''}${m.msg_type === 'file' ? '<div data-a="file"><i class="ti ti-download"></i> Download file</div>' : ''}${mineMsg && m.id ? '<div data-a="info"><i class="ti ti-info-circle"></i> Message info (seen by)</div>' : ''}${canEdit ? '<div data-a="edit"><i class="ti ti-pencil"></i> Edit</div>' : ''}${canDel ? '<div data-a="del" style="color:#C0392B"><i class="ti ti-trash"></i> Delete for everyone</div>' : ''}`;
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect(), mh = menu.offsetHeight, mw = menu.offsetWidth;
