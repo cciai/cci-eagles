@@ -123,7 +123,7 @@
     const a = s.att, n1 = x => (Math.round(Number(x || 0) * 100) / 100).toFixed(2);
     const wage = Math.min(a.paid, a.days), cells = [['Working Days', n1(a.days)], ['Present Days', n1((a.present || 0) + (a.nt || 0) + (a.hd || 0) * 0.5)],
       ['Paid Leaves', n1((a.pl || 0) + (a.autoPl || 0))]];
-    if (a.compOff) cells.push(['Comp Off (Sundays worked)', n1(a.compOff)]);
+    if (a.compOff) cells.push([a.balance ? 'Comp Off' : 'Comp Off (Sundays worked)', n1(a.compOff)]);
     cells.push(['Absent', n1(a.days - wage)], ['Wage Days', n1(wage)]);
     const cw = (W - 2 * M) / cells.length; y += 10;
     cells.forEach(([k, v], i) => {
@@ -134,6 +134,7 @@
       doc.splitTextToSize(k, cw - 6).slice(0, 2).forEach((ln, j) => T(ln, x + cw / 2, y + 31 + j * 7, { size: 6.2, color: MUTED, align: 'center' }));
     });
 
+    if (a.balance) T(`Leave balance at month end:  Paid leave ${a.balance.CL}  ·  Comp off ${a.balance.CO}`, M, y + 57, { size: 7.5, color: MUTED });
     // tables
     y += 72; const tw = (W - 2 * M - 16) / 2;
     const table = (x, title, head, rows) => {

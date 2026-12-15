@@ -8,7 +8,8 @@
 <link rel="icon" href="icon-192.png?v=4">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
-<script src="payslip.js?v=4" defer></script>
+<script src="payslip.js?v=5" defer></script>
+<script src="leave.js?v=1"></script>
 <link rel="stylesheet" href="fonts/barlow.css">
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=102">
 <style>
@@ -134,7 +135,7 @@ label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mu
 .reg td.c span{display:block;font-size:10.5px;opacity:.85}
 .reg td.tot{font-weight:700;padding:0 6px;background:#FAFBFC;min-width:38px}
 .k-P{background:var(--ok-bg);color:var(--ok)} .k-L{background:var(--late-bg);color:var(--late)} .k-A{background:var(--bad-bg);color:var(--bad)}
-.k-WO{background:#EDEFF3;color:#6B7586} .k-H{background:var(--blue-bg);color:var(--blue)} .k-PL{background:var(--purple-bg);color:var(--purple)}
+.k-WO{background:#EDEFF3;color:#6B7586} .k-H{background:var(--blue-bg);color:var(--blue)} .k-CL{background:var(--purple-bg);color:var(--purple)} .k-SL{background:#FCE4EC;color:#A3264F} .k-CO{background:#E2F5EF;color:#0F6E56}
 .k-UL{background:#FBE7D6;color:#9A3D0B} .k-HD{background:#FFF7E0;color:#8A6200} .k-MP{background:#D8F0E4;color:#14603E} .k-OD{background:#E0F2F7;color:#11607A}
 .k-F{box-shadow:inset 0 -3px 0 #D64545}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
@@ -244,7 +245,7 @@ table input,table select,table textarea{border-radius:8px!important;}
       <div class="kpis" id="att-kpis"></div>
       <div class="legend" style="margin-bottom:10px">
         <span><i class="k-P"></i>P on time</span><span><i class="k-L"></i>L late</span><span><i class="k-A"></i>A absent</span>
-        <span><i class="k-PL"></i>PL paid leave</span><span><i class="k-UL"></i>UL unpaid leave</span><span><i class="k-HD"></i>HD half day</span>
+        <span><i class="k-CL"></i>CL paid leave</span><span><i class="k-SL"></i>SL sick leave</span><span><i class="k-CO"></i>CO comp off</span><span><i class="k-UL"></i>UL unpaid leave</span><span><i class="k-HD"></i>HD half day</span>
         <span><i class="k-MP"></i>MP present (by HR)</span><span><i class="k-OD"></i>OD on duty</span><span><i class="k-WO"></i>WO week off</span><span><i class="k-H"></i>H holiday</span>
         <span><i style="background:#fff;box-shadow:inset 0 -3px 0 #D64545"></i>red line = flag (away from site / no GPS / missed Mark Out)</span>
       </div>
@@ -274,7 +275,7 @@ table input,table select,table textarea{border-radius:8px!important;}
       <div class="row" style="margin-bottom:12px">
         <h2 style="font-size:26px">Payroll summary</h2>
         <div class="spacer"></div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap" title="Every 3 missed Mark Outs in the month = ½ day LOP"><input type="checkbox" id="pay-miss-lop" checked> Apply missed sign-out LOP</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap" title="Every 3 missed Mark Outs in the month = ½ day LOP. From Jan 2027 also: after 3 late sign-ins, every 3 more = ½ day LOP"><input type="checkbox" id="pay-miss-lop" checked> Apply late / missed sign-out LOP</label>
         <input type="month" id="pay-month" style="width:170px">
         <button class="btn navy" id="pay-csv"><i class="ti ti-download"></i> Download (Excel)</button>
       </div>
@@ -290,7 +291,7 @@ table input,table select,table textarea{border-radius:8px!important;}
       <div class="row" style="margin-bottom:12px">
         <h2 style="font-size:26px">Payslips</h2>
         <div class="spacer"></div>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap" title="Every 3 missed Mark Outs in the month = ½ day LOP"><input type="checkbox" id="slip-miss-lop" checked> Apply missed sign-out LOP</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap" title="Every 3 missed Mark Outs in the month = ½ day LOP. From Jan 2027 also: after 3 late sign-ins, every 3 more = ½ day LOP"><input type="checkbox" id="slip-miss-lop" checked> Apply late / missed sign-out LOP</label>
         <input type="month" id="slip-month" style="width:170px">
         <button class="btn gold" id="slip-pub"><i class="ti ti-send"></i> Publish selected</button>
       </div>
@@ -309,10 +310,11 @@ table input,table select,table textarea{border-radius:8px!important;}
         <div class="spacer"></div>
         <input type="date" id="hol-date" style="width:170px">
         <input type="text" id="hol-name" placeholder="Holiday name, e.g. Pongal" style="width:240px">
+        <select id="hol-kind" style="width:150px" title="National and festival = the 9 statutory Tamil Nadu holidays (always paid, never sandwiched)"><option value="company">Company</option><option value="festival">Festival</option><option value="national">National</option></select>
         <button class="btn gold" id="hol-add"><i class="ti ti-plus"></i> Add</button>
       </div>
       <div class="card scroll" style="padding:0;max-width:720px"><table class="tbl" id="hol-table"></table></div>
-      <div class="muted" style="font-size:12px;margin-top:8px">Holidays apply to all staff and show as H in the register. Sundays are week offs automatically.</div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Holidays apply to all staff and show as H in the register. Sundays are week offs automatically. National (4) and festival (5) holidays are the statutory Tamil Nadu holidays: always paid and never counted under the sandwich rule. Company holidays follow the sandwich rule.</div>
     </section>
 
     <!-- MOBILISATION -->
@@ -366,7 +368,7 @@ async function rpc(fn, args){ const { data, error } = await sb.rpc(fn, args || {
 
 let me = null, isOwner = false, staff = [], projects = [];
 const KIND = {
-  leave_paid:{code:'PL',label:'Paid leave'}, leave_unpaid:{code:'UL',label:'Unpaid leave'}, half_day:{code:'HD',label:'Half day'},
+  leave_paid:{code:'CL',label:'Paid leave'}, leave_sick:{code:'SL',label:'Sick leave (from paid leave)'}, comp_off:{code:'CO',label:'Comp off'}, leave_unpaid:{code:'UL',label:'Unpaid leave'}, half_day:{code:'HD',label:'Half day'},
   week_off:{code:'WO',label:'Week off'}, holiday:{code:'H',label:'Holiday'}, present_manual:{code:'MP',label:'Present (by HR)'}, on_duty:{code:'OD',label:'On duty elsewhere'},
 };
 
@@ -417,10 +419,8 @@ document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.datas
 async function loadStaff(){ staff = await rpc('ea_hr_staff'); }
 
 /* ---------- month data + day classification ---------- */
-async function loadMonth(mv){
-  const [y, m] = mv.split('-').map(Number);
-  const from = iso(new Date(y, m-1, 1)), to = iso(new Date(y, m, 0));
-  const dates = []; for (let d = new Date(y, m-1, 1); d.getMonth() === m-1; d.setDate(d.getDate()+1)) dates.push(iso(d));
+async function loadRange(from, to){
+  const dates = []; for (let d = new Date(from + 'T00:00:00'); iso(d) <= to; d.setDate(d.getDate()+1)) dates.push(iso(d));
   const [entries, ds, hol, prof] = await Promise.all([
     rpc('ea_hr_attendance', { p_from: from, p_to: to }),
     sb.from('hr_day_status').select('*').gte('day', from).lte('day', to).then(r => { if (r.error) throw r.error; return r.data; }),
@@ -429,9 +429,22 @@ async function loadMonth(mv){
   ]);
   const byE = {}; (entries||[]).forEach(e => (byE[e.user_id + '|' + e.entry_date] = byE[e.user_id + '|' + e.entry_date] || []).push(e));
   const byS = {}; (ds||[]).forEach(s => byS[s.user_id + '|' + s.day] = s);
-  const holMap = {}; (hol||[]).forEach(h => holMap[h.day] = h.name);
+  const holMap = {}, holKind = {}; (hol||[]).forEach(h => { holMap[h.day] = h.name; holKind[h.day] = h.kind || 'company'; });
   const profMap = {}; prof.forEach(p => profMap[p.user_id] = p);
-  return { y, m, from, to, dates, byE, byS, holMap, profMap, label: new Date(y, m-1, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' }) };
+  return { from, to, dates, byE, byS, holMap, holKind, profMap };
+}
+async function loadMonth(mv){
+  const [y, m] = mv.split('-').map(Number);
+  const R = await loadRange(iso(new Date(y, m-1, 1)), iso(new Date(y, m, 0)));
+  return Object.assign(R, { y, m, label: new Date(y, m-1, 1).toLocaleDateString('en-GB', { month:'long', year:'numeric' }) });
+}
+// one day in the form the leave engine (leave.js) expects
+const STATUS_CODE = { leave_paid:'CL', leave_sick:'SL', comp_off:'CO', leave_unpaid:'UL', half_day:'HD', week_off:'WO', holiday:'H', present_manual:'MP', on_duty:'OD' };
+function dayCode(R, st, ds){
+  const x = classify(R, st, ds), holKind = R.holKind[ds] || null;
+  if (x.s) return { ds, code: STATUS_CODE[x.s.kind], explicit: true, holKind };
+  if (x.ents && x.ents.length) return { ds, code: dow(ds) === 0 ? 'SUNW' : R.holMap[ds] ? 'HW' : x.code, holKind };
+  return { ds, code: x.nt ? 'NT' : (['H','WO','A'].includes(x.code) ? x.code : ''), holKind };
 }
 function classify(M, st, ds){
   const ents = M.byE[st.id + '|' + ds] || [], s = M.byS[st.id + '|' + ds], p = M.profMap[st.id] || {};
@@ -453,7 +466,7 @@ function classify(M, st, ds){
   return { code: '' };
 }
 function counts(M, st){
-  const c = { P:0, L:0, A:0, PL:0, UL:0, HD:0, MP:0, OD:0, WO:0, H:0, SunW:0, NT:0, flags:0, hours:0 };
+  const c = { P:0, L:0, A:0, CL:0, SL:0, CO:0, UL:0, HD:0, MP:0, OD:0, WO:0, H:0, SunW:0, NT:0, flags:0, hours:0 };
   M.dates.forEach(ds => {
     const x = classify(M, st, ds);
     if (x.sunday) { c.SunW++; } else if (x.code && c[x.code] !== undefined) c[x.code]++; else if (x.nt) c.NT++;
@@ -484,14 +497,14 @@ function renderGrid(){
       return `<td class="c ${cls}" data-u="${st.id}" data-d="${ds}"><b>${x.code}${x.sunday ? '*' : ''}</b>${sub}</td>`;
     }).join('');
     return `<tr><td class="name">${esc(st.name)}<div class="muted" style="font-weight:400;font-size:11px">${esc(st.projects || '')}</div></td>${cells}
-      <td class="tot" style="color:var(--ok)">${c.P + c.L + c.MP + c.OD}</td><td class="tot" style="color:var(--late)">${c.L}</td><td class="tot" style="color:var(--bad)">${c.A}</td><td class="tot" style="color:var(--purple)">${c.PL + c.UL + c.HD}</td></tr>`;
+      <td class="tot" style="color:var(--ok)">${c.P + c.L + c.MP + c.OD}</td><td class="tot" style="color:var(--late)">${c.L}</td><td class="tot" style="color:var(--bad)">${c.A}</td><td class="tot" style="color:var(--purple)">${c.CL + c.SL + c.CO + c.UL + c.HD}</td></tr>`;
   }).join('');
   $('att-grid').innerHTML = `<thead><tr><th class="name">Staff</th>${th}<th>Pres</th><th>Late</th><th>Abs</th><th>Leave</th></tr></thead><tbody>${rows}</tbody>`;
   $('att-grid').querySelectorAll('td.c').forEach(td => td.onclick = () => openDay(td.dataset.u, td.dataset.d));
   // KPIs for today (or last day of month if viewing a past month)
   const ref = today() >= M.from && today() <= M.to ? today() : M.to;
   let inn = 0, late = 0, abs = 0, leave = 0, flags = 0;
-  list.forEach(st => { const x = classify(M, st, ref); if (['P','L','MP','OD'].includes(x.code)) inn++; if (x.code === 'L') late++; if (x.code === 'A') abs++; if (['PL','UL','HD'].includes(x.code)) leave++; if (x.flag) flags++; });
+  list.forEach(st => { const x = classify(M, st, ref); if (['P','L','MP','OD'].includes(x.code)) inn++; if (x.code === 'L') late++; if (x.code === 'A') abs++; if (['CL','SL','CO','UL','HD'].includes(x.code)) leave++; if (x.flag) flags++; });
   $('att-kpis').innerHTML = [[inn,'Present on ' + fmtDate(ref,{day:'2-digit',month:'short'})],[late,'Late'],[abs,'Absent'],[leave,'On leave'],[flags,'Flagged marks'],[list.length,'Active staff']]
     .map(([v,l]) => `<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join('');
 }
@@ -576,15 +589,15 @@ function download(name, rows){
 }
 $('att-csv').onclick = () => {
   if (!M) return;
-  const head = ['Staff','Projects','Present','Late','Absent','Paid leave','Unpaid leave','Half day','Manual present','On duty','Week off','Holiday','Sunday worked','Hours','Flags']
+  const head = ['Staff','Projects','Present','Late','Absent','CL','SL','CO','Unpaid leave','Half day','Manual present','On duty','Week off','Holiday','Sunday worked','Hours','Flags']
     .concat(M.dates.map(ds => fmtDate(ds, { day:'2-digit', month:'short' }) + ' ' + fmtDate(ds, { weekday:'short' })));
   const out = [[`EAGLES attendance register — ${M.label}`], [], head];
   staff.filter(s => s.active !== false).forEach(st => {
     const c = counts(M, st);
-    out.push([st.name, st.projects || '', c.P + c.L, c.L, c.A, c.PL, c.UL, c.HD, c.MP, c.OD, c.WO, c.H, c.SunW, c.hours.toFixed(1), c.flags]
+    out.push([st.name, st.projects || '', c.P + c.L, c.L, c.A, c.CL, c.SL, c.CO, c.UL, c.HD, c.MP, c.OD, c.WO, c.H, c.SunW, c.hours.toFixed(1), c.flags]
       .concat(M.dates.map(ds => { const x = classify(M, st, ds); return x.code ? `${x.code}${x.tIn ? ' ' + x.tIn + '-' + (x.tOut || '') : ''}` : ''; })));
   });
-  out.push([], ['P on time · L late · A absent · PL paid leave · UL unpaid leave · HD half day · MP present marked by HR · OD on duty · WO week off · H holiday']);
+  out.push([], ['P on time · L late · A absent · CL paid leave · SL sick leave · CO comp off · UL unpaid leave · HD half day · MP present marked by HR · OD on duty · WO week off · H holiday']);
   download(`EAGLES_HR_Attendance_${M.from.slice(0,7)}.csv`, out);
 };
 
@@ -603,7 +616,7 @@ async function dayPdf(withPrev){
     await loadScript('https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js');
     const D = (M && ds >= M.from && ds <= M.to) ? M : await loadMonth(ds.slice(0,7));
     const list = staff.filter(s => s.active !== false);
-    const label = { P:'Present', L:'Late', A:'Absent', PL:'Paid leave', UL:'Unpaid leave', HD:'Half day', MP:'Present (by HR)', OD:'On duty', WO:'Week off', H:'Holiday', '':'—' };
+    const label = { P:'Present', L:'Late', A:'Absent', CL:'Paid leave', SL:'Sick leave', CO:'Comp off', UL:'Unpaid leave', HD:'Half day', MP:'Present (by HR)', OD:'On duty', WO:'Week off', H:'Holiday', '':'—' };
     const rows = list.map(st => {
       const x = classify(D, st, ds);
       const e = (x.ents || [])[0];
@@ -624,7 +637,7 @@ async function dayPdf(withPrev){
     });
     const n = (f) => rows.filter(f).length;
     const pres = n(r => ['P','L','MP','OD'].includes(r.code) || r.x.sunday), late = n(r => r.code === 'L'), abs = n(r => r.code === 'A'),
-          leave = n(r => ['PL','UL','HD'].includes(r.code)), onsite = n(r => r.tout === 'on site'), flags = n(r => r.x.flag);
+          leave = n(r => ['CL','SL','CO','UL','HD'].includes(r.code)), onsite = n(r => r.tout === 'on site'), flags = n(r => r.x.flag);
     const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'pt', format: 'a4' });
     const W = doc.internal.pageSize.getWidth();
     doc.setFillColor(22, 36, 58); doc.rect(0, 0, W, 78, 'F');
@@ -643,7 +656,7 @@ async function dayPdf(withPrev){
       doc.setTextColor(20, 32, 58); doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.text(String(v), x + 10, 124);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(91, 102, 120); doc.text(t, x + 10, 137);
     });
-    const tint = { P:[223,243,233], L:[255,241,214], A:[253,226,225], PL:[239,231,252], UL:[251,231,214], HD:[255,247,224], MP:[216,240,228], OD:[224,242,247], WO:[237,239,243], H:[227,236,252] };
+    const tint = { P:[223,243,233], L:[255,241,214], A:[253,226,225], CL:[239,231,252], SL:[252,228,236], CO:[226,245,239], UL:[251,231,214], HD:[255,247,224], MP:[216,240,228], OD:[224,242,247], WO:[237,239,243], H:[227,236,252] };
     doc.autoTable({
       startY: 158, margin: { left: 36, right: 36 },
       head: [['#', 'Staff', 'Site', 'Status', 'Mark In', 'Mark Out', 'Hours', 'Remarks / flags']],
@@ -1128,6 +1141,7 @@ async function loadPayroll(){
     P = await loadMonth($('pay-month').value);
     const { data: sal } = await sb.from('hr_salary').select('*').lte('effective_from', P.to).order('effective_from', { ascending:false });
     P.sal = {}; (sal||[]).forEach(r => { if (!P.sal[r.user_id]) P.sal[r.user_id] = r; });
+    await loadYearToDate(P);
     renderPayroll();
   } catch (e) { $('pay-table').innerHTML = `<tr><td style="padding:20px;color:var(--bad)">Could not load: ${esc(e.message)}</td></tr>`; }
 }
@@ -1145,7 +1159,32 @@ function leaveAllowance(uid){
   return anniv <= P.from ? 2 : 1;
 }
 function missedOuts(st){ return P.dates.filter(d => d >= MISS_FROM && (P.byE[st.id + '|' + d] || []).some(e => e.auto_closed)).length; }
+const isNewPolicy = R => R.from >= CCILeave.START;
+// policy CCI/HR/POL/01 needs the whole year so far (leave balances, comp off, sandwich across months)
+async function loadYearToDate(R){
+  if (!isNewPolicy(R)) return;
+  const y = R.from.slice(0, 4);
+  R.Y = await loadRange(y + '-01-01', R.to);
+}
+function leaveOf(st){
+  const doj = (P.Y.profMap[st.id] || {}).date_of_joining || null;
+  const L = CCILeave.ledger({ days: P.Y.dates.map(ds => dayCode(P.Y, st, ds)), doj });
+  return { L, m: L.months[P.from.slice(0, 7)] || { used: {CL:0,CO:0}, sick: 0, credit: {CL:0,CO:0}, covered: 0, lop: {absent:0,unpaid:0,uncovered:0,halfday:0,sandwich:0}, lopTotal: 0, sandwichDays: [], coLapsed: 0 }, doj };
+}
+function payRowNew(st){
+  const c = counts(P, st); const days = P.dates.length;
+  const present = c.P + c.L + c.MP + c.OD;
+  const { L, m, doj } = leaveOf(st);
+  const missed = missedOuts(st), missLop = Math.floor(missed / MISS_PER_HALF_DAY) * 0.5, lateLop = CCILeave.lateLop(c.L);
+  const applyOn = $('pay-miss-lop').checked, applied = applyOn ? missLop + lateLop : 0;
+  const paid = Math.max(0, present + c.WO + c.SunW + c.H + c.NT + c.HD * 0.5 + m.covered - m.lop.sandwich - applied);
+  const lop = Math.round((m.lopTotal + applied) * 100) / 100;
+  const s = P.sal[st.id]; const gross = s ? ['basic','hra','conveyance','special_allowance','other_allowance'].reduce((t,k) => t + Number(s[k]||0), 0) : null;
+  const earned = gross != null ? gross * Math.min(paid, days) / days : null;
+  return { st, c, days, present, paid: Math.round(paid * 100) / 100, lop, gross, earned, missed, missLop, lateLop, applied, m, bal: L.balance, coExpiry: L.coExpiry, doj };
+}
 function payRow(st){
+  if (isNewPolicy(P)) return payRowNew(st);
   const c = counts(P, st); const days = P.dates.length;
   const present = c.P + c.L + c.MP + c.OD;
   const missed = missedOuts(st);
@@ -1153,25 +1192,48 @@ function payRow(st){
   const applied = $('pay-miss-lop').checked ? missLop : 0;
   const allow = leaveAllowance(st.id);
   // monthly paid leave allowance covers absent days and half days, after any paid leave HR has marked
-  const autoPL = Math.min(Math.max(0, allow - c.PL), c.A + c.HD * 0.5);
+  const PLm = c.CL + c.SL + c.CO;
+  const autoPL = Math.min(Math.max(0, allow - PLm), c.A + c.HD * 0.5);
   // each Sunday worked = 0.75 day comp off, adjusted against absent days / half days left after paid leave (same month)
   const compEarned = c.SunW * COMP_OFF_PER_SUNDAY;
   const compUsed = Math.min(compEarned, Math.max(0, c.A + c.HD * 0.5 - autoPL));
   // a worked Sunday is still the paid weekly off (counted with week offs)
-  const paid = Math.max(0, present + c.PL + autoPL + compUsed + c.WO + c.SunW + c.H + c.NT + c.HD * 0.5 - applied);
+  const paid = Math.max(0, present + PLm + autoPL + compUsed + c.WO + c.SunW + c.H + c.NT + c.HD * 0.5 - applied);
   const lop = Math.max(0, c.A + c.UL + c.HD * 0.5 + applied - autoPL - compUsed);
   const s = P.sal[st.id]; const gross = s ? ['basic','hra','conveyance','special_allowance','other_allowance'].reduce((t,k) => t + Number(s[k]||0), 0) : null;
   const earned = gross != null ? gross * Math.min(paid, days) / days : null;
   return { st, c, days, present, paid, lop, gross, earned, missed, missLop, applied, allow, autoPL, compEarned, compUsed };
 }
 function renderPayroll(){
+  if (isNewPolicy(P)) return renderPayrollNew();
   const rows = staff.filter(s => s.active !== false).map(payRow);
   $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th><th class="num">Paid leave</th><th class="num">Unpaid leave</th><th class="num">Half day</th><th class="num">Absent</th><th class="num">Week off</th><th class="num">Holiday</th><th class="num">Sun worked</th><th class="num" title="0.75 day per Sunday worked, adjusted against absent days in the same month">Comp off used</th><th class="num" title="Working days before attendance went live on 24 Nov 2026 — paid in full">Not tracked</th><th class="num" title="Days without Mark Out (auto-closed)">Missed sign-out</th><th class="num" title="Every 3 missed sign-outs = ½ day">Sign-out LOP</th><th class="num">Paid days</th><th class="num">LOP days</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
-    rows.map(r => `<tr><td><b>${esc(r.st.name)}</b></td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td><td class="num" title="Allowance ${r.allow}/month">${r.c.PL + r.autoPL}<span class="muted" style="font-size:11px"> /${r.allow}</span></td><td class="num">${r.c.UL}</td><td class="num">${r.c.HD}</td>
+    rows.map(r => `<tr><td><b>${esc(r.st.name)}</b></td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td><td class="num" title="Allowance ${r.allow}/month">${r.c.CL + r.c.SL + r.c.CO + r.autoPL}<span class="muted" style="font-size:11px"> /${r.allow}</span></td><td class="num">${r.c.UL}</td><td class="num">${r.c.HD}</td>
       <td class="num" style="color:${r.c.A?'var(--bad)':'inherit'}">${r.c.A}</td><td class="num">${r.c.WO}</td><td class="num">${r.c.H}</td><td class="num">${r.c.SunW}</td><td class="num" title="Earned ${r.compEarned}">${r.compUsed ? r.compUsed : (r.compEarned ? '0' : '–')}${r.compEarned ? '<span class="muted" style="font-size:11px"> /' + r.compEarned + '</span>' : ''}</td><td class="num">${r.c.NT}</td>
       <td class="num" style="${r.missed >= MISS_PER_HALF_DAY ? 'color:var(--bad);font-weight:700' : r.missed ? 'color:#B7791F;font-weight:700' : ''}">${r.missed}${r.missed && r.missed < MISS_PER_HALF_DAY ? ' <span class="muted" style="font-weight:400">(' + (MISS_PER_HALF_DAY - r.missed) + ' to LOP)</span>' : ''}</td>
       <td class="num" style="${r.missLop ? 'color:var(--bad);font-weight:700' : ''}">${r.missLop ? (r.applied ? '' : '<s>') + r.missLop + (r.applied ? '' : '</s> waived') : '–'}</td>
       <td class="num"><b>${r.paid}</b></td><td class="num">${r.lop}</td><td class="num">${r.gross != null ? money(r.gross) : '<span class="muted">not set</span>'}</td><td class="num"><b>${r.earned != null ? money(r.earned) : ''}</b></td></tr>`).join('') + '</tbody>';
+}
+function renderPayrollNew(){
+  const rows = staff.filter(s => s.active !== false).map(payRow);
+  const n = v => v ? v : '–', b = (v, warn) => `<td class="num" style="${v && warn ? 'color:var(--bad);font-weight:700' : ''}">${n(v)}</td>`;
+  const used = r => `<td class="num" title="Paid leave taken (incl. sick leave)">${n(r.m.used.CL)}${r.m.sick ? ` <span class="muted" style="font-size:11px">(${r.m.sick} sick)</span>` : ''}</td><td class="num">${n(r.m.used.CO)}</td>`;
+  $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th>
+    <th class="num" title="1 a month in the first 6 months, 2 a month after">Paid leave</th><th class="num" title="Comp off taken">Comp off</th><th class="num">Unpaid</th><th class="num">Half day</th><th class="num" title="No Mark In and no leave marked by HR — LOP">Absent</th>
+    <th class="num" title="Sundays / company holidays counted as leave under the sandwich rule (LOP part in brackets)">Sandwich</th><th class="num" title="Sundays and holidays worked — 1 comp off each">Sun/hol worked</th>
+    <th class="num" title="More than 3 late: notice. After that every 3 late = ½ day">Late LOP</th><th class="num" title="Every 3 missed sign-outs = ½ day">Sign-out LOP</th>
+    <th class="num">Paid days</th><th class="num">LOP days</th><th class="num" title="Balance at the end of this month">Balance paid leave / comp off</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
+    rows.map(r => {
+      const sw = r.m.sandwichDays.length, swl = r.m.lop.sandwich;
+      const worked = r.m.credit.CO;
+      return `<tr><td><b>${esc(r.st.name)}</b>${r.doj ? '' : '<div style="color:var(--bad);font-size:11px">Date of joining missing — credited 2 a month</div>'}</td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td>
+      ${used(r)}<td class="num">${n(r.c.UL)}</td><td class="num">${n(r.c.HD)}</td>${b(r.c.A, true)}
+      <td class="num" title="${r.m.sandwichDays.map(x => fmtDate(x.ds)).join(', ')}">${sw ? sw + (swl ? ` <span style="color:var(--bad)">(${swl} LOP)</span>` : '') : '–'}</td><td class="num">${n(worked)}</td>
+      <td class="num" style="${r.lateLop ? 'color:var(--bad);font-weight:700' : ''}">${r.lateLop ? ($('pay-miss-lop').checked ? r.lateLop : '<s>' + r.lateLop + '</s> waived') : (r.c.L > 3 ? '<span class="muted">notice</span>' : '–')}</td>
+      <td class="num" style="${r.missLop ? 'color:var(--bad);font-weight:700' : ''}">${r.missLop ? ($('pay-miss-lop').checked ? r.missLop : '<s>' + r.missLop + '</s> waived') : (r.missed ? `<span class="muted">${r.missed} missed</span>` : '–')}</td>
+      <td class="num"><b>${r.paid}</b></td><td class="num" style="${r.lop ? 'color:var(--bad)' : ''}">${n(r.lop)}</td>
+      <td class="num" style="white-space:nowrap" title="${r.coExpiry ? 'Earliest comp off lapses ' + fmtDate(r.coExpiry) : ''}">${r.bal.CL} / ${r.bal.CO}</td>
+      <td class="num">${r.gross != null ? money(r.gross) : '<span class="muted">not set</span>'}</td><td class="num"><b>${r.earned != null ? money(r.earned) : ''}</b></td></tr>`; }).join('') + '</tbody>';
 }
 $('pay-month').onchange = loadPayroll;
 
@@ -1182,6 +1244,7 @@ async function loadSlips(){
   try {
     const mv = $('slip-month').value;
     P = await loadMonth(mv);
+    await loadYearToDate(P);
     const [sal, prof, bank, pub] = await Promise.all([
       sb.from('hr_salary').select('*').lte('effective_from', P.to).order('effective_from', { ascending:false }).then(r => r.data || []),
       sb.from('hr_staff_profiles').select('*').then(r => r.data || []),
@@ -1203,7 +1266,8 @@ function slipFor(st){
   const p = SL.prof[st.id] || {}, b = SL.bank[st.id] || {};
   return CCIPay.compute({ month: SL.mv, sal: s, extra: SL.extra[st.id] || {},
     emp: { name: st.name, code: p.emp_code, desig: p.designation, dept: p.department, doj: p.date_of_joining, pan: b.pan, uan: b.uan, esi_no: b.esi_no, bank: b.bank_name, account_no: b.account_no },
-    att: { days: r.days, paid: Math.round(r.paid * 4) / 4, compOff: r.compUsed, sunW: r.c.SunW, wo: r.c.WO, hol: r.c.H, present: r.present, nt: r.c.NT, pl: r.c.PL, autoPl: r.autoPL, allow: r.allow, ul: r.c.UL, hd: r.c.HD, absent: r.c.A, missLop: r.applied } });
+    att: r.m ? { days: r.days, paid: Math.round(r.paid * 4) / 4, compOff: r.m.used.CO, sunW: r.c.SunW, wo: r.c.WO, hol: r.c.H, present: r.present, nt: r.c.NT, pl: r.m.used.CL, autoPl: 0, ul: r.c.UL, hd: r.c.HD, absent: r.c.A, missLop: r.applied,
+                 balance: r.bal } : { days: r.days, paid: Math.round(r.paid * 4) / 4, compOff: r.compUsed, sunW: r.c.SunW, wo: r.c.WO, hol: r.c.H, present: r.present, nt: r.c.NT, pl: r.c.CL + r.c.SL + r.c.CO, autoPl: r.autoPL, allow: r.allow, ul: r.c.UL, hd: r.c.HD, absent: r.c.A, missLop: r.applied } });
 }
 function renderSlips(){
   const list = staff.filter(s => s.active !== false);
@@ -1245,8 +1309,15 @@ $('slip-pub').onclick = async () => {
 $('pay-miss-lop').onchange = () => { if (P) renderPayroll(); };
 $('pay-csv').onclick = () => {
   if (!P) return;
+  if (isNewPolicy(P)) {
+    const out = [[`EAGLES payroll summary — ${P.label} (policy CCI/HR/POL/01)`], [], ['Staff','Days in month','Present','Late','Paid leave','of which sick','Comp off','Unpaid leave','Half day','Absent','Sandwich days','Sandwich LOP','Sundays/holidays worked','Late LOP','Missed sign-out LOP','Paid days','LOP days','Balance paid leave','Balance comp off','Monthly gross','Earned gross']];
+    staff.filter(s => s.active !== false).map(payRow).forEach(r => out.push([r.st.name, r.days, r.present, r.c.L, r.m.used.CL, r.m.sick, r.m.used.CO, r.c.UL, r.c.HD, r.c.A, r.m.sandwichDays.length, r.m.lop.sandwich, r.m.credit.CO,
+      $('pay-miss-lop').checked ? r.lateLop : 0, $('pay-miss-lop').checked ? r.missLop : 0, r.paid, r.lop, r.bal.CL, r.bal.CO, r.gross ?? '', r.earned != null ? Math.round(r.earned) : '']));
+    out.push([], ['Paid days = present + week offs + Sundays worked + holidays + leave covered by balance + half of half days - sandwich LOP - late LOP - missed sign-out LOP. Absent without information and unpaid leave are LOP. Earned gross = monthly gross x paid days / days in month.']);
+    return download(`EAGLES_HR_Payroll_Summary_${P.from.slice(0,7)}.csv`, out);
+  }
   const out = [[`EAGLES payroll summary — ${P.label}`], [], ['Staff','Days in month','Present','Late','Paid leave','Unpaid leave','Half day','Absent','Week off','Holiday','Sunday worked','Not tracked (before go-live)','Missed sign-out (days)','Missed sign-out LOP','Paid days','LOP days','Monthly gross','Earned gross']];
-  staff.filter(s => s.active !== false).map(payRow).forEach(r => out.push([r.st.name, r.days, r.present, r.c.L, r.c.PL, r.c.UL, r.c.HD, r.c.A, r.c.WO, r.c.H, r.c.SunW, r.c.NT, r.missed, r.applied, r.paid, r.lop, r.gross ?? '', r.earned != null ? Math.round(r.earned) : '']));
+  staff.filter(s => s.active !== false).map(payRow).forEach(r => out.push([r.st.name, r.days, r.present, r.c.L, r.c.CL + r.c.SL + r.c.CO, r.c.UL, r.c.HD, r.c.A, r.c.WO, r.c.H, r.c.SunW, r.c.NT, r.missed, r.applied, r.paid, r.lop, r.gross ?? '', r.earned != null ? Math.round(r.earned) : '']));
   out.push([], [`Paid days = present + paid leave + week off + holiday + not tracked (before 24 Nov 2026 go-live) + half of half days. LOP = absent + unpaid leave + half of half days + missed sign-out LOP (every 3 days without Mark Out = half day${$('pay-miss-lop').checked ? '' : '; WAIVED this month'}). Earned gross = monthly gross x paid days / days in month. PF/ESI/PT not deducted.`]);
   download(`EAGLES_HR_Payroll_Summary_${P.from.slice(0,7)}.csv`, out);
 };
@@ -1624,8 +1695,16 @@ async function loadHolidays(){
   const y = new Date().getFullYear();
   const { data, error } = await sb.from('hr_holidays').select('*').gte('day', `${y-1}-01-01`).order('day');
   if (error) { $('hol-table').innerHTML = `<tr><td style="color:var(--bad)">${esc(error.message)}</td></tr>`; return; }
-  $('hol-table').innerHTML = `<thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th></th></tr></thead><tbody>` +
-    ((data||[]).map(h => `<tr><td>${fmtDate(h.day)}</td><td>${fmtDate(h.day,{weekday:'long'})}</td><td><b>${esc(h.name)}</b></td><td><button class="btn small danger" data-del="${h.day}">Remove</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">No holidays added yet.</td></tr>') + '</tbody>';
+  const yrs = {}; (data||[]).forEach(h => { const k = h.day.slice(0,4); yrs[k] = yrs[k] || { national:0, festival:0 }; if (yrs[k][h.kind] !== undefined) yrs[k][h.kind]++; });
+  const warn = Object.entries(yrs).filter(([y, v]) => y >= '2027' && v.festival !== 5).map(([y, v]) => `${y}: ${v.festival} festival holidays marked (law requires 5)`);
+  $('hol-table').innerHTML = `<thead><tr><th>Date</th><th>Day</th><th>Holiday</th><th>Type</th><th></th></tr></thead><tbody>` +
+    (warn.length ? `<tr><td colspan="5" style="color:var(--bad);font-size:12.5px">⚠ ${warn.map(esc).join(' · ')}</td></tr>` : '') +
+    ((data||[]).map(h => `<tr><td>${fmtDate(h.day)}</td><td>${fmtDate(h.day,{weekday:'long'})}</td><td><b>${esc(h.name)}</b></td>
+      <td><select data-kind="${h.day}" style="width:120px">${['company','festival','national'].map(k => `<option value="${k}" ${k === (h.kind || 'company') ? 'selected' : ''}>${k[0].toUpperCase() + k.slice(1)}</option>`).join('')}</select></td>
+      <td><button class="btn small danger" data-del="${h.day}">Remove</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted">No holidays added yet.</td></tr>') + '</tbody>';
+  $('hol-table').querySelectorAll('[data-kind]').forEach(sel => sel.onchange = async () => {
+    const { error } = await sb.from('hr_holidays').update({ kind: sel.value }).eq('day', sel.dataset.kind); if (error) return toast(error.message, true); toast('Holiday type saved'); loadHolidays();
+  });
   $('hol-table').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
     if (!confirm('Remove this holiday?')) return;
     const { error } = await sb.from('hr_holidays').delete().eq('day', b.dataset.del); if (error) return toast(error.message, true); loadHolidays();
@@ -1634,7 +1713,7 @@ async function loadHolidays(){
 $('hol-add').onclick = async () => {
   const day = $('hol-date').value, name = $('hol-name').value.trim();
   if (!day || !name) return toast('Enter the date and the holiday name', true);
-  const { error } = await sb.from('hr_holidays').upsert({ day, name }, { onConflict: 'day' });
+  const { error } = await sb.from('hr_holidays').upsert({ day, name, kind: $('hol-kind').value }, { onConflict: 'day' });
   if (error) return toast(error.message, true); $('hol-name').value = ''; toast('Holiday added'); loadHolidays();
 };
 

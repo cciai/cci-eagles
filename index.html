@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=102">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
-<script src="payslip.js?v=4" defer></script>
+<script src="payslip.js?v=5" defer></script>
+<script src="leave.js?v=1"></script>
 <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/barlow.css">
@@ -7606,6 +7607,42 @@ function renderSettings(){
 
 /* ---------- payslips + leave (staff) ---------- */
 let MY_SLIPS = [];
+// leave balances under policy CCI/HR/POL/01 (from 01-01-2027) — same engine as the HR app (leave.js)
+async function renderMyLeaveNew(lv, dmy){
+  const today = localISO(new Date()), y = today.slice(0, 4), from = y + '-01-01', LIVE = '2026-11-24';
+  const [{ data: ents }, { data: st }, { data: hol }, { data: pr }] = await Promise.all([
+    sb.from('ea_attendance_entries').select('entry_date').eq('user_id', me.id).gte('entry_date', from).lte('entry_date', today),
+    sb.from('hr_day_status').select('day, kind, note').eq('user_id', me.id).gte('day', from).lte('day', today),
+    sb.from('hr_holidays').select('day, name, kind').gte('day', from).lte('day', y + '-12-31'),
+    sb.from('hr_staff_profiles').select('date_of_joining').eq('user_id', me.id).maybeSingle()]);
+  const worked = new Set((ents || []).map(e => e.entry_date)), stMap = {}, holMap = {};
+  (st || []).forEach(x => stMap[x.day] = x); (hol || []).forEach(h => holMap[h.day] = h);
+  const doj = pr && pr.date_of_joining || null;
+  const SC = { leave_paid:'CL', leave_sick:'SL', comp_off:'CO', leave_unpaid:'UL', half_day:'HD', week_off:'WO', holiday:'H', present_manual:'MP', on_duty:'OD' };
+  const days = [];
+  for (let d = new Date(from + 'T00:00:00'); localISO(d) <= today; d.setDate(d.getDate() + 1)) {
+    const ds = localISO(d), sun = d.getDay() === 0, h = holMap[ds];
+    let code;
+    if (doj && ds < doj) code = '';
+    else if (stMap[ds]) code = SC[stMap[ds].kind];
+    else if (worked.has(ds)) code = sun ? 'SUNW' : h ? 'HW' : 'P';
+    else if (h) code = 'H'; else if (sun) code = 'WO'; else code = ds >= LIVE ? 'A' : 'NT';
+    days.push({ ds, code, explicit: !!stMap[ds], holKind: h ? (h.kind || 'company') : null });
+  }
+  const L = CCILeave.ledger({ days, doj }), B = L.balance;
+  const used = { CL: 0, CO: 0, sick: 0 }; Object.values(L.months).forEach(m => { used.CL += m.used.CL; used.CO += m.used.CO; used.sick += m.sick; });
+  const tile = (n, t, sub, c) => `<div style="flex:1;text-align:center;padding:10px 4px;border:1px solid var(--border);border-radius:14px"><div style="font-size:20px;font-weight:700;color:${c}">${n}</div><div style="font-size:11px;color:var(--text-muted)">${t}</div>${sub ? `<div style="font-size:10.5px;color:var(--text-muted)">${sub}</div>` : ''}</div>`;
+  const lab = { leave_paid: 'Paid leave', leave_sick: 'Sick leave', comp_off: 'Comp off', leave_unpaid: 'Unpaid leave', half_day: 'Half day' }, col = { leave_paid: '#1F7A4D', leave_sick: '#A3264F', comp_off: '#0F6E56', leave_unpaid: '#B42318', half_day: '#B7791F' };
+  const marks = (st || []).filter(x => lab[x.kind]).sort((a, b) => a.day < b.day ? 1 : -1);
+  const absent = days.filter(d => d.code === 'A').length, sand = Object.values(L.months).reduce((t, m) => t + m.sandwichDays.length, 0);
+  lv.innerHTML = `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px">Balance today</div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">${tile(B.CL, 'Paid leave', 'used ' + used.CL + (used.sick ? ' (' + used.sick + ' sick)' : ''), '#1F7A4D')}${tile(B.CO, 'Comp off', L.coExpiry ? 'lapses ' + dmy(L.coExpiry) : 'used ' + used.CO, '#0F6E56')}</div>
+    <div style="font-size:12.5px;margin-bottom:4px">Paid leave: 1 a month in your first 6 months, 2 a month after; sick leave comes from the same balance; unused leave lapses on 31 December. Comp off: 1 per Sunday / holiday worked, use within 2 months.</div>
+    ${absent || sand ? `<div style="font-size:12.5px;color:#B42318;margin-bottom:4px">${absent ? `${absent} day(s) absent without leave marked — loss of pay.` : ''} ${sand ? `${sand} Sunday/holiday(s) counted as leave under the sandwich rule.` : ''}</div>` : ''}
+    <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px">${y} so far. Apply for leave to your PM in advance; HR records it. Full rules: HR policy CCI/HR/POL/01.</div>` +
+    (marks.length ? marks.slice(0, 30).map(x => `<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:13px"><span>${dmy(x.day)}</span><span style="color:${col[x.kind]};font-weight:600">${lab[x.kind]}</span>${x.note ? `<span style="flex:1;text-align:right;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(x.note)}</span>` : ''}</div>`).join('')
+      : '<div style="font-size:12.5px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:8px">No leave marked this year.</div>');
+}
 async function renderMyPay(){
   if (!me) return;
   const dmy = iso => iso.slice(8,10) + '-' + iso.slice(5,7) + '-' + iso.slice(0,4);
@@ -7629,6 +7666,7 @@ async function renderMyPay(){
     });
   } catch (e) { box.innerHTML = `<div style="font-size:12.5px;color:var(--text-muted);">Could not load payslips.</div>`; }
   try {
+    if (window.CCILeave && localISO(new Date()) >= CCILeave.START) { await renderMyLeaveNew(lv, dmy); return; }
     const y = new Date().getFullYear();
     const { data, error } = await sb.from('hr_day_status').select('day, kind, note').eq('user_id', me.id).in('kind', ['leave_paid','leave_unpaid','half_day']).gte('day', y + '-01-01').order('day', { ascending: false });
     if (error) throw error;
