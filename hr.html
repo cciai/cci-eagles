@@ -441,7 +441,9 @@ function classify(M, st, ds){
   const tIn = first ? istTime(first.mark_in_at) : '', tOut = first ? istTime(first.mark_out_at) : '';
   if (s) return { code: KIND[s.kind].code, kind: s.kind, ents, s, flag, tIn: s.in_time ? s.in_time.slice(0,5) : tIn, tOut: s.out_time ? s.out_time.slice(0,5) : tOut };
   const schedIn = first && first.sched_in ? String(first.sched_in).slice(0,5) : inT;
-  if (ents.length) return { code: tIn > schedIn ? 'L' : 'P', ents, flag, tIn, tOut, schedIn, sunday: dow(ds) === 0 };
+  // late only after a 10-minute grace on the scheduled in-time
+  const mins = t => { const [h, m] = String(t || '').split(':').map(Number); return h * 60 + (m || 0); };
+  if (ents.length) return { code: tIn && mins(tIn) > mins(schedIn) + 10 ? 'L' : 'P', ents, flag, tIn, tOut, schedIn, sunday: dow(ds) === 0 };
   if (M.holMap[ds]) return { code: 'H', holiday: M.holMap[ds] };
   if (dow(ds) === 0) return { code: 'WO' };
   const joined = !p.date_of_joining || p.date_of_joining <= ds;

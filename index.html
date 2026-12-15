@@ -7184,11 +7184,13 @@ let staffPerfPeriod = 'week';
 let attendanceConsoleDate = new Date();
 let currentAttendanceRows = [];
 
+// late = Mark In more than LATE_GRACE_MIN minutes after the scheduled in-time
+const LATE_GRACE_MIN = 10;
 function isLate(markInAt, scheduleInTime){
   if (!markInAt || !scheduleInTime) return false;
   const d = new Date(markInAt);
   const [h,m] = scheduleInTime.split(':').map(Number);
-  return (d.getHours()*60 + d.getMinutes()) > (h*60+m);
+  return (d.getHours()*60 + d.getMinutes()) > (h*60 + m + LATE_GRACE_MIN);
 }
 function isEarly(markOutAt, scheduleOutTime){
   if (!markOutAt || !scheduleOutTime) return false;
