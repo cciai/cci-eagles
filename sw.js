@@ -2,13 +2,13 @@
    - App pages (index.html, hr.html): network first, so updates show at once; saved copy used only when the network is slow (>2 s) or offline.
    - Libraries, fonts, icons: served from cache instantly and refreshed in the background.
    - Supabase data and any non-GET request: never cached. */
-const STATIC_CACHE = 'eagles-static-v28';
-const PAGE_CACHE = 'eagles-pages-v28';
+const STATIC_CACHE = 'eagles-static-v29';
+const PAGE_CACHE = 'eagles-pages-v29';
 const CDN_HOSTS = ['cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
-  e.waitUntil(caches.open(STATIC_CACHE).then(c => c.addAll(['icon-192.png?v=4', 'fonts/tabler-subset.css', 'fonts/tabler-subset.woff2', 'fonts/barlow.css', 'fonts/barlow-400.woff2', 'fonts/barlow-600.woff2', 'lib/supabase-2.120.0.js', 'manifest.json']).catch(() => {})));
+  e.waitUntil(caches.open(STATIC_CACHE).then(c => c.addAll(['icon-192.png?v=5', 'fonts/tabler-subset.css', 'fonts/tabler-subset.woff2', 'fonts/barlow.css', 'fonts/barlow-400.woff2', 'fonts/barlow-600.woff2', 'lib/supabase-2.120.0.js', 'manifest.json']).catch(() => {})));
 });
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   const keep = [STATIC_CACHE, PAGE_CACHE];

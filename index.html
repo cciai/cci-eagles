@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>EAGLES · CCI</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png?v=4" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=4">
+<link rel="icon" href="icon-192.png?v=5" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=5">
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=102">
 <link rel="preconnect" href="https://cnvxmpnudgjwdoccvqbk.supabase.co" crossorigin>
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
@@ -14,7 +14,6 @@
 <script src="leave.js?v=1"></script>
 <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="fonts/barlow.css">
 <meta name="theme-color" content="#16243A">
 <script>
 (function(){
@@ -1005,6 +1004,125 @@
   .bubble.rec.r-dpr .rh{color:#2B4C8C}
   .dlr-dpr{margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--bg-card);display:flex;align-items:center;gap:10px;cursor:pointer}
   .dlr-dpr .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+  /* ================= Apple-style layer (stage 1, 16-12-2026) =================
+     System font, iOS grouped surfaces, light/dark follows the phone (or the app's appearance choice),
+     CCI navy as the one tint; gold only for site-status rings. Placed last so it wins over older layers. */
+  html:root{
+    --navy:#1F3A6B !important; --navy-2:#152A4F !important;
+    --bg-app:#F2F2F7 !important; --bg-card:#FFFFFF !important; --bg-card-2:#F2F2F7 !important; --bg-raised:#E5E5EA !important;
+    --success:#1E7B34 !important; --success-dark:#16602A !important;
+    --danger:#C4170C !important; --danger-dark:#9A1209 !important;
+    --warning:#A35200 !important; --warning-dark:#7F4000 !important;
+    --text-primary:#1C1C1E !important; --text-secondary:#5E5E63 !important; --text-muted:#6E6E73 !important; --border:#E5E5EA !important;
+    --pri-low:#6E6E73 !important; --pri-medium:#2F5DA8 !important; --pri-high:#A35200 !important; --pri-urgent:#C4170C !important;
+    --shadow-card:none !important; --gold:#B8892E !important; --ring:#B8892E;
+    --navy-grad:#1F3A6B !important; --on-tint:#FFFFFF;
+    --bar-bg:rgba(249,249,249,.86); --bar-line:rgba(60,60,67,.29); --tint:#1F3A6B; --bubble-in:#E9E9EB; --bubble-out:#1F3A6B; --bubble-out-text:#FFFFFF;
+    --font-display:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif !important;
+    --font-body:-apple-system,BlinkMacSystemFont,'SF Pro Text','Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif !important;
+    --radius-sm:10px !important; --radius-md:12px !important; --radius-lg:16px !important;
+  }
+  @media (prefers-color-scheme: dark){ html:root:not(.theme-force-light){
+    --navy:#2C4A80 !important; --bg-app:#000000 !important; --bg-card:#1C1C1E !important; --bg-card-2:#2C2C2E !important; --bg-raised:#2C2C2E !important;
+    --success:#32D74B !important; --danger:#FF6961 !important; --warning:#FFB340 !important;
+    --text-primary:#FFFFFF !important; --text-secondary:#AEAEB2 !important; --text-muted:#98989F !important; --border:#38383A !important;
+    --pri-low:#98989F !important; --pri-medium:#8FB4F5 !important; --pri-high:#FFB340 !important; --pri-urgent:#FF6961 !important;
+    --gold:#E0B65A !important; --ring:#E0B65A; --navy-grad:#2C4A80 !important; --on-tint:#000000;
+    --bar-bg:rgba(22,22,24,.86); --bar-line:rgba(84,84,88,.6); --tint:#8FB4F5; --bubble-in:#26252A; --bubble-out:#2C4A80; --bubble-out-text:#FFFFFF;
+  } }
+  html:root.theme-force-dark{
+    --navy:#2C4A80 !important; --bg-app:#000000 !important; --bg-card:#1C1C1E !important; --bg-card-2:#2C2C2E !important; --bg-raised:#2C2C2E !important;
+    --success:#32D74B !important; --danger:#FF6961 !important; --warning:#FFB340 !important;
+    --text-primary:#FFFFFF !important; --text-secondary:#AEAEB2 !important; --text-muted:#98989F !important; --border:#38383A !important;
+    --pri-low:#98989F !important; --pri-medium:#8FB4F5 !important; --pri-high:#FFB340 !important; --pri-urgent:#FF6961 !important;
+    --gold:#E0B65A !important; --ring:#E0B65A; --navy-grad:#2C4A80 !important; --on-tint:#000000;
+    --bar-bg:rgba(22,22,24,.86); --bar-line:rgba(84,84,88,.6); --tint:#8FB4F5; --bubble-in:#26252A; --bubble-out:#2C4A80; --bubble-out-text:#FFFFFF;
+  }
+  html:root body{font-family:var(--font-body);letter-spacing:-0.2px;}
+  html:root body h1,html:root body h2,html:root body h3{font-family:var(--font-display);letter-spacing:0;}
+  /* buttons: no uppercase, iOS filled style */
+  html:root body .btn{text-transform:none;letter-spacing:0;border-radius:12px;font-size:17px;font-weight:600;font-family:var(--font-body);background:var(--tint);color:var(--on-tint);}
+  /* navigation bars: translucent, dark text, no gradients */
+  html:root body .brandbar,html:root body .thread-header,html:root body #screen-chatlist .cl-head,html:root body .brandbar-greeting,html:root body .view-tabs{
+    background:var(--bar-bg)!important;color:var(--text-primary)!important;box-shadow:none!important;border-radius:0!important;
+    backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);}
+  html:root body .thread-header,html:root body .brandbar{border-bottom:0.5px solid var(--bar-line);}
+  html:root body .brandbar .title,html:root body #screen-chatlist .cl-top h1{background:none!important;-webkit-text-fill-color:currentColor;color:var(--text-primary)!important;letter-spacing:0.3px;}
+  html:root body .brandbar .title{font-size:17px;font-weight:600;}
+  html:root body .brandbar .sub,html:root body .brandbar-greeting .date,html:root body .thread-header .info .gmeta{color:var(--text-muted)!important;}
+  html:root body .brandbar .hdr-icon,html:root body .thread-header .back,html:root body .thread-header .icon-btn-hdr,html:root body .cl-ib{color:var(--tint)!important;min-width:44px;min-height:44px;}
+  html:root body .thread-header .back{font-size:26px;}
+  html:root body .thread-header .info .gname{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px;font-weight:600;}
+  html:root body .thread-header .icon-btn-hdr{min-width:34px;width:34px;}
+  html:root body #btn-manage-members{padding:0 8px!important;gap:3px!important;}
+  html:root body .thread-header .back{min-width:32px!important;}
+  html:root body .thread-header .info .gname{font-size:16.5px!important;}
+  html:root body .thread-header{gap:6px;padding-top:calc(6px + env(safe-area-inset-top));}
+  html:root body #btn-manage-members{background:var(--bg-raised)!important;min-height:32px!important;}
+  html:root body .brandbar-greeting .headline{font-size:28px;font-weight:700;}
+  html:root body .brandbar-greeting .headline .hl{color:var(--tint);}
+  html:root body .vtab{color:var(--text-muted);} html:root body .vtab.active{color:var(--tint);border-bottom-color:var(--tint);}
+  /* Chats: large title + iOS search field */
+  html:root body #screen-chatlist .cl-head{padding:10px 16px 10px!important;gap:10px;}
+  html:root body #screen-chatlist .cl-top img{display:none;}
+  html:root body #screen-chatlist .cl-top h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:0.37px;}
+  html:root body .cl-search{background:rgba(118,118,128,.12)!important;border:0!important;border-radius:10px!important;height:36px;padding:0 8px;}
+  html:root body .cl-search i{color:var(--text-muted);}
+  html:root body .cl-search input{color:var(--text-primary);font-size:17px;}
+  html:root body .cl-search input::placeholder{color:var(--text-muted);}
+  html:root body .cl-chips span{background:rgba(118,118,128,.12);color:var(--text-primary);font-weight:500;min-height:32px;display:inline-flex;align-items:center;}
+  html:root body .cl-chips span.on{background:var(--tint)!important;color:var(--on-tint)!important;font-weight:600;}
+  html:root body .cl-att{background:var(--bg-card)!important;border:0!important;border-radius:12px;margin:10px 16px 0;color:var(--text-primary);box-shadow:none!important;}
+  html:root body .cl-att i,html:root body .cl-att a{color:var(--warning)!important;}
+  html:root body #chatlist-list{background:var(--bg-app)!important;padding:0 16px 16px;}
+  html:root body #chatlist-list .chat-list-row{background:var(--bg-card);border-bottom:0.5px solid var(--border);padding:10px 14px;}
+  html:root body #chatlist-list .chat-list-row:first-child{border-radius:12px 12px 0 0;}
+  html:root body #chatlist-list .chat-list-row:last-child{border-radius:0 0 12px 12px;border-bottom:0;}
+  html:root body #chatlist-list .chat-list-row:only-child{border-radius:12px;}
+  html:root body #chatlist-list .chat-list-row .name{font-size:17px;font-weight:600;}
+  html:root body #chatlist-list .chat-list-row .preview{font-size:15px;color:var(--text-muted);}
+  html:root body #chatlist-list .chat-unread{background:var(--tint)!important;color:var(--on-tint)!important;font-weight:600;}
+  html:root body #chatlist-list .has-unread .pc-time{color:var(--tint)!important;font-weight:500;}
+  html:root body .avatar.group{background:var(--navy);color:#FFFFFF;}
+  html:root body .nav-badge{background:#FF3B30!important;color:#FFFFFF!important;font-weight:600;}
+  .cl-sec{padding:18px 32px 7px;font-size:13px;color:var(--text-muted);text-transform:uppercase;letter-spacing:-0.08px;}
+  .cl-today{margin:0 16px;background:var(--bg-card);border-radius:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));padding:12px 6px;gap:4px;}
+  .cl-today .ring{display:flex;flex-direction:column;align-items:center;gap:5px;padding:4px 2px;border-radius:10px;cursor:pointer;min-height:44px;background:transparent;border:0;font:inherit;color:inherit;}
+  .cl-today .ring:active{background:var(--bg-raised);}
+  .cl-today .rn{font-size:13px;font-weight:600;text-align:center;line-height:1.2;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .cl-today .rs{font-size:12px;color:var(--text-muted);}
+  .cl-today .rs.due{color:var(--warning);} .cl-today .rs.ok{color:var(--success);}
+  /* tab bar */
+  html:root body .bottomnav{background:var(--bar-bg)!important;border-top:0.5px solid var(--bar-line)!important;border-radius:0!important;margin:0!important;box-shadow:none!important;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);padding-bottom:env(safe-area-inset-bottom)!important;border-left:0!important;border-right:0!important;}
+  html:root body .navbtn{font-size:10px;font-weight:500;color:var(--text-muted);padding:6px 0 4px;min-height:49px;}
+  html:root body .navbtn .ic{font-size:25px;padding:0!important;background:none!important;margin-bottom:1px;}
+  html:root body .navbtn.active{color:var(--tint)!important;}
+  html:root body .navbtn.active .ic{background:none!important;}
+  /* site screen: chips and section tabs as iOS controls */
+  html:root body .chat-strip span{background:var(--bg-card)!important;box-shadow:none!important;border:0!important;color:var(--text-secondary)!important;}
+  html:root body .chat-strip span.ok{color:var(--success)!important;} html:root body .chat-strip span.bad{color:var(--danger)!important;} html:root body .chat-strip span.warn{color:var(--warning)!important;}
+  html:root body .subtabs{background:var(--bg-app)!important;}
+  html:root body .subtab{background:rgba(118,118,128,.12)!important;box-shadow:none!important;color:var(--text-primary)!important;font-weight:500;min-height:32px;display:flex;align-items:center;justify-content:center;gap:4px;}
+  html:root body .subtab.active{background:var(--tint)!important;color:var(--on-tint)!important;font-weight:600;}
+  /* chat bubbles: iMessage-style, navy for your own */
+  html:root body .msg:not(.system) .bubble{box-shadow:none!important;border:0!important;background:var(--bubble-in)!important;color:var(--text-primary)!important;border-radius:18px!important;font-size:16px;line-height:1.35;}
+  html:root body .msg.mine:not(.system) .bubble{background:var(--bubble-out)!important;color:var(--bubble-out-text)!important;}
+  html:root body .msg.mine .bubble .time,html:root body .msg.mine .bubble .meta{color:rgba(255,255,255,.75)!important;}
+  html:root body .msg.mine .bubble .quote{background:rgba(255,255,255,.14)!important;border-left-color:#FFFFFF!important;}
+  html:root body .msg.mine .bubble .quote .qn{color:#FFFFFF!important;}
+  html:root body .msg .bubble.rec,html:root body .msg.mine .bubble.rec,html:root body .msg .bubble.digest,html:root body .msg.mine .bubble.digest{background:var(--bg-card)!important;color:var(--text-primary)!important;border:0.5px solid var(--border)!important;border-radius:16px!important;}
+  html:root body .msg .bubble.has-img,html:root body .msg.mine .bubble.has-img{background:var(--bg-card)!important;color:var(--text-primary)!important;border:0.5px solid var(--border)!important;}
+  html:root body .msg.system .bubble{background:transparent!important;color:var(--text-muted)!important;font-weight:500;}
+  html:root body .msg .sender,html:root body .msg .bubble .sn{color:var(--tint);}
+  /* composer */
+  html:root body .composer{background:var(--bar-bg)!important;border-top:0.5px solid var(--bar-line)!important;backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);}
+  html:root body .composer-pill{background:var(--bg-card)!important;border:0.5px solid var(--bar-line)!important;border-radius:20px!important;box-shadow:none!important;}
+  html:root body .composer-pill textarea{font-size:17px;}
+  html:root body .composer .icon-btn,html:root body .composer-pill .icon-btn{color:var(--tint);min-width:44px;min-height:44px;}
+  /* sheets */
+  html:root body .sheet{border-radius:14px 14px 0 0!important;box-shadow:0 -4px 30px rgba(0,0,0,.15);background:var(--bg-app);}
+  html:root body .sheet-title{font-family:var(--font-body);font-size:17px;font-weight:600;letter-spacing:0;}
+  html:root body .card,html:root body .stat-tile,html:root body .project-card{box-shadow:none!important;}
 </style>
 </head>
 <body>
@@ -1012,7 +1130,7 @@
 
   <!-- LOGIN -->
   <div class="screen active" id="screen-login">
-    <div class="eagle-mark"><img src="icon-512.png?v=4" alt="EAGLES"></div>
+    <div class="eagle-mark"><img src="icon-512.png?v=5" alt="EAGLES"></div>
     <h1>EAGLES</h1>
     <p class="tagline">Cameo Constructions &amp; Infrastructure</p>
     <div class="welcome">Welcome back</div>
@@ -1027,7 +1145,7 @@
 
   <!-- DESKTOP SIDEBAR -->
   <div id="sidebar">
-    <div class="sidebar-brand"><div class="logo" style="width:30px;height:30px;border-radius:7px;overflow:hidden;"><img src="icon-192.png?v=4" style="width:100%;height:100%;object-fit:cover;"></div><div><div style="font-size:15px;font-weight:700;letter-spacing:2px;font-family:'Barlow Condensed',sans-serif;">EAGLES</div><div class="sub" id="sidebar-user-name" style="font-size:10.5px;color:rgba(255,255,255,0.55);">—</div></div></div>
+    <div class="sidebar-brand"><div class="logo" style="width:30px;height:30px;border-radius:7px;overflow:hidden;"><img src="icon-192.png?v=5" style="width:100%;height:100%;object-fit:cover;"></div><div><div style="font-size:15px;font-weight:700;letter-spacing:2px;font-family:'Barlow Condensed',sans-serif;">EAGLES</div><div class="sub" id="sidebar-user-name" style="font-size:10.5px;color:rgba(255,255,255,0.55);">—</div></div></div>
     <div class="sidebar-nav-item dash-only" data-nav="dashboard"><span class="ic"><i class="ti ti-layout-dashboard"></i></span>Dashboard</div>
     <div class="sidebar-nav-item active" data-nav="tasks"><span class="ic"><i class="ti ti-checklist"></i></span>Tasks</div>
     <div class="sidebar-nav-item" data-nav="projects"><span class="ic"><i class="ti ti-folder"></i></span>Projects</div>
@@ -1072,7 +1190,7 @@
 
   <div class="screen" id="screen-tasks">
     <div class="brandbar">
-      <div class="logo"><img src="icon-192.png?v=4" alt="EAGLES"></div>
+      <div class="logo"><img src="icon-192.png?v=5" alt="EAGLES"></div>
       <div class="title">EAGLES</div>
       <div class="spacer"></div>
       <div class="hdr-avatar" id="header-avatar-btn">—</div>
@@ -1113,7 +1231,7 @@
   <!-- PROJECTS LIST -->
   <div class="screen" id="screen-projects">
     <div class="brandbar">
-      <div class="logo"><img src="icon-192.png?v=4" alt="EAGLES"></div>
+      <div class="logo"><img src="icon-192.png?v=5" alt="EAGLES"></div>
       <div class="title" style="font-size:17px;">Sites</div>
       <div class="spacer"></div>
       <div class="hdr-icon" id="btn-open-group-sheet" style="display:none;"><i class="ti ti-plus"></i></div>
@@ -1124,12 +1242,16 @@
   <!-- CHAT LIST (top-level) -->
   <div class="screen" id="screen-chatlist">
     <div class="cl-head">
-      <div class="cl-top"><img src="icon-192.png?v=4" alt="" style="width:38px;height:38px;border-radius:12px;box-shadow:0 0 0 1.5px rgba(212,168,83,.45)"><h1>EAGLES</h1><div class="cl-ib" id="cl-cam" title="Take a photo, then pick the site"><i class="ti ti-camera"></i></div><div class="cl-ib" id="cl-me" title="Me"><i class="ti ti-dots-vertical"></i></div></div>
+      <div class="cl-top"><img src="icon-192.png?v=5" alt="" style="width:38px;height:38px;border-radius:12px;box-shadow:0 0 0 1.5px rgba(212,168,83,.45)"><h1>Chats</h1><div class="cl-ib" id="cl-cam" title="Take a photo, then pick the site"><i class="ti ti-camera"></i></div><div class="cl-ib" id="cl-me" title="Me"><i class="ti ti-dots-vertical"></i></div></div>
       <label class="cl-search"><i class="ti ti-search"></i><input type="search" id="cl-q" placeholder="Search chats"></label>
       <div class="cl-chips" id="cl-chips"><span class="on" data-f="all">All</span><span data-f="unread">Unread</span></div>
     </div>
+    <div style="flex:1;overflow-y:auto;background:var(--bg-app);">
     <div class="cl-att" id="cl-att"><i class="ti ti-clock"></i><span id="cl-att-t"></span><a id="cl-att-a"></a></div>
-    <div id="chatlist-list" style="flex:1;overflow-y:auto;background:var(--bg-card,#fff);"></div>
+    <div id="cl-today-wrap" style="display:none"><div class="cl-sec">Today on site · <span id="cl-today-date"></span></div><div class="cl-today" id="cl-today"></div></div>
+    <div class="cl-sec">Chats</div>
+    <div id="chatlist-list" style="background:var(--bg-app);"></div>
+    </div>
     <input type="file" id="cl-cam-input" accept="image/*" capture="environment" style="display:none;">
   </div>
   <div class="pick-site" id="pick-site"><div class="ps-card"><h3>Send photo to which site?</h3><div id="pick-site-list"></div></div></div>
@@ -2416,7 +2538,7 @@ function printBrandedReport(title, subtitle, tableHeaders, tableRows, totalRow){
   const totalHtml = totalRow ? `<tr class="pr-total-row">${totalRow.map(c=>`<td>${c}</td>`).join('')}</tr>` : '';
   $('print-report-area').innerHTML = `
     <div class="pr-header">
-      <img src="icon-512.png?v=4" alt="EAGLES">
+      <img src="icon-512.png?v=5" alt="EAGLES">
       <div><div class="pr-brand">EAGLES</div><div class="pr-sub">Cameo Constructions &amp; Infrastructure</div></div>
     </div>
     <div class="pr-title">${esc(title)}</div>
@@ -2986,9 +3108,37 @@ async function renderProjectsList(){
 
 /* ================= CHAT LIST (top-level) ================= */
 let chatRowsCache = [], clFilter = 'all';
+/* "Today on site": one ring per site — today's DLR submitted and yesterday's DPR uploaded */
+async function refreshTodayStrip(){
+  const wrap = $('cl-today-wrap'); if (!wrap) return;
+  const sites = conversations.filter(c => !isHeadOfficeConv(c));
+  if (!sites.length) { wrap.style.display = 'none'; return; }
+  const today = todayISO(), yd = (() => { const d = new Date(today + 'T00:00:00'); d.setDate(d.getDate() - 1); return localISO(d); })();
+  try {
+    const ids = sites.map(c => c.id);
+    const [{ data: dlr }, { data: dpr }] = await Promise.all([
+      sb.from('ea_dlr_days').select('conversation_id, submitted').in('conversation_id', ids).eq('entry_date', today),
+      sb.from('ea_dprs').select('conversation_id').in('conversation_id', ids).eq('report_date', yd)]);
+    const dlrOk = new Set((dlr || []).filter(r => r.submitted).map(r => r.conversation_id)), dprOk = new Set((dpr || []).map(r => r.conversation_id));
+    const C = 2 * Math.PI * 23;
+    $('cl-today').innerHTML = sites.map(c => {
+      const a = dlrOk.has(c.id), b = dprOk.has(c.id), n = (a ? 1 : 0) + (b ? 1 : 0);
+      const status = n === 2 ? '<span class="rs ok">All in</span>' : `<span class="rs due">${!a && !b ? 'DLR · DPR due' : !a ? 'DLR due' : 'DPR due'}</span>`;
+      const centre = n === 2 ? '<path d="M19 27.5 25 33 36 21" fill="none" stroke="var(--success)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
+                             : `<text x="27" y="32" text-anchor="middle" font-size="15" font-weight="700" fill="currentColor">${n}/2</text>`;
+      return `<button class="ring" data-conv="${c.id}" aria-label="${esc(c.name)}: ${a ? 'DLR submitted' : 'DLR not submitted'}, ${b ? 'DPR uploaded' : 'DPR not uploaded'}">
+        <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="23" fill="none" stroke="var(--bg-raised)" stroke-width="6"/>
+        <circle cx="27" cy="27" r="23" fill="none" stroke="var(--ring)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * n / 2).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 27 27)"/>${centre}</svg>
+        <span class="rn">${esc(c.name)}</span>${status}</button>`;
+    }).join('');
+    $('cl-today-date').textContent = today.split('-').reverse().slice(0, 2).join('-');
+    $('cl-today').querySelectorAll('[data-conv]').forEach(r => r.onclick = () => openProject(r.getAttribute('data-conv'), 'chat'));
+    wrap.style.display = '';
+  } catch (e) { wrap.style.display = 'none'; }
+}
 async function renderChatList(){
   const el = $('chatlist-list');
-  refreshAttBar();
+  refreshAttBar(); refreshTodayStrip();
   if (!conversations.length) { el.innerHTML = `<div class="cl-empty"><i class="ti ti-message-circle" style="font-size:34px;display:block;margin-bottom:6px"></i>No chats yet.</div>`; return; }
   if (!el.children.length) el.innerHTML = conversations.map(c => `<div class="chat-list-row"><div class="avatar group">${avatarInnerHTML(c.name, c.icon_url)}</div><div class="pc-main"><div class="name">${esc(c.name)}</div><div class="preview">…</div></div></div>`).join('');
   // one round trip for all chats (ea_chat_list); falls back to per-chat queries if the RPC is unavailable
