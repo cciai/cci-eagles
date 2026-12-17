@@ -2,8 +2,8 @@
    - App pages (index.html, hr.html): network first, so updates show at once; saved copy used only when the network is slow (>2 s) or offline.
    - Libraries, fonts, icons: served from cache instantly and refreshed in the background.
    - Supabase data and any non-GET request: never cached. */
-const STATIC_CACHE = 'eagles-static-v29';
-const PAGE_CACHE = 'eagles-pages-v29';
+const STATIC_CACHE = 'eagles-static-v30';
+const PAGE_CACHE = 'eagles-pages-v30';
 const CDN_HOSTS = ['cdn.jsdelivr.net'];
 
 self.addEventListener('install', (e) => {

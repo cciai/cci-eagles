@@ -386,8 +386,8 @@ async function boot(){
   $('login').classList.add('hidden'); $('app').classList.remove('hidden');
   const m = new Date(); const mv = `${m.getFullYear()}-${pad(m.getMonth()+1)}`;
   $('att-month').value = mv; $('pay-month').value = mv; { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); $('slip-month').value = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); } $('hol-date').value = today(); $('day-pdf-date').value = today(); $('day-pdf-date').max = today();
-  try { projects = await rpc('ea_hr_projects'); } catch { projects = []; }
-  await loadStaff();
+  attPrefetch = { mv, p: loadMonth(mv) }; attPrefetch.p.catch(() => {});   // attendance month starts loading with staff and sites
+  await Promise.all([rpc('ea_hr_projects').then(r => { projects = r; }, () => { projects = []; }), loadStaff()]);   // in parallel
   showTab('att');
 }
 $('lg-go').onclick = async () => {
@@ -479,9 +479,11 @@ function counts(M, st){
 
 /* ---------- attendance register ---------- */
 let M = null;
+let attPrefetch = null;
 async function loadAttendance(){
   $('att-grid').innerHTML = '<tr><td style="padding:20px">Loading…</td></tr>';
-  try { M = await loadMonth($('att-month').value); renderGrid(); }
+  const v = $('att-month').value, pre = attPrefetch && attPrefetch.mv === v ? attPrefetch.p : null; attPrefetch = null;
+  try { M = await (pre || loadMonth(v)); renderGrid(); }
   catch (e) { $('att-grid').innerHTML = `<tr><td style="padding:20px;color:var(--bad)">Could not load: ${esc(e.message)}</td></tr>`; }
 }
 function renderGrid(){
@@ -1138,10 +1140,11 @@ let P = null;
 async function loadPayroll(){
   $('pay-table').innerHTML = '<tr><td style="padding:20px">Loading…</td></tr>';
   try {
-    P = await loadMonth($('pay-month').value);
-    const { data: sal } = await sb.from('hr_salary').select('*').lte('effective_from', P.to).order('effective_from', { ascending:false });
+    const mv = $('pay-month').value, [yy, mm] = mv.split('-').map(Number);
+    const [R, { data: sal }] = await Promise.all([loadMonthYTD(mv),
+      sb.from('hr_salary').select('*').lte('effective_from', iso(new Date(yy, mm, 0))).order('effective_from', { ascending:false })]);
+    P = R;
     P.sal = {}; (sal||[]).forEach(r => { if (!P.sal[r.user_id]) P.sal[r.user_id] = r; });
-    await loadYearToDate(P);
     renderPayroll();
   } catch (e) { $('pay-table').innerHTML = `<tr><td style="padding:20px;color:var(--bad)">Could not load: ${esc(e.message)}</td></tr>`; }
 }
@@ -1162,9 +1165,17 @@ function missedOuts(st){ return P.dates.filter(d => d >= MISS_FROM && (P.byE[st.
 const isNewPolicy = R => R.from >= CCILeave.START;
 // policy CCI/HR/POL/01 needs the whole year so far (leave balances, comp off, sandwich across months)
 async function loadYearToDate(R){
-  if (!isNewPolicy(R)) return;
+  if (!isNewPolicy(R) || R.Y) return;
   const y = R.from.slice(0, 4);
-  R.Y = await loadRange(y + '-01-01', R.to);
+  R.Y = R.from === y + '-01-01' ? R : await loadRange(y + '-01-01', R.to);
+}
+// the month and (from 2027) the year so far, fetched together
+async function loadMonthYTD(mv){
+  const [y, m] = mv.split('-').map(Number), from = iso(new Date(y, m - 1, 1)), to = iso(new Date(y, m, 0));
+  const needY = from >= CCILeave.START && m > 1;
+  const [R, Y] = await Promise.all([loadMonth(mv), needY ? loadRange(y + '-01-01', to) : null]);
+  if (Y) R.Y = Y; else if (from >= CCILeave.START) R.Y = R;
+  return R;
 }
 function leaveOf(st){
   const doj = (P.Y.profMap[st.id] || {}).date_of_joining || null;
@@ -1243,14 +1254,14 @@ async function loadSlips(){
   $('slip-table').innerHTML = '<tr><td style="padding:20px">Loading…</td></tr>';
   try {
     const mv = $('slip-month').value;
-    P = await loadMonth(mv);
-    await loadYearToDate(P);
-    const [sal, prof, bank, pub] = await Promise.all([
-      sb.from('hr_salary').select('*').lte('effective_from', P.to).order('effective_from', { ascending:false }).then(r => r.data || []),
+    const [yy, mm] = mv.split('-').map(Number);
+    const [R, sal, prof, bank, pub] = await Promise.all([loadMonthYTD(mv),
+      sb.from('hr_salary').select('*').lte('effective_from', iso(new Date(yy, mm, 0))).order('effective_from', { ascending:false }).then(r => r.data || []),
       sb.from('hr_staff_profiles').select('*').then(r => r.data || []),
       sb.from('hr_bank').select('*').then(r => r.data || []),
       sb.from('hr_payslips').select('user_id, net_pay, published_at, data').eq('month', mv + '-01').then(r => r.data || []),
     ]);
+    P = R;
     P.sal = {}; sal.forEach(r => { if (!P.sal[r.user_id]) P.sal[r.user_id] = r; });
     SL = { mv, prof: Object.fromEntries(prof.map(r => [r.user_id, r])), bank: Object.fromEntries(bank.map(r => [r.user_id, r])), pub: Object.fromEntries(pub.map(r => [r.user_id, r])), extra: {} };
     pub.forEach(r => { const d = r.data || {}; const tds = (d.deds||[]).find(x => x.n === 'Income Tax (TDS)'); const oth = (d.deds||[]).find(x => !/^(Provident|ESI|Professional|Labour|Income Tax)/.test(x.n));
