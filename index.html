@@ -15,6 +15,7 @@
 <link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#16243A">
+<meta name="color-scheme" content="light dark">
 <script>
 (function(){
   try {
@@ -1098,6 +1099,212 @@
   html:root body .navbtn .ic{font-size:25px;padding:0!important;background:none!important;margin-bottom:1px;}
   html:root body .navbtn.active{color:var(--tint)!important;}
   html:root body .navbtn.active .ic{background:none!important;}
+  /* ---- dark-mode readability fixes (18-12-2026) ---- */
+  /* tell the phone the app draws its own dark mode (stops Android "dark websites" from re-darkening it; native pickers follow) */
+  html:root{color-scheme:light dark;} html:root.theme-force-light{color-scheme:light;} html:root.theme-force-dark{color-scheme:dark;}
+  html:root body .profile-hero .p-sub{color:rgba(255,255,255,.8);}
+  html:root body .lp-tag{background:#B8430A!important;}
+  /* fixed dark text colours written into the screens (red/green/blue/amber labels) get a light version in dark mode,
+     unless the element has its own (light) background, e.g. a pill */
+  @media (prefers-color-scheme: dark){
+  html:root:not(.theme-force-light) body [style*="color:#B42318"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #B42318"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#b42318"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #b42318"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#A8281B"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #A8281B"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#a8281b"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #a8281b"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#C0392B"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #C0392B"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#c0392b"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #c0392b"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#A8443A"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #A8443A"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#a8443a"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #a8443a"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#A3264F"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #A3264F"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#a3264f"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #a3264f"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#C4170C"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #C4170C"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#c4170c"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #c4170c"]:not([style*="background"]){color:#FF8A80!important;}
+  html:root:not(.theme-force-light) body [style*="color:#1D6B42"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #1D6B42"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#1d6b42"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #1d6b42"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#1F7A4D"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #1F7A4D"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#1f7a4d"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #1f7a4d"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#1E7B34"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #1E7B34"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#1e7b34"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #1e7b34"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#16602A"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #16602A"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#16602a"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #16602a"]:not([style*="background"]){color:#6FD08C!important;}
+  html:root:not(.theme-force-light) body [style*="color:#2B4C8C"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #2B4C8C"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#2b4c8c"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #2b4c8c"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#0A5FC2"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #0A5FC2"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#0a5fc2"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #0a5fc2"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#2B59C3"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #2B59C3"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#2b59c3"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #2b59c3"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#1F3A6B"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #1F3A6B"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#1f3a6b"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #1f3a6b"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#2F5DA8"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #2F5DA8"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#2f5da8"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #2f5da8"]:not([style*="background"]){color:#8FB4F5!important;}
+  html:root:not(.theme-force-light) body [style*="color:#9A6A00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #9A6A00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#9a6a00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #9a6a00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#7A4A00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #7A4A00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#7a4a00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #7a4a00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#8A5A00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #8A5A00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#8a5a00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #8a5a00"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#7A5A12"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #7A5A12"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#7a5a12"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #7a5a12"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#8A6A1F"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #8A6A1F"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#8a6a1f"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #8a6a1f"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#B7791F"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #B7791F"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#b7791f"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #b7791f"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#A35200"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #A35200"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color:#a35200"]:not([style*="background"]),
+  html:root:not(.theme-force-light) body [style*="color: #a35200"]:not([style*="background"]){color:#E7C77F!important;}
+  html:root:not(.theme-force-light) body .dpr-day .st.ok{color:#6FD08C;} html:root:not(.theme-force-light) body .dpr-day .st.miss{color:#FF8A80;}
+  }
+  html:root.theme-force-dark body [style*="color:#B42318"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #B42318"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#b42318"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #b42318"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#A8281B"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #A8281B"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#a8281b"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #a8281b"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#C0392B"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #C0392B"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#c0392b"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #c0392b"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#A8443A"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #A8443A"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#a8443a"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #a8443a"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#A3264F"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #A3264F"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#a3264f"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #a3264f"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#C4170C"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #C4170C"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#c4170c"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #c4170c"]:not([style*="background"]){color:#FF8A80!important;}
+  html:root.theme-force-dark body [style*="color:#1D6B42"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #1D6B42"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#1d6b42"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #1d6b42"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#1F7A4D"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #1F7A4D"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#1f7a4d"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #1f7a4d"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#1E7B34"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #1E7B34"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#1e7b34"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #1e7b34"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#16602A"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #16602A"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#16602a"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #16602a"]:not([style*="background"]){color:#6FD08C!important;}
+  html:root.theme-force-dark body [style*="color:#2B4C8C"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #2B4C8C"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#2b4c8c"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #2b4c8c"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#0A5FC2"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #0A5FC2"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#0a5fc2"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #0a5fc2"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#2B59C3"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #2B59C3"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#2b59c3"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #2b59c3"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#1F3A6B"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #1F3A6B"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#1f3a6b"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #1f3a6b"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#2F5DA8"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #2F5DA8"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#2f5da8"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #2f5da8"]:not([style*="background"]){color:#8FB4F5!important;}
+  html:root.theme-force-dark body [style*="color:#9A6A00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #9A6A00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#9a6a00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #9a6a00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#7A4A00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #7A4A00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#7a4a00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #7a4a00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#8A5A00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #8A5A00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#8a5a00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #8a5a00"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#7A5A12"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #7A5A12"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#7a5a12"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #7a5a12"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#8A6A1F"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #8A6A1F"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#8a6a1f"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #8a6a1f"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#B7791F"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #B7791F"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#b7791f"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #b7791f"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#A35200"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #A35200"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color:#a35200"]:not([style*="background"]),
+  html:root.theme-force-dark body [style*="color: #a35200"]:not([style*="background"]){color:#E7C77F!important;}
+  html:root.theme-force-dark body .dpr-day .st.ok{color:#6FD08C;} html:root.theme-force-dark body .dpr-day .st.miss{color:#FF8A80;}
+  /* Tasks header: text that was white on the old navy header now sits on the light bar */
+  html:root body #owner-perf-summary{color:var(--text-secondary)!important;}
+  html:root body #owner-perf-summary strong{color:var(--text-primary)!important;}
+  html:root body .brandbar-greeting .date{color:var(--text-muted)!important;}
+  html:root body .vtab:not(.overdue-tab) .count{background:rgba(118,118,128,.16)!important;color:var(--text-secondary)!important;}
+  html:root body .vtab.overdue-tab .count{background:#D70015;color:#fff;}
+  html:root body a[href^="hr.html"]{color:var(--tint)!important;}
+  /* secondary buttons (WhatsApp, Print / PDF, Copy yesterday, Report…): tinted text on the card, readable in light and dark */
+  html:root body .btn.secondary{background:var(--bg-card)!important;color:var(--tint)!important;border:1px solid var(--border)!important;}
+  html:root body .btn.secondary i{color:inherit!important;}
+  html:root body .btn.gold{color:#14203A!important;}
+  /* gold text links / selected segments: darker gold in light mode, lighter gold in dark mode */
+  html:root{--accent-dark:#7A5A12 !important;}
+  @media (prefers-color-scheme: dark){ html:root:not(.theme-force-light){--accent-dark:#E0B65A !important;} }
+  html:root.theme-force-dark{--accent-dark:#E0B65A !important;}
+  /* white text on status colours: status colours are light in dark mode, so the text there goes black */
+  html:root body .nav-badge{background:#D70015!important;}
+  @media (prefers-color-scheme: dark){ html:root:not(.theme-force-light) body .tr-check.checked{color:#000!important;} }
+  html:root.theme-force-dark body .tr-check.checked{color:#000!important;}
   /* site screen: chips and section tabs as iOS controls */
   html:root body .chat-strip span{background:var(--bg-card)!important;box-shadow:none!important;border:0!important;color:var(--text-secondary)!important;}
   html:root body .chat-strip span.ok{color:var(--success)!important;} html:root body .chat-strip span.bad{color:var(--danger)!important;} html:root body .chat-strip span.warn{color:var(--warning)!important;}
