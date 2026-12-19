@@ -1296,7 +1296,10 @@
   /* secondary buttons (WhatsApp, Print / PDF, Copy yesterday, Report…): tinted text on the card, readable in light and dark */
   html:root body .btn.secondary{background:var(--bg-card)!important;color:var(--tint)!important;border:1px solid var(--border)!important;}
   html:root body .btn.secondary i{color:inherit!important;}
-  html:root body .btn.gold{color:#14203A!important;}
+  html:root body .btn.gold{background:var(--gold-grad)!important;color:#14203A!important;}   /* gold in every theme, incl. the app's Light/Dark setting */
+  html:root:not(.theme-force-dark) body .db-pill.grey,html:root:not(.theme-force-dark) body .msg .time,html:root:not(.theme-force-dark) body .bubble .time{color:#55555A!important;}
+  @media (prefers-color-scheme: dark){ html:root:not(.theme-force-light) body .db-pill.grey,html:root:not(.theme-force-light) body .msg .time,html:root:not(.theme-force-light) body .bubble .time{color:#A1A1A6!important;} }
+  html:root body #db-verse-ref small{color:rgba(255,255,255,.78)!important;}
   /* gold text links / selected segments: darker gold in light mode, lighter gold in dark mode */
   html:root{--accent-dark:#7A5A12 !important;}
   @media (prefers-color-scheme: dark){ html:root:not(.theme-force-light){--accent-dark:#E0B65A !important;} }
@@ -7162,8 +7165,8 @@ function hrRender(){
   const td = 'style="padding:6px 5px;text-align:center;font-size:12.5px;border-bottom:1px solid var(--border);"';
   $('hr-att-summary').innerHTML = `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">${esc(h.label)} · ${h.working} working days so far (Mon–Sat${h.from < ATT_LIVE_DATE ? ', from 24 Nov when attendance went live' : ''})</div>
     <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;">
-    <tr><th ${th} style="text-align:left;padding:6px 5px;font-size:11px;color:var(--text-muted);">Staff</th><th ${th}>Present</th><th ${th}>Late</th><th ${th}>Absent</th><th ${th}>Hours</th><th ${th}>Missed out</th><th ${th}>Flags</th></tr>
-    ${h.people.map(p => `<tr><td style="padding:6px 5px;font-size:12.5px;font-weight:600;border-bottom:1px solid var(--border);">${esc(p.st.name)}</td>
+    <tr><th ${th} style="text-align:left;padding:6px 5px;font-size:11px;color:var(--text-muted);position:sticky;left:0;background:var(--bg-card);z-index:1;">Staff</th><th ${th}>Present</th><th ${th}>Late</th><th ${th}>Absent</th><th ${th}>Hours</th><th ${th}>Missed out</th><th ${th}>Flags</th></tr>
+    ${h.people.map(p => `<tr><td style="padding:6px 8px 6px 5px;font-size:12.5px;font-weight:600;border-bottom:1px solid var(--border);position:sticky;left:0;background:var(--bg-card);z-index:1;white-space:nowrap;">${esc(p.st.name)}</td>
       <td ${td}>${p.present}${p.sunday ? `<span style="color:var(--text-muted);font-size:10.5px;"> +${p.sunday} Sun</span>` : ''}</td>
       <td ${td}><span style="color:${p.late?'#B4501C':'inherit'};font-weight:${p.late?700:400}">${p.late}</span></td>
       <td ${td}><span style="color:${p.absent?'var(--danger)':'inherit'};font-weight:${p.absent?700:400}">${p.absent}</span></td>
