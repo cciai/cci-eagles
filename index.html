@@ -6007,11 +6007,19 @@ $('btn-view-wbs-report').onclick = async () => {
 
 /* ================= DLR ================= */
 function dlrDateStr(d){ return localISO(d); }
+// the add-trade form stays as the user left it while the DLR reloads (a reload used to close it, so a tap on a slow connection seemed to do nothing)
+let dlrFormOpen = false, dlrRenderSeq = 0;
+function dlrSetForm(open){
+  dlrFormOpen = open;
+  $('dlr-add-form').style.display = open ? 'grid' : 'none';
+  $('btn-show-add-trade').innerHTML = open ? '<i class="ti ti-x"></i> Close' : '<i class="ti ti-plus"></i> Add a trade';
+}
 async function initDLR(convId){
+  dlrSetForm(false);
   await renderDLR(convId);
 }
-$('dlr-prev-day').onclick = () => { dlrCurrentDate.setDate(dlrCurrentDate.getDate()-1); renderDLR(activeConversation.id); };
-$('dlr-next-day').onclick = () => { dlrCurrentDate.setDate(dlrCurrentDate.getDate()+1); renderDLR(activeConversation.id); };
+$('dlr-prev-day').onclick = () => { dlrSetForm(false); dlrCurrentDate.setDate(dlrCurrentDate.getDate()-1); renderDLR(activeConversation.id); };
+$('dlr-next-day').onclick = () => { dlrSetForm(false); dlrCurrentDate.setDate(dlrCurrentDate.getDate()+1); renderDLR(activeConversation.id); };
 let weatherSelectedCondition = null;
 $('dlr-weather-row').onclick = async () => {
   const dateStr = dlrDateStr(dlrCurrentDate);
@@ -6041,9 +6049,12 @@ $('btn-save-weather').onclick = async () => {
 };
 
 $('btn-show-add-trade').onclick = () => {
-  const willShow = $('dlr-add-form').style.display === 'none';
-  $('dlr-add-form').style.display = willShow ? 'grid' : 'none';
-  if (willShow) { renderDlrTradeGrid(); loadDlrSubs(); }
+  const willShow = !dlrFormOpen;
+  dlrSetForm(willShow);
+  if (willShow) {
+    renderDlrTradeGrid(); loadDlrSubs().catch(() => {});
+    setTimeout(() => $('dlr-add-form').scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+  }
 };
 
 $('btn-copy-yesterday-dlr').onclick = async () => {
@@ -6077,6 +6088,7 @@ async function dlrSetCount(convId, entryId, n){
   await renderDLR(convId);
 }
 async function renderDLR(convId){
+  const seq = ++dlrRenderSeq;   // a newer reload wins; an older one that finishes late does not overwrite it
   const dateStr = dlrDateStr(dlrCurrentDate);
   const isToday = dateStr === todayISO();
   $('dlr-date-label').textContent = isToday ? 'Today' : dlrCurrentDate.toLocaleDateString('en-US',{weekday:'short',day:'numeric',month:'short'});
@@ -6093,6 +6105,7 @@ async function renderDLR(convId){
   }
 
   const { data: entries } = await sb.from('ea_dlr_entries').select('*, ea_users(name)').eq('conversation_id', convId).eq('entry_date', dateStr).order('created_at');
+  if (seq !== dlrRenderSeq) return;
   const rows = entries || [];
   currentDlrEntries = rows;
   const total = rows.reduce((s,r)=>s+r.headcount,0);
@@ -6149,7 +6162,7 @@ async function renderDLR(convId){
     : '';
   $('btn-show-add-trade').style.display = editable ? 'block' : 'none';
   $('btn-copy-yesterday-dlr').style.display = editable ? 'block' : 'none';
-  $('dlr-add-form').style.display = 'none';
+  if (!editable && dlrFormOpen) dlrSetForm(false);   // keep the form open if the user opened it
   renderDlrDprBox(convId, dateStr);
 
   // stats
@@ -6224,6 +6237,10 @@ function renderDlrTradeGrid(){
 }
 
 $('btn-add-dlr-entry').onclick = async () => {
+  const btn = $('btn-add-dlr-entry'); if (btn.disabled) return;
+  btn.disabled = true; try { await dlrAddEntry(); } finally { btn.disabled = false; }
+};
+async function dlrAddEntry(){
   const sub = $('dlr-sub-input').value.trim();
   const count = parseInt($('dlr-count-input').value, 10) || 0;
   const dateStr = dlrDateStr(dlrCurrentDate);
@@ -6238,10 +6255,11 @@ $('btn-add-dlr-entry').onclick = async () => {
   }
   const { error } = await sb.from('ea_dlr_entries').insert({ conversation_id: activeConversation.id, entry_date: dateStr, trade: dlrSelectedTrade, subcontractor: sub||null, headcount: count, created_by: me.id });
   if (error) { alert('Could not add entry: ' + error.message); return; }
+  showToast(`Added: ${dlrSelectedTrade}${sub ? ' · ' + sub : ''} — ${count}`);
   $('dlr-sub-input').value=''; $('dlr-count-input').value='';
   renderDlrTradeGrid();
   await renderDLR(activeConversation.id);
-};
+}
 $('btn-submit-dlr-day').onclick = async () => {
   const dateStr = dlrDateStr(dlrCurrentDate);
   const { error } = await sb.from('ea_dlr_days').upsert({ conversation_id: activeConversation.id, entry_date: dateStr, submitted: true, submitted_by: me.id, submitted_at: new Date().toISOString() });
