@@ -5999,12 +5999,20 @@ $('btn-view-wbs-report').onclick = async () => {
     let text = `*${activeConversation.name} — Progress Report*\n${repDate}\n\nOverall: ${overallPct.toFixed(1)}%\nThis week: ${weekDelta>=0?'+':''}${weekDelta.toFixed(1)}%\nThis month: ${monthDelta>=0?'+':''}${monthDelta.toFixed(1)}%\n\n`;
     shown.forEach(i => { text += `${i.code} ${i.name} (wt ${i.weight_pct}%): ${i.effectivePct}%\n`; i.children.forEach(c => { text += `  ${c.code} ${c.name}: ${c.progress_pct}%\n`; }); });
     if (hiddenNote) text += `\n_${hiddenNote}_`;
-    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    openWhatsApp(text);
   };
   toggleSheet('wbs-report-sheet', true);
  } catch (e) { alert('Could not open report: ' + (e.message||e)); }
 };
 
+/* WhatsApp share. The wa.me link redirects, and on Android that redirect corrupts emojis (they arrive as �).
+   On phones open the WhatsApp app directly; on computers use api.whatsapp.com (no redirect). */
+function openWhatsApp(text){
+  const t = encodeURIComponent(text);
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (mobile) { location.href = 'whatsapp://send?text=' + t; return; }
+  window.open('https://api.whatsapp.com/send?text=' + t, '_blank');
+}
 /* ================= DLR ================= */
 function dlrDateStr(d){ return localISO(d); }
 // the add-trade form stays as the user left it while the DLR reloads (a reload used to close it, so a tap on a slow connection seemed to do nothing)
@@ -6320,7 +6328,7 @@ function dlrWhatsAppText(rows, siteName, date){
 $('btn-whatsapp-dlr').onclick = () => {
   try {
     const text = dlrWhatsAppText(currentDlrEntries || [], activeConversation.name, dlrCurrentDate);
-    window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+    openWhatsApp(text);
   } catch (e) { alert('Could not prepare WhatsApp message: ' + (e.message||e)); }
 };
 
@@ -6948,7 +6956,7 @@ $('btn-whatsapp-pour-report').onclick = () => {
   Object.entries(currentPourReport.byGrade).forEach(([g,q]) => { text += `${g}: ${q.toFixed(1)} m³\n`; });
   text += '\nBy member:\n';
   Object.entries(currentPourReport.byMember||{}).forEach(([g,q]) => { text += `${g}: ${q.toFixed(1)} m³\n`; });
-  window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank');
+  openWhatsApp(text);
 };
 $('btn-export-pour-csv').onclick = () => {
   if (!currentPourReport) return;
