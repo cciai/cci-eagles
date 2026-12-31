@@ -7113,14 +7113,38 @@ $('btn-export-hindrance-csv').onclick = () => {
 /* ================= STAFF ATTENDANCE ================= */
 let attendanceSelectedConvId = null;
 
+let lastGeoError = null;   // 'denied' | 'unavailable' | 'timeout' | 'unsupported'
 function captureGeolocation(){
+  lastGeoError = null;
   return new Promise((resolve) => {
-    if (!navigator.geolocation) { resolve(null); return; }
+    if (!navigator.geolocation) { lastGeoError = 'unsupported'; resolve(null); return; }
     navigator.geolocation.getCurrentPosition(
       (pos) => resolve({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
-      () => resolve(null),
-      { timeout: 10000, maximumAge: 60000 }
+      (err) => { lastGeoError = err && err.code === 1 ? 'denied' : err && err.code === 3 ? 'timeout' : 'unavailable'; resolve(null); },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 }
     );
+  });
+}
+/* Mark In needs the phone's location. Shown when it can't be read; nothing is saved. */
+function gpsRequiredDialog(){
+  const ios = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const why = lastGeoError === 'denied' ? 'EAGLES is not allowed to use your location.'
+            : lastGeoError === 'timeout' ? 'Your phone could not find your location in time.'
+            : 'Your phone\'s location (GPS) is off or not available.';
+  const steps = ios
+    ? '<li>Settings → Privacy &amp; Security → <b>Location Services</b> → ON</li><li>In the same list, open <b>Safari Websites</b> (or EAGLES) → <b>While Using the App</b>, and turn on <b>Precise Location</b></li><li>Come back to EAGLES and tap <b>Mark In</b> again</li>'
+    : '<li>Pull down from the top of the screen and turn <b>Location</b> ON</li><li>Settings → Apps → <b>Chrome</b> → Permissions → Location → <b>Allow only while using the app</b></li><li>Come back to EAGLES and tap <b>Mark In</b> again</li>';
+  return new Promise(res => {
+    const el = document.createElement('div'); el.className = 'so-back';
+    el.innerHTML = `<div class="so-box" role="alertdialog" aria-labelledby="gps-h">
+      <div class="so-top"><div class="ic"><i class="ti ti-current-location"></i></div><h3 id="gps-h">Turn on location to Mark In</h3></div>
+      <div class="so-mid"><p style="margin:0 0 8px;">${why} <b>Attendance cannot be marked without GPS.</b></p>
+        <ol style="margin:0;padding-left:20px;line-height:1.55;">${steps}</ol>
+        <p style="margin:10px 0 0;font-size:12.5px;color:var(--text-muted);">If GPS is on and it still fails, step outside or near a window and try again.</p></div>
+      <div class="so-btns"><button class="btn gold" id="gps-retry">Try again</button><button class="btn secondary" id="gps-close">Close</button></div></div>`;
+    document.body.appendChild(el);
+    el.querySelector('#gps-retry').onclick = () => { el.remove(); res(true); };
+    el.querySelector('#gps-close').onclick = () => { el.remove(); res(false); };
   });
 }
 
@@ -7382,7 +7406,13 @@ async function doMarkIn(){
   if (!(await missedSignOutWarning())) { if (btn) { btn.disabled = false; btn.textContent = 'Mark In'; } return; }
   if (btn) btn.textContent = 'Locating…';
   try {
-    const loc = await captureGeolocation();
+    let loc = await captureGeolocation();
+    while (!loc && me.role !== 'owner') {   // GPS is compulsory for Mark In (owner exempt)
+      if (btn) { btn.disabled = false; btn.textContent = 'Mark In'; }
+      if (!(await gpsRequiredDialog())) return;
+      if (btn) { btn.disabled = true; btn.textContent = 'Locating…'; }
+      loc = await captureGeolocation();
+    }
     const { data: saved, error } = await sb.from('ea_attendance_entries').insert({
       user_id: me.id, conversation_id: attendanceSelectedConvId, entry_date: todayISO(),
       mark_in_at: new Date().toISOString(), mark_in_lat: loc?.lat||null, mark_in_lng: loc?.lng||null, status: 'in'
