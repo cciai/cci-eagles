@@ -7401,6 +7401,32 @@ async function missedSignOutWarning(){
     });
   } catch (e) { return true; }   // never block attendance because of this check
 }
+/* "Last seen on site": while marked in, EAGLES quietly notes the time the phone is inside the site radius
+   (each time the app is opened, and every 10 min while it stays open). If someone forgets to Mark Out, the
+   midnight auto sign-out uses that last on-site time instead of the scheduled out-time. Never asks for permission
+   here — only runs when location is already allowed. */
+const SEEN_EVERY = 10 * 60 * 1000;
+let seenLast = 0, seenBusy = false, seenOffDay = null;
+async function pingOnSite(force){
+  try {
+    if (!me || me.role === 'owner' || document.hidden || seenBusy || !navigator.geolocation) return;
+    const today = todayISO();
+    if (!force && (seenOffDay === today || Date.now() - seenLast < SEEN_EVERY)) return;
+    if (navigator.permissions && navigator.permissions.query) {
+      const st = await navigator.permissions.query({ name: 'geolocation' }).catch(() => null);
+      if (st && st.state !== 'granted') return;
+    }
+    seenBusy = true; seenLast = Date.now();
+    const loc = await new Promise(res => navigator.geolocation.getCurrentPosition(
+      p => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res(null),
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 120000 }));
+    if (!loc) return;
+    const { data } = await sb.rpc('ea_att_ping', { p_lat: loc.lat, p_lng: loc.lng });
+    if (data && data.ok && data.open === false) seenOffDay = today;   // not marked in (or already out) today
+  } catch (e) {} finally { seenBusy = false; }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pingOnSite(); });
+setInterval(() => pingOnSite(), 60 * 1000);
 async function doMarkIn(){
   const btn = $('btn-mark-in'); if (btn) { btn.disabled = true; btn.textContent = 'Checking…'; }
   if (!(await missedSignOutWarning())) { if (btn) { btn.disabled = false; btn.textContent = 'Mark In'; } return; }
@@ -7420,6 +7446,7 @@ async function doMarkIn(){
     if (error) throw error;
     attendanceFlagNotice(saved && saved.mark_in_flag, saved && saved.mark_in_distance_m, 'in');
     await refreshAttendanceStatus();
+    seenOffDay = null; seenLast = Date.now();   // Mark In itself is the first on-site sighting
   } catch (e) { alert('Could not mark in: ' + (e.message||e)); if (btn) { btn.disabled=false; btn.textContent='Mark In'; } }
 }
 async function doStartBreak(entry){
