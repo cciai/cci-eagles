@@ -1329,6 +1329,11 @@
   html:root body .composer-pill{background:var(--bg-card)!important;border:0.5px solid var(--bar-line)!important;border-radius:20px!important;box-shadow:none!important;}
   html:root body .composer-pill textarea{font-size:17px;}
   html:root body .composer .icon-btn,html:root body .composer-pill .icon-btn{color:var(--tint);min-width:44px;min-height:44px;}
+  /* the text box shrinks so the send button always stays on screen (it used to be pushed off on 390px phones) */
+  html:root body .composer-pill{min-width:0!important;}
+  html:root body .composer-pill textarea{min-width:0!important;width:0;flex:1 1 auto;}
+  html:root body .composer-pill .icon-btn{min-width:40px;width:40px;flex-shrink:0;}
+  html:root body .composer > .icon-btn.send{flex-shrink:0;}
   /* sheets */
   html:root body .sheet{border-radius:14px 14px 0 0!important;box-shadow:0 -4px 30px rgba(0,0,0,.15);background:var(--bg-app);}
   html:root body .sheet-title{font-family:var(--font-body);font-size:17px;font-weight:600;letter-spacing:0;}
