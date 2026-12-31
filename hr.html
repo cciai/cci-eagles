@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=6">
 <link rel="modulepreload" href="lib/supabase-2.120.0.js">
 <script src="payslip.js?v=5" defer></script>
-<script src="leave.js?v=3"></script>
+<script src="leave.js?v=4"></script>
 <link rel="stylesheet" href="fonts/barlow.css">
 <link rel="stylesheet" href="fonts/tabler-subset.css?v=102">
 <style>
@@ -1240,14 +1240,14 @@ function renderPayrollNew(){
   const n = v => v ? v : '–', b = (v, warn) => `<td class="num" style="${v && warn ? 'color:var(--bad);font-weight:700' : ''}">${n(v)}</td>`;
   const used = r => `<td class="num" title="Paid leave taken (incl. sick leave)">${n(r.m.used.CL)}${r.m.sick ? ` <span class="muted" style="font-size:11px">(${r.m.sick} sick)</span>` : ''}</td><td class="num">${n(r.m.used.CO)}</td>`;
   $('pay-table').innerHTML = `<thead><tr><th>Staff</th><th class="num">Days</th><th class="num">Present</th><th class="num">Late</th>
-    <th class="num" title="1 a month in the first 6 months, 2 a month after">Paid leave</th><th class="num" title="Comp off taken">Comp off</th><th class="num">Unpaid</th><th class="num">Half day</th><th class="num" title="No Mark In and no leave marked by HR — LOP">Absent</th>
+    <th class="num" title="None during the 6-month probation, 2 a month after">Paid leave</th><th class="num" title="Comp off taken">Comp off</th><th class="num">Unpaid</th><th class="num">Half day</th><th class="num" title="No Mark In and no leave marked by HR — LOP">Absent</th>
     <th class="num" title="Sundays / company holidays counted as leave under the sandwich rule (LOP part in brackets)">Sandwich</th><th class="num" title="Sundays and holidays worked — 1 comp off each">Sun/hol worked</th>
     <th class="num" title="More than 3 late: notice. After that every 3 late = ½ day">Late LOP</th><th class="num" title="Every 3 missed sign-outs = ½ day">Sign-out LOP</th>
     <th class="num">Paid days</th><th class="num">LOP days</th><th class="num" title="Balance at the end of this month">Balance paid leave / comp off</th><th class="num">Monthly gross</th><th class="num">Earned gross</th></tr></thead><tbody>` +
     rows.map(r => {
       const sw = r.m.sandwichDays.length, swl = r.m.lop.sandwich;
       const worked = r.m.credit.CO;
-      return `<tr><td><b>${esc(r.st.name)}</b>${r.doj ? '' : '<div style="color:var(--bad);font-size:11px">Date of joining missing — credited 2 a month</div>'}</td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td>
+      return `<tr><td><b>${esc(r.st.name)}</b>${r.doj ? (CCILeave.probationEnd(r.doj) > P.from ? `<div class="muted" style="font-size:11px">On probation until ${fmtDate(CCILeave.probationEnd(r.doj))} — no paid leave yet</div>` : '') : '<div style="color:var(--bad);font-size:11px">Date of joining missing — credited 2 a month</div>'}</td><td class="num">${r.days}</td><td class="num">${r.present}</td><td class="num">${r.c.L}</td>
       ${used(r)}<td class="num">${n(r.c.UL)}</td><td class="num">${n(r.c.HD)}</td>${b(r.c.A, true)}
       <td class="num" title="${r.m.sandwichDays.map(x => fmtDate(x.ds)).join(', ')}">${sw ? sw + (swl ? ` <span style="color:var(--bad)">(${swl} LOP)</span>` : '') : '–'}</td><td class="num">${n(worked)}</td>
       <td class="num" style="${r.lateLop ? 'color:var(--bad);font-weight:700' : ''}">${r.lateLop ? ($('pay-miss-lop').checked ? r.lateLop : '<s>' + r.lateLop + '</s> waived') : (r.c.L > 3 ? '<span class="muted">notice</span>' : '–')}</td>

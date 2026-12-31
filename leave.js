@@ -11,8 +11,8 @@
      holKind: 'national' | 'festival' | 'company' for holidays
 
    Rules:
-   - Paid leave (CL): credited on the 1st of each month — 1 a month during the first 6 months of service, 2 a month after
-     6 months (probation). Starts the month after joining (or the joining month if joined on the 1st). Lapses 31 Dec.
+   - Paid leave (CL): none during the 6-month probation; 2 a month after it, credited on the 1st of each month from the
+     first 1st on or after the probation end date (joining date + 6 months). Lapses 31 Dec. No joining date: treated as confirmed.
      Sick leave (SL) is taken from the same paid-leave balance; it is recorded separately for the medical certificate.
    - CO: 1 for each Sunday or holiday worked; usable until the end of the 2nd month after the month earned.
    - Leave marked by HR uses its own balance first, then CO → CL; anything left is LOP.
@@ -60,7 +60,7 @@
       const ds = d.ds; if (ds < START) return;
       const m = M(ds);
       // ----- credits -----
-      if (ds.slice(8) === '01' && dojOk(ds) && d.code !== '') { const n = probationEnd && ds < probationEnd ? 1 : 2; bal.CL += n; m.credit.CL += n; }
+      if (ds.slice(8) === '01' && dojOk(ds) && d.code !== '') { const n = probationEnd && ds < probationEnd ? 0 : 2; if (n) { bal.CL += n; m.credit.CL += n; } }
       // CO lapse
       const before = coBal(); co = co.filter(c => c.exp >= ds); const lapsed = r2(before - coBal()); if (lapsed > 0) M(ds).coLapsed = r2(M(ds).coLapsed + lapsed);
       // CO earned
@@ -116,5 +116,8 @@
   // late sign-ins: more than 3 in a month = notice; after that every further 3 = ½ day LOP
   const lateLop = n => Math.floor(Math.max(0, n - 3) / 3) * 0.5;
 
-  window.CCILeave = { START, ledger, lateLop, sandwichList };
+  // date the 6-month probation ends (paid leave starts the 1st on or after it)
+  const probationEnd = doj => { if (!doj) return null; const [y, mo, dd] = doj.split('-').map(Number); return new Date(Date.UTC(y, mo - 1 + 6, dd)).toISOString().slice(0, 10); };
+
+  window.CCILeave = { START, ledger, lateLop, sandwichList, probationEnd };
 })();
