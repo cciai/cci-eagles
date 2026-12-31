@@ -18,9 +18,9 @@
    - Leave marked by HR uses its own balance first, then CO → CL; anything left is LOP.
    - Half day (marked by HR): the absent ½ uses CO → CL, else LOP.
    - Absent without information (A) and unpaid leave (UL): LOP, never adjusted.
-   - Sandwich: a Sunday or holiday (company, festival or national) with leave/absence on both neighbouring working days
-     is counted as leave — debited CO → CL, else LOP. Not applied when either side is SL or when HR marked the
-     Sunday/holiday by hand. sandwichList() gives the same days for any period (used for the register and Dec 2026).
+   - Sandwich: a Sunday or company holiday with leave/absence on both neighbouring working days is counted as leave —
+     debited CO → CL, else LOP. Not applied when either side is SL, when HR marked the Sunday/holiday by hand, or to
+     national / festival (public) holidays, which are always paid. sandwichList() gives the same days for any period (used for the register and Dec 2026).
 */
 (function () {
   const START = '2027-01-01';
@@ -86,6 +86,7 @@
             && prev.code !== 'SL' && d.code !== 'SL') {
           block.forEach(b => {
             if (b.explicit) return;                                         // HR override
+            if (b.code === 'H' && b.holKind && b.holKind !== 'company') return;   // public holidays always paid
             const r = take(1, null, m);
             m.lop.sandwich = r2(m.lop.sandwich + r.short);
             m.sandwichDays.push({ ds: b.ds, took: r.took, lop: r.short });
@@ -107,7 +108,7 @@
       while (j >= 0 && (days[j].code === 'WO' || days[j].code === 'H')) { block.unshift(days[j]); j--; }
       const prev = j >= 0 ? days[j] : null;
       if (block.length && prev && prev.ds >= from && OUT.includes(prev.code) && prev.code !== 'SL')
-        block.forEach(b => { if (!b.explicit) out.push(b.ds); });
+        block.forEach(b => { if (!b.explicit && !(b.code === 'H' && b.holKind && b.holKind !== 'company')) out.push(b.ds); });
     });
     return out;
   }
