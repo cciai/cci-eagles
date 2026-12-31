@@ -18,9 +18,9 @@
    - Leave marked by HR uses its own balance first, then CO → CL; anything left is LOP.
    - Half day (marked by HR): the absent ½ uses CO → CL, else LOP.
    - Absent without information (A) and unpaid leave (UL): LOP, never adjusted.
-   - Sandwich: a Sunday or company holiday with leave/absence on both neighbouring working days is debited CO → CL,
-     else LOP. Not applied when either side is SL, when HR marked the Sunday/holiday by hand, or to the 9 statutory
-     (national / festival) holidays.
+   - Sandwich: a Sunday or holiday (company, festival or national) with leave/absence on both neighbouring working days
+     is counted as leave — debited CO → CL, else LOP. Not applied when either side is SL or when HR marked the
+     Sunday/holiday by hand. sandwichList() gives the same days for any period (used for the register and Dec 2026).
 */
 (function () {
   const START = '2027-01-01';
@@ -86,7 +86,6 @@
             && prev.code !== 'SL' && d.code !== 'SL') {
           block.forEach(b => {
             if (b.explicit) return;                                         // HR override
-            if (b.code === 'H' && b.holKind !== 'company') return;          // statutory holidays always paid
             const r = take(1, null, m);
             m.lop.sandwich = r2(m.lop.sandwich + r.short);
             m.sandwichDays.push({ ds: b.ds, took: r.took, lop: r.short });
@@ -99,8 +98,22 @@
     return { months, balance: { CL: r2(bal.CL), CO: coBal() }, coExpiry: coNext ? coNext.exp : null, coList: co };
   }
 
+  // the Sundays / holidays counted as sandwich leave, for days on or after `from` (same rule as the ledger)
+  function sandwichList(days, from) {
+    const out = [];
+    days.forEach((d, i) => {
+      if (!OUT.includes(d.code) || d.code === 'SL') return;
+      const block = []; let j = i - 1;
+      while (j >= 0 && (days[j].code === 'WO' || days[j].code === 'H')) { block.unshift(days[j]); j--; }
+      const prev = j >= 0 ? days[j] : null;
+      if (block.length && prev && prev.ds >= from && OUT.includes(prev.code) && prev.code !== 'SL')
+        block.forEach(b => { if (!b.explicit) out.push(b.ds); });
+    });
+    return out;
+  }
+
   // late sign-ins: more than 3 in a month = notice; after that every further 3 = ½ day LOP
   const lateLop = n => Math.floor(Math.max(0, n - 3) / 3) * 0.5;
 
-  window.CCILeave = { START, ledger, lateLop };
+  window.CCILeave = { START, ledger, lateLop, sandwichList };
 })();
