@@ -425,6 +425,10 @@
   .so-lop{margin:14px 0 4px;background:color-mix(in srgb,var(--danger,#C0392B) 9%,transparent);border-left:3px solid var(--danger,#C0392B);border-radius:6px;padding:10px 12px;font-size:13.5px;color:var(--danger,#C0392B);font-weight:600;}
   .so-btns{display:flex;flex-direction:column;gap:8px;padding:14px 20px 18px;}
   .so-btns button{margin:0;}
+  .rule-row{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13px;line-height:1.45;}
+  .rule-row:first-child{border-top:0;padding-top:2px;}
+  .rule-row .rk{flex:0 0 96px;font-weight:700;color:var(--text-primary);}
+  .rule-row .rv{flex:1;min-width:0;color:var(--text-primary);}
   .bubble.deleted{font-style:italic;opacity:.65;}
   .edited-tag{font-style:italic;opacity:.75;margin-right:4px;}
   .pp-thumbs{display:flex;gap:6px;overflow-x:auto;max-width:60vw;}
@@ -1800,6 +1804,8 @@
         <div class="cs-card" id="my-slips"><div style="font-size:12.5px;color:var(--text-muted);">Loading…</div></div>
         <div class="cs-heading" style="margin-top:14px;">My leave</div>
         <div class="cs-card" id="my-leaves"><div style="font-size:12.5px;color:var(--text-muted);">Loading…</div></div>
+        <div class="cs-heading" style="margin-top:14px;">CCI leave &amp; attendance rules</div>
+        <div class="cs-card" id="my-rules"></div>
       </div>
       <div class="cs-section">
         <div class="cs-heading">Your progress</div>
@@ -2484,6 +2490,7 @@ async function loadMe(phoneEntered){
     if (me.role === 'owner') document.body.classList.add('dash-owner');
     goNav(me.role === 'owner' || (isDashUser() && window.matchMedia('(min-width:860px)').matches) ? 'dashboard' : 'chatlist');
     initPush();
+    setTimeout(showRulesOnce, 1500);
     handleDeepLink();
   } catch (e) {
     $('login-status').textContent = 'Error: ' + (e.message || e);
@@ -8207,8 +8214,46 @@ async function renderMyLeaveNew(lv, dmy){
       A Sunday or company holiday between two leave / absent days is a <b>sandwich leave</b> (comp off, then paid leave, else loss of pay); national and festival holidays are always paid. Absent without leave marked = loss of pay. Every 3 missed Mark Outs = ½ day; more than 3 late sign-ins (after 10-min grace) = notice, then every 3 more = ½ day.</div>
     <div style="font-size:11.5px;color:var(--text-muted);margin-bottom:6px">${y} so far. Apply for leave to your PM in advance; HR records it. Full rules: HR policy CCI/HR/POL/01. Final figures are on your payslip.</div>` + myLeaveList(items, dmy);
 }
+/* ---------- CCI leave & attendance rules (HR policy CCI/HR/POL/01 Rev 1) — shown to everyone ---------- */
+const RULES_REV = 'CCI/HR/POL/01 Rev 1';
+const RULES_PDF = 'circulars/CCI_Staff_HR_Manual_Rev1.pdf';
+const CCI_RULES = [
+  ['Paid leave', '<b>No paid leave during the 6-month probation.</b> After probation: <b>2 days a month (24 a year)</b>, credited on the 1st. Sick leave is taken from the same balance. Unused leave lapses on 31 December; not encashable.'],
+  ['Comp off', '<b>1 comp off</b> for every Sunday or holiday worked when instructed by your PM. Use it within the month earned + the next 2 months.'],
+  ['Sandwich', 'A Sunday or company holiday between two leave / absent days is <b>counted as leave</b> (comp off → paid leave → loss of pay). National and festival holidays are always paid.'],
+  ['Absent', 'Absent without approved leave = <b>loss of pay</b>. It cannot be converted to leave later.'],
+  ['Reporting', '<b>On site by 8:45 am.</b> Mark In at the site with <b>Location (GPS) ON</b> — without GPS you cannot Mark In.'],
+  ['Late', '10-minute grace on your in-time. More than 3 late in a month = notice; then every 3 more = <b>½ day loss of pay</b>.'],
+  ['Mark Out', 'Mark Out before leaving the site. Every 3 missed Mark Outs in a month = <b>½ day loss of pay</b>.'],
+  ['Sunday', 'Weekly off. When instructed to work: in-time as per site, out-time <b>1:00 pm</b>.'],
+  ['Apply leave', 'To your PM: 1 working day before; more than 3 days — 15 days before; next to a holiday — 7 days before. Emergency / sick: call PM and inform HR by <b>9:00 am</b>.'],
+];
+const rulesHtml = () => CCI_RULES.map(([k, v]) => `<div class="rule-row"><div class="rk">${k}</div><div class="rv">${v}</div></div>`).join('');
+function renderMyRules(){
+  const el = $('my-rules'); if (!el) return;
+  el.innerHTML = rulesHtml() + `<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap">
+    <span style="font-size:11.5px;color:var(--text-muted)">${RULES_REV} · effective 01-01-2027</span>
+    <a class="btn secondary" href="${RULES_PDF}" target="_blank" rel="noopener" style="margin-top:0;width:auto;padding:0 14px;height:38px;display:inline-flex;align-items:center;gap:6px;text-decoration:none"><i class="ti ti-file-type-pdf"></i> Full HR manual</a></div>`;
+}
+// shown once to every staff member after this update (per phone)
+function showRulesOnce(){
+  try {
+    if (!me || me.role === 'owner' || localStorage.getItem('cci-rules-ack') === RULES_REV) return;
+  } catch (e) { return; }
+  const el = document.createElement('div'); el.className = 'so-back';
+  el.innerHTML = `<div class="so-box" role="dialog" aria-labelledby="rules-h" style="max-width:440px">
+    <div class="so-top" style="background:#EEF2F9;border-bottom-color:#C9D1E0"><div class="ic" style="background:#233F80"><i class="ti ti-clipboard-list"></i></div><h3 id="rules-h" style="color:#233F80">CCI leave &amp; attendance rules</h3>
+      <div style="font-size:12.5px;color:var(--text-muted);margin-top:4px">From 01-01-2027 · please read</div></div>
+    <div class="so-mid" style="max-height:52vh;overflow:auto;-webkit-overflow-scrolling:touch">${rulesHtml()}</div>
+    <div class="so-btns"><button class="btn gold" id="rules-ok">I have read and understood</button>
+      <a class="btn secondary" href="${RULES_PDF}" target="_blank" rel="noopener" style="text-decoration:none;display:flex;align-items:center;justify-content:center">Open full HR manual (PDF)</a>
+      <div style="font-size:11.5px;color:var(--text-muted);text-align:center">Always available under Me → CCI leave &amp; attendance rules.</div></div></div>`;
+  document.body.appendChild(el);
+  el.querySelector('#rules-ok').onclick = () => { try { localStorage.setItem('cci-rules-ack', RULES_REV); } catch (e) {} el.remove(); };
+}
 async function renderMyPay(){
   if (!me) return;
+  renderMyRules();
   const dmy = iso => iso.slice(8,10) + '-' + iso.slice(5,7) + '-' + iso.slice(0,4);
   const box = $('my-slips'), lv = $('my-leaves');
   try {
